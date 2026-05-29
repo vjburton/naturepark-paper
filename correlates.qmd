@@ -1,0 +1,196 @@
+---
+title: "Exploring correlations"
+format: html
+---
+
+```{r}
+install.packages("ggspatial")
+```
+
+```{r}
+library(tidyverse)
+library(readxl)
+library(sf)
+library(viridis)
+library(ggspatial)
+library(e1071)
+```
+
+
+```{r}
+NENP <- st_read("./outputs/shapefiles/Site_Boundaries/Site_Boundaries.shp")
+NDVI <- read.csv("./results/urn_ndvi_overall.csv")
+sites <- read_excel("./outputs/site_biodiv.xlsx")
+covariates <- read_excel("./outputs/boundary_covariates.xlsx")
+```
+
+```{r}
+NENP_sites <- covariates %>%
+  left_join(NDVI, by = "URN") 
+```
+
+```{r}
+NENP_sites <- sites %>% select(URN, total_green, total_grey, total_area, outside_area, area_mapped, percentage_mapped) %>%
+  left_join(NENP_sites, by = "URN") 
+```
+
+```{r}
+NENP_sites <- NENP_sites %>% select(-OBJECTID, -boundary_confirmed, GlobalID, CreationDate, Creator, EditDate, Editor, oa21cd, OA21CD)
+```
+
+Check for data skewness using e1071
+```{r}
+NENP_sites %>%
+  summarise(across(where(is.numeric), skewness, na.rm = TRUE)) %>%
+  pivot_longer(everything(), 
+               names_to = "variable", 
+               values_to = "skewness") %>%
+  arrange(desc(skewness))
+
+```
+
+Density plots for each numeric column 
+```{r}
+NENP_sites %>%
+  select(where(is.numeric)) %>%
+  pivot_longer(everything()) %>%
+  ggplot(aes(x = value)) +
+  geom_density(fill = "steelblue", alpha = 0.5) +
+  facet_wrap(~ name, scales = "free")
+
+```
+
+Will need to transform NDVI and probably greenness too
+```{r}
+NENP_sites$log_total_green <- log1p(NENP_sites$total_green)
+NENP_sites$log_mean_ndvi <- log1p(NENP_sites$ndvi_mean_overall_per_urn)
+```
+
+Try square root transform too
+```{r}
+NENP_sites$sqrt_green <- sqrt(NENP_sites$total_green)
+```
+
+```{r}
+NENP_sites %>%
+  select(where(is.numeric)) %>%
+  pivot_longer(everything()) %>%
+  ggplot(aes(x = value)) +
+  geom_density(fill = "steelblue", alpha = 0.5) +
+  facet_wrap(~ name, scales = "free")
+
+```
+
+```{r}
+# Calculate centroids
+NENP_sites <- NENP_sites %>%
+  dplyr::mutate(
+    centroid = st_centroid(SHAPE),
+    centroid_x = st_coordinates(centroid)[, 1],
+    centroid_y = st_coordinates(centroid)[, 2]
+  )
+```
+
+Just the >80 mapped
+```{r}
+maps80 <- NENP_sites %>%
+  filter(percentage_mapped >=80)
+
+nrow(maps80)
+
+```
+
+```{r}
+plot(
+  maps80$ndvi_mean_overall_per_urn,
+  maps80$log_total_green,
+  abline(lm(log_total_green ~ ndvi_mean_overall_per_urn, data = maps80), col = "blue"),
+  xlab = "NDVI (mean overall per URN)",
+  ylab = "Mapped green space (pct_green)",
+  main = "Relationship between NDVI and Mapped Green Space"
+)
+```
+
+Correlation is low
+```{r}
+cor(maps80$ndvi_mean_overall_per_urn, maps80$log_total_green, use = "complete.obs")
+```
+
+```{r}
+# Make an England boundary
+eng_regions <- st_read("./inputs/bdline_gpkg_gb/Data/bdline_gb.gpkg", layer="english_region")
+# Flatten all polygons into a single one
+england <- st_union(eng_regions)
+
+```
+
+
+```{r}
+ggplot(NENP_sites |> filter(!is.na(ndvi_mean_overall_per_urn))) +
+  geom_point(aes(
+    x = centroid_x,
+    y = centroid_y,
+    color = ndvi_mean_overall_per_urn), size = 2) +
+  geom_sf(data = england, fill = NA, color = "black") +
+  geom_sf(data = NENP_sites, fill = NA, color = "black", size = 0.5, alpha = 0.3) +
+  annotation_scale(location = "br", width_hint = 0.3) +
+  annotation_north_arrow(location = "tr", which_north = "true", style = north_arrow_fancy_orienteering) +  
+  scale_colour_gradientn(
+    colours = c("grey80", "darkgreen"),   
+    limits = c(0,1),
+    breaks = seq(0,1,0.2),
+    name = "NDVI") +
+  labs(title = "", x = "", y = "") +
+  theme(
+    axis.text = element_blank(),
+    axis.ticks = element_blank(),
+    panel.grid = element_blank(),
+    panel.background = element_rect(fill = "white", colour = NA)
+  )
+
+```
+
+Create a ternary plot
+```{r}
+ternary <- ggtern(centroids, aes(x = NDVI_norm, y = distance_norm, z = IMD_norm)) +
+  geom_point(size = 1) +
+  labs(
+    title = "Settings with site boundary drawn",
+    x = "NDVI",
+    y = "Greenspace dist",
+    z = "IMD"
+  ) +
+  theme_minimal() +
+  theme(
+    axis.title = element_text(size = 10, face = "bold"),   # Larger, bold axis titles
+    axis.text = element_text(size = 9),                   # Larger axis labels
+    tern.axis.arrow.text = element_text(size = 10, face = "bold"), # Bold corner labels
+    panel.grid.major = element_line(colour = "grey80")    # Add gridlines for clarity
+  ) +
+  scale_T_continuous(
+    breaks = seq(0, 1, by = 0.25),                        # Define tick positions (0, 0.25, 0.5, ...)
+    labels = c("0", "25", "50", "75", "100")              # Corresponding labels
+  ) +
+  scale_L_continuous(
+    breaks = seq(0, 1, by = 0.25),                        # Same for the left axis
+    labels = c("0", "25", "50", "75", "100")
+  ) +
+  scale_R_continuous(
+    breaks = seq(0, 1, by = 0.25),                        # Same for the right axis
+    labels = c("0", "25", "50", "75", "100")
+  )
+
+ggsave("ternary.png", plot = ternary, width = 10, height = 7, dpi = 300)  
+```
+
+Calculate correlations
+```{r}
+# explicity remove geom as it causes issues
+#centroids_numeric <- centroids %>% dplyr::select(NDVI_norm, distance_norm, IMD_norm)
+
+#centroids_numeric <- st_drop_geometry(centroids_numeric)
+
+# calculate correlation between selected figures
+#cor(centroids_numeric[, c("NDVI_norm", "distance_norm", "IMD_norm")], use = "complete.obs")
+
+```

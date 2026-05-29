@@ -1,0 +1,159 @@
+---
+title: "Explore habitat data"
+format: html
+editor: source
+---
+
+```{r}
+#remotes::install_github("d3treeR/d3treeR")
+#remotes::install_github("hrbrmstr/waffle")
+```
+
+```{r}
+library(tidyverse)
+library(readxl) # reading in Excel files
+library(treemap)
+library(d3treeR) # making interactive tree maps
+library(waffle) # waffle charts
+library(RColorBrewer) # nice colours
+library(scales) # colour scales
+library(viridis) # colour blind friendly
+library(sf)
+```
+
+Nature Park colours
+```{r}
+colours <- c("#E7AE3F","#849931", "#335945", "#945528", "#657627",
+                          "#657627","#657627","#BD4C19","#337796")
+```
+
+Read in the habitat data, cleaned and extracted from AGOL
+```{r}
+areas <- read_sf(dsn = "./outputs/shapefiles/Mapper_Areas/Mapper_Areas.shp")
+lines <- read_sf(dsn = "./outputs/shapefiles/Mapper_Lines/Mapper_Lines.shp")
+points <- read_sf(dsn = "./outputs/shapefiles/Mapper_Microhabitats/Mapper_Microhabitats.shp")
+boundaries <- read_sf(dsn = "./outputs/shapefiles/Site_Boundaries/Site_Boundaries.shp")
+sites <- read_excel("./outputs/NENP_data_clean.xlsx")
+```
+
+```{r}
+flattened <- areas %>%
+  group_by(URN, habitat_gr, habitat) %>%
+  summarise(geometry = st_union(geometry), .groups = "drop") %>%
+  mutate(
+    total_area = as.numeric(st_area(geometry))
+    )
+
+view(flattened)
+
+```
+
+Combine the data
+```{r}
+combined <- bind_rows(
+  flattened %>% mutate(type = "area"),
+  lines %>% mutate(type = "line"),
+  points %>% mutate(type = "point")
+)
+
+view(combined)
+```
+
+Tidy up the microhabitats and unnecessary columns
+```{r}
+combined <- combined %>%
+  mutate(
+    habitat = if_else(!is.na(mircohabit) & habitat == "" | is.na(habitat), mircohabit, habitat),
+    habitat_gr = if_else(!is.na(mircohabit) & (habitat_gr == "" | is.na(habitat_gr)), "Microhabitat", habitat_gr)
+  ) %>%
+  select(-OBJECTID, -mircohabit, -GlobalID, -created_us, -created_da, -last_edite, -last_edi_1, -Creator, -Editor, -CreationDa, -EditDate) %>%
+  st_drop_geometry()  # Drop geometry column
+
+view(combined)
+```
+
+Combine with site data
+```{r}
+URNS <- boundaries %>% select(URN, establishm, phase_of_e) %>%
+  distinct %>%
+  st_drop_geometry()  # Drop geometry column
+
+site_data <- combined %>%
+  left_join(URNS, by = "URN") 
+
+```
+
+```{r}
+site_data <- site_data %>%
+  left_join(sites %>% select(URN, total_building_area, area_mapped, outside_area, percentage_mapped, mapping_progress), by = "URN")
+
+```
+
+Waffle chart
+Colours need more contrast
+Come back to this
+```{r}
+# summary areas by habitat
+point_summary <- site_data %>%
+  filter(type == "point") %>%
+  group_by(habitat) %>%
+  summarise(count = n())
+
+ggplot(point_summary, aes(fill=habitat, values=count)) +
+  geom_waffle()
+
+```
+
+# Lines
+```{r}
+line_summary <- lines %>%
+  mutate(length = st_length(geometry)) %>%  # Lengths in meters
+  group_by(habitat_gr, habitat) %>%                     # Group by habitat
+  summarize(
+    count = n(),                            # Count number of lines
+    total_length_km = sum(as.numeric(length), na.rm = TRUE) / 1000  # Convert meters to km
+  ) %>%
+  st_drop_geometry()  # Drop geometry column
+
+# View the summary
+print(line_summary)
+```
+
+# Areas
+```{r}
+area_summary <- areas %>%
+  mutate(area = st_area(geometry)) %>%  # area in meters
+  group_by(habitat_gr, habitat) %>%                     # Group by habitat
+  summarize(
+    count = n(),                            # Count number of lines
+    total_area_km2 = sum(as.numeric(area), na.rm = TRUE) / 1e6  # Convert m² to km²
+  ) %>%
+  st_drop_geometry()  # Drop geometry column
+
+# View the summary
+print(area_summary)
+```
+
+Using library(treemap)
+```{r}
+# basic treemap
+p <- treemap(area_summary,
+            index=c("habitat_gr", "habitat"),
+            vSize="total_area_km2",
+            type="index",
+            bg.labels=0,
+            palette=colours,
+            align.labels=list(
+              c("center", "center"), 
+              c("right", "bottom")
+            )  
+          )   
+p
+```
+
+Interactive tree map of Nature Park mapped habitat area - nice!
+```{r}
+# make it interactive ("rootname" becomes the title of the plot):
+inter <- d3tree2( p ,  rootname = "Nature Park habitat area mapped" )
+inter
+```

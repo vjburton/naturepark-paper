@@ -1,0 +1,232 @@
+---
+title: "PREDICTS habitat modelling"
+format: html
+---
+
+Use PREDICTS data to model land uses to obtain coefficients for Nature Park area * biodiversity calculations
+
+```{r}
+#install.packages(c("tidyverse", "sf", "DT", "lme4", "car", "glmmTMB", "DHARMa", "reticulate"))
+```
+
+```{r}
+library(DT)
+library(tidyverse)
+library(sf)
+library(readxl)
+library(lme4)
+library(car)
+library(glmmTMB)
+library(DHARMa)
+
+```
+
+```{r}
+source("paths.R")
+
+print(INPUTS)
+print(OUTPUTS)
+list.files(OUTPUTS)
+list.files(OUTPUTS, recursive = TRUE)
+
+
+```
+
+# Problem statement
+This is from Andy - really useful! I must do them in future.
+A school has mapped its habitat types. We would like to produce defensible, meaningful and easy-to-communicate biodiversity estimates based on such a map, that can be used as a “before” baseline for later comparison with an “after” estimates.
+
+```{r}
+PREDICTS <- readRDS(file="outputs/NENP_PREDICTS_Europe.rds")
+```
+
+```{r}
+PREDICTS_AB <- PREDICTS %>% filter(Diversity_metric == "abundance")
+
+```
+```{r}
+PREDICTS_AB %>%
+  group_by(Source_ID) %>%
+  count() %>%
+  print(n = "inf")
+```
+
+Set reference levels
+```{r}
+PREDICTS_AB <- PREDICTS_AB %>%
+  mutate(
+    hab_group = factor(hab_group),
+    hab_group = relevel(hab_group, ref = "Trees"),
+    hab = factor(hab),
+    hab = relevel(hab, ref = "Broadleaved woodland"))
+```
+
+Calculate total abundance
+```{r}
+PREDICTS_AB <- PREDICTS_AB %>% group_by(SSBS) %>%
+  mutate(TotalAbundance = ifelse(Diversity_metric == "abundance",
+                                   sum(Effort_corrected_measurement, na.rm = TRUE))
+                              )
+
+```
+
+```{r}
+table(PREDICTS_AB$hab_group)
+```
+
+```{r}
+table(PREDICTS_AB$hab)
+```
+
+Drop small groups
+```{r}
+PREDICTS_AB <- PREDICTS_AB %>%
+  filter(!is.na(TotalAbundance)) %>%
+  filter(!hab_group %in% c("Microhabitats")) %>%
+  droplevels()
+```
+
+```{r}
+summary(PREDICTS_AB$TotalAbundance)         
+hist(PREDICTS_AB$TotalAbundance)  
+```
+
+Not much unique data in the UK
+Better in the Europe expanded set
+```{r}
+length(unique(PREDICTS_AB$Source_ID))
+length(unique(PREDICTS_AB$SS))
+nrow(PREDICTS_AB)
+```
+
+```{r}
+aggregate(TotalAbundance ~ hab_group, data = PREDICTS_AB, mean)
+
+```
+
+```{r}
+aggregate(TotalAbundance ~ hab, data = PREDICTS_AB, mean)
+```
+
+
+# Abundance model
+Calculate total abundance
+```{r}
+PREDICTS_AB <- PREDICTS %>%
+  dplyr::filter(Diversity_metric == "abundance") %>%
+  group_by(SSBS) %>%
+  mutate(total_abundance = sum(Measurement, na.rm = TRUE)) %>% 
+  ungroup()
+```
+
+```{r}
+hist(PREDICTS_AB$total_abundance)
+summary(PREDICTS_AB$total_abundance)
+```
+
+Model for habitat group
+```{r}
+model_AB_hab_group <- glmmTMB(total_abundance ~ hab_group + (1 | Source_ID),
+                 family = nbinom2,
+                 data = PREDICTS_AB)
+
+```
+
+
+```{r}
+summary(model_AB_hab_group)
+```
+
+```{r}
+simres <- simulateResiduals(model_AB_hab_group)
+```
+
+```{r}
+plot(simres)
+
+testUniformity(simres)   # checks distribution
+testDispersion(simres)   # checks overdispersion
+testZeroInflation(simres)
+```
+
+Model for habitat
+```{r}
+model_AB_hab <- glmmTMB(total_abundance ~ hab + (1 | Source_ID),
+                 family = nbinom2,
+                 data = PREDICTS_AB)
+summary(model_AB_hab)
+```
+
+```{r}
+simres <- simulateResiduals(model_AB_hab)
+```
+
+```{r}
+plot(simres)
+
+testUniformity(simres)   # checks distribution
+testDispersion(simres)   # checks overdispersion
+testZeroInflation(simres)
+```
+
+Predict and extract for habitat and habitat group
+```{r}
+# HAB
+lvls_h <- levels(model.frame(model_AB_hab)$hab)
+new_h  <- data.frame(hab = lvls_h)
+
+# predict on link scale
+pred_h_link <- predict(
+  model_AB_hab,
+  newdata = new_h,
+  type = "link",
+  re.form = NA
+)
+
+fx_h <- fixef(model_AB_hab)$cond
+b0_h <- unname(fx_h["(Intercept)"])
+
+hab_table <- data.frame(
+  type = "hab",
+  factor = lvls_h,
+  coeff = pred_h_link - b0_h,          # relative to intercept (log scale)
+  linear_predictor = pred_h_link,      # η
+  predicted_AB = exp(pred_h_link),     # μ
+  stringsAsFactors = FALSE
+)
+
+# HAB GROUP
+lvls_g <- levels(model.frame(model_AB_hab_group)$hab_group)
+new_g  <- data.frame(hab_group = lvls_g)
+
+pred_g_link <- predict(
+  model_AB_hab_group,
+  newdata = new_g,
+  type = "link",
+  re.form = NA
+)
+
+fx_g <- fixef(model_AB_hab_group)$cond
+b0_g <- unname(fx_g["(Intercept)"])
+
+group_table <- data.frame(
+  type = "hab_group",
+  factor = lvls_g,
+  coeff = pred_g_link - b0_g,
+  linear_predictor = pred_g_link,
+  predicted_AB = exp(pred_g_link),
+  stringsAsFactors = FALSE
+)
+
+# combine and export
+final_coeffs <- dplyr::bind_rows(hab_table, group_table)
+
+write.csv(
+  final_coeffs,
+  "./outputs/predicts_coeffs_AB.csv",
+  row.names = FALSE
+)
+
+
+```
+

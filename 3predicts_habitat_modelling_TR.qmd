@@ -1,0 +1,359 @@
+---
+title: "PREDICTS habitat modelling"
+format: html
+---
+
+Use PREDICTS data to model land uses to obtain coefficients for Nature Park area * biodiversity calculations
+
+```{r}
+#install.packages(c("tidyverse", "sf", "DT", "lme4", "car", "glmmTMB", "DHARMa"))
+```
+
+```{r}
+library(DT)
+library(tidyverse)
+library(sf)
+library(readxl)
+library(lme4)
+library(car)
+library(glmmTMB)
+library(DHARMa)
+source("paths.R") # file paths from Sharepoint
+```
+
+# Problem statement
+This is from Andy - really useful! I must do them in future.
+A school has mapped its habitat types. We would like to produce defensible, meaningful and easy-to-communicate biodiversity estimates based on such a map, that can be used as a “before” baseline for later comparison with an “after” estimates.
+
+```{r}
+PREDICTS <- readRDS(file.path(OUTPUTS, "NENP_PREDICTS_Europe.rds"))
+```
+
+```{r}
+PREDICTS %>%
+  group_by(Source_ID) %>%
+  count() %>%
+  print(n = "inf")
+```
+
+```{r}
+View(PREDICTS)
+```
+
+```{r}
+PREDICTS <- PREDICTS %>%
+  group_by(SS) %>%
+  mutate(taxon_richness = n_distinct(Best_guess_binomial))
+
+```
+
+# Species richness
+```{r}
+PREDICTS %>%
+  group_by(SS) %>%
+  summarise(has_richness = any(taxon_richness > 0, na.rm = TRUE)) %>%
+  summarise(count = sum(has_richness))
+```
+
+Richness is ok, although it is heavy on Hymenoptera and earthworms in the UK dataset
+181 in the Europe dataset
+
+Check distribution
+```{r}
+hist(PREDICTS$taxon_richness)
+```
+
+Log taxon richness
+```{r}
+PREDICTS <- mutate(PREDICTS, 
+                        logTR = log(taxon_richness + 1))
+hist(PREDICTS$logTR)         
+range(PREDICTS$logTR, na.rm = TRUE)
+
+```
+
+Set reference levels
+```{r}
+PREDICTS <- PREDICTS %>%
+  mutate(
+    hab_group = factor(hab_group),
+    hab_group = relevel(hab_group, ref = "Trees"),
+    hab = factor(hab),
+    hab = relevel(hab, ref = "Broadleaved woodland"))
+```
+
+```{r}
+table(PREDICTS$hab_group)
+```
+
+```{r}
+table(PREDICTS$hab)
+```
+
+Drop small groups
+```{r}
+PREDICTS_TR <- PREDICTS %>%
+  filter(!is.na(logTR)) %>%
+  filter(!hab_group %in% c("Microhabitats")) %>%
+  droplevels()
+```
+
+```{r}
+table(PREDICTS_TR$hab_group)
+```
+
+```{r}
+table(PREDICTS_TR$hab)
+```
+
+Rescale 0-1
+```{r}
+logTR_min <- min(PREDICTS_TR$logTR, na.rm = TRUE)
+logTR_max <- max(PREDICTS_TR$logTR, na.rm = TRUE)
+
+PREDICTS_TR <- PREDICTS_TR %>%
+  mutate(logTR_rescaled = (logTR - logTR_min) / (logTR_max - logTR_min))
+```
+
+```{r}
+summary(PREDICTS_TR$logTR_rescaled)         
+hist(PREDICTS_TR$logTR_rescaled)  
+```
+
+```{r}
+PREDICTS_TR %>%
+  distinct(hab_group, SS, SSB, logTR_rescaled, .keep_all = TRUE) %>%
+  View()
+```
+
+Not much unique data in the UK
+Better in the Europe expanded set
+```{r}
+length(unique(PREDICTS_TR$Source_ID))
+length(unique(PREDICTS_TR$SS))
+nrow(PREDICTS_TR)
+```
+
+```{r}
+aggregate(logTR_rescaled ~ hab_group, data = PREDICTS_TR, mean)
+
+```
+
+OK for the Europe subset
+
+
+Note - link = log expects reponse on original positive scale and applies log so don't log the response variable!
+Two model approach, since some polygons only have hab_group so I need both coeffs, and I can't fit both in one model due to rank deficiency
+
+# Taxon richness model - habitat group
+```{r}
+model_TR_hab_group <- glmmTMB(taxon_richness ~ hab_group + (1 | Source_ID),
+                 family = Gamma(link = "log"),
+                 data = PREDICTS_TR)
+
+```
+
+```{r}
+summary(model_TR_hab_group)
+```
+
+```{r}
+#simres <- simulateResiduals(model_TR_hab_group)
+```
+
+```{r}
+#plot(simres)
+
+#testUniformity(simres)   # checks distribution
+#testDispersion(simres)   # checks overdispersion
+#testZeroInflation(simres)
+```
+
+# Taxon richness model - habitat
+```{r}
+model_TR_hab <- glmmTMB(taxon_richness ~ hab + (1 | Source_ID),
+                 family = Gamma(link = "log"),
+                 data = PREDICTS_TR)
+
+```
+
+```{r}
+#simres <- simulateResiduals(model_TR_hab)
+```
+
+```{r}
+#plot(simres)
+
+#testUniformity(simres)   # checks distribution
+#testDispersion(simres)   # checks overdispersion
+#testZeroInflation(simres)
+```
+
+# Extract coefficients and predicted values for each habitat type
+```{r}
+# HAB
+lvls_h <- levels(model.frame(model_TR_hab)$hab)
+new_h  <- data.frame(hab = lvls_h)
+
+# predict on LINK scale
+pred_h_link <- predict(
+  model_TR_hab,
+  newdata = new_h,
+  type = "link",
+  re.form = NA
+)
+
+fx_h <- fixef(model_TR_hab)$cond
+b0_h <- unname(fx_h["(Intercept)"])
+
+hab_table <- data.frame(
+  type = "hab",
+  hab  = lvls_h,
+  coeff = pred_h_link - b0_h,      # log-scale effect vs reference
+  linear_predictor = pred_h_link,  # η
+  predicted_TR = exp(pred_h_link), # μ
+  stringsAsFactors = FALSE
+)
+
+# GROUP
+
+lvls_g <- levels(model.frame(model_TR_hab_group)$hab_group)
+new_g  <- data.frame(hab_group = lvls_g)
+
+pred_g_link <- predict(
+  model_TR_hab_group,
+  newdata = new_g,
+  type = "link",
+  re.form = NA
+)
+
+fx_g <- fixef(model_TR_hab_group)$cond
+b0_g <- unname(fx_g["(Intercept)"])
+
+group_table <- data.frame(
+  type = "hab_group",
+  hab_group = lvls_g,
+  coeff = pred_g_link - b0_g,
+  linear_predictor = pred_g_link,
+  predicted_TR = exp(pred_g_link),
+  stringsAsFactors = FALSE
+)
+
+```
+
+# Combine model outputs
+```{r} 
+group_table_fixed <- group_table %>%
+  rename(hab = hab_group)
+
+new_coefs <- bind_rows(hab_table, group_table_fixed)
+```
+
+# Load existing spreadsheet
+```{r}
+existing <- read.csv(file.path(INPUTS, "NENP_hab_coef_base.csv"))
+```
+
+# CREATE JOIN KEYS
+```{r}
+
+existing_keyed <- existing %>%
+  mutate(key = paste(type, hab, sep = "__"))
+
+new_keyed <- new_coefs %>%
+  mutate(key = paste(type, hab, sep = "__"))
+
+# check unique keys in new data
+new_keyed <- new_keyed %>%
+  group_by(key) %>%
+  summarise(
+    coeff_new = first(coeff),
+    linear_predictor_new = first(linear_predictor),
+    predicted_TR_new = first(predicted_TR),
+    .groups = "drop"
+  )
+
+```
+
+# MERGE
+```{r}
+updated <- existing_keyed %>%
+  left_join(new_keyed, by = "key") %>%
+  mutate(
+    coeff = coalesce(coeff_new, coeff),
+    linear_predictor = coalesce(linear_predictor_new, linear_predictor),
+    predicted_TR = coalesce(predicted_TR_new, predicted_TR)
+  ) %>%
+  select(-coeff_new, -linear_predictor_new, -predicted_TR_new, -key)
+```
+
+# DERIVED VALUEs
+```{r}
+
+derived_value <- updated %>%
+  filter(type == "hab", hab %in% c("Broadleaved woodland", "Evergreen woodland", "Mixed woodland")) %>%
+  summarise(
+    coeff = mean(coeff, na.rm = TRUE),
+    linear_predictor = mean(linear_predictor, na.rm = TRUE),
+    .groups = "drop"
+  ) %>%
+  mutate(
+    predicted_TR = exp(linear_predictor)
+  )
+
+targets <- c("One tree", "Trees in a line")
+
+note_text <- "Derived as mean of Broadleaved, Evergreen, Mixed woodland"
+
+
+```
+
+# APPLY DERIVED VALUES
+```{r}
+updated <- updated %>%
+  mutate(
+    coeff = ifelse(type == "hab" & hab %in% targets,
+                   derived_value$coeff, coeff),
+    linear_predictor = ifelse(type == "hab" & hab %in% targets,
+                             derived_value$linear_predictor, linear_predictor),
+    predicted_TR = ifelse(type == "hab" & hab %in% targets,
+                         derived_value$predicted_TR, predicted_TR),
+    Notes = ifelse(type == "hab" & hab %in% targets,
+                   note_text,
+                   Notes)
+  )
+```
+
+# Not enough data to model these habitats, so using the same as Flower gardens, which is the most similar habitat in the dataset (and has a reasonable sample size)
+```{r}
+flower_vals <- updated %>%
+  filter(type == "hab_group", hab == "Flower gardens") %>%
+  select(coeff, linear_predictor, predicted_TR)
+
+targets <- c("Raised beds", "Plants in a pot", "Rock garden")
+
+note_text <- "Copied from Flower bed (insufficient data)"
+
+updated <- updated %>%
+  mutate(
+    coeff = ifelse(type == "hab" & hab %in% targets,
+                   flower_vals$coeff, coeff),
+    linear_predictor = ifelse(type == "hab" & hab %in% targets,
+                             flower_vals$linear_predictor, linear_predictor),
+    predicted_TR = ifelse(type == "hab" & hab %in% targets,
+                         flower_vals$predicted_TR, predicted_TR),
+    Notes = ifelse(type == "hab" & hab %in% targets,
+                   note_text,
+                   Notes)
+  )
+
+```
+
+# export
+```{r}
+write.csv(
+  updated,
+  file.path(OUTPUTS, "predicts_coeffs_TR.csv"),
+  row.names = FALSE
+)
+```

@@ -1,0 +1,21 @@
+# ignore quarto
+.quarto/
+
+# Ignore build artifacts
+log_files/
+*.log
+.ipynb_checkpoints
+_manuscript
+manuscript_files/
+
+# Ignore environment and secret files
+.env
+config.json
+
+# ignore output folder and inputs as big files live here
+outputs/
+inputs/
+results/
+
+/.quarto/
+**/*.quarto_ipynb
