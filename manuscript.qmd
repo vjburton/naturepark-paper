@@ -10,7 +10,15 @@ csl: harvard-cite-them-right.csl
 ---
 
 ```{r}
-source(paths.R)
+source("paths.R")
+
+PREDICTS_stats <- readRDS(file.path(OUTPUTS, "PREDICTS_stats.rds"))
+
+num_sources = PREDICTS_stats$num_sources
+num_sites = PREDICTS_stats$num_sites
+num_records = PREDICTS_stats$num_records
+
+
 ```
 
 ## Abstract
@@ -19,47 +27,23 @@ source(paths.R)
 4-6 keywords
 
 ## Introduction
-Biodiversity – the range of species, habitats, and ecosystems in an area – is declining in England [@stateofnaturepartnershipStateNatureEngland2023] as well as globally [@ipbesSummaryPolicymakersGlobal2019]. 
+Habitats are the physical environments in which species live, providing the resources and conditions necessary for survival. Habitat loss and degradation are major drivers of biodiversity decline in England [@stateofnaturepartnershipStateNatureEngland2023] and globally [@ipbesSummaryPolicymakersGlobal2019; @newboldGlobalEffectsLand2015]. Monitoring habitat extent and condition is therefore essential for understanding and addressing biodiversity loss, and for informing conservation policy. However, compared to species-level monitoring, habitats remain relatively under-recorded, particularly outside statutory protected areas [@barnesNotJustSpecies2025].
 
-ADD MORE ON CURRENTY BIODIVERSITY MONITORING, HABITAT MAPPING, MONITORING, INCLUDING HABITATS BEING BASIS OF PLANNING AND BND AND APPROACHES TO MEASURING DECLINES / RECOVERY AND HOW STATE OF NATURE REPORTS ARE BASED ON INDICATOR SPECIES AND RELY ON ROBUST SPECIES RECORDING TO IDENTIFY TRENDS.
-REFER TO GOVERNMENT COMMITMENTS TO PROTECTING AND RESTORING NATURE, INCLUDING 30X30 TARGETS, AND THE IMPORTANCE OF OTHER EFFECTIVE AREA-BASED CONSERVATION MEASURES (OECMs) IN ADDITION TO PROTECTED AREAS.
-INTRODUCE HABITAT LAND USE CHANGE AS AN APPROACH TO MEASURE BIODIVERSITY DECLINES AND RECOVERY, AND THE IMPORTANCE OF HABITATS AS PROXIES FOR BIODIVERSITY IN THE CONTEXT OF LARGE-SCALE MONITORING AND ASSESSMENT.
+UK policy commitments - including the creation or restoration of over 500,000 hectares of wildlife-rich habitat by 2042 [@stateofnaturepartnershipStateNatureEngland2023] and the “30 by 30” target to protect 30% of land and sea by 2030 - require action across wider landscapes beyond designated sites. This includes areas that may contribute to biodiversity conservation as Other Effective Area-Based Conservation Measures (OECMs), increasing the need for robust evidence on habitat distribution and condition in currently under-surveyed environments.
 
-Using habitat as a proxy avoids some of the challenges associated with collecting consistent biodiversity data through community science. Collectively, the data will fill gaps in scientific knowledge about land use and biodiversity across these sites and their potential as Other Effective Area‑Based Conservation Measures (OECMs) contributing to 30x30 targets.
+Habitats can also act as proxies for biodiversity, supporting large-scale assessments where consistent species data are difficult to obtain. While national reporting frameworks such as *State of Nature* rely primarily on species indicators, habitat data provide complementary insight into ecological processes and the drivers of change. Community science initiatives contribute substantial biodiversity data but have been underused for habitat monitoring [@barnesNotJustSpecies2025]. Expanding habitat recording through such approaches could help address spatial and taxonomic biases in biodiversity datasets, particularly in landscapes that are not routinely surveyed.
 
-FINISH PARAGRAPH BY STATING PROBLEM OF LACK OF KNOWLEDGE ABOUT HABITATS AND BIODIVERSITY IN EDUCATIONAL SETTINGS, AND THE OPPORTUNITY TO ADDRESS THIS THROUGH THE NATIONAL EDUCATION NATURE PARK PROGRAMME.
+Despite these efforts, habitats in many human-dominated landscapes remain poorly understood. Educational settings are a key example: school grounds are widespread and often contain a mosaic of green spaces, yet they are largely absent from national monitoring efforts. This represents a critical evidence gap in both habitat distribution and biodiversity potential.
 
-NATURE / RECOVERY HABITAT RESTORATION AND POTENTIAL IN THE URBAN / BUILT ENVIRONMENT
+At the same time, children and young people are spending less time in nature than previous generations [@sogaExtinctionExperienceLoss2016], with implications for both wellbeing and future support for conservation [@chawlaChildhoodNatureConnection2020; @millerBiodiversityConservationExtinction2005]. Recognising the need for systemic change [@diazPervasiveHumandrivenDecline2019; @dasguptaEconomicsBiodiversityDasgupta2024], the Department for Education established the National Education Nature Park programme [@hazellNurturingFutureLeaders2024], which supports schools to improve their grounds for nature while engaging learners in environmental action.
 
-POTENTIAL OF EDUCATION ESTATE FOR NATURE RECOVERY
+The scale of the educational estate presents a significant opportunity to address both ecological and societal challenges. In England, it covers approximately 514 km² [@departmentforeducationConditionSchoolBuildings2021], yet the habitats within these sites remain among the least characterised nationally. Existing evidence is limited: surveys indicate that many schools contain features such as trees, grassland, and ponds [@harveyUnrealisedPotentialSchool2020], while local studies show high variability in green space availability [@howlettGreennessBiodiversityOpen2023]. However, no systematic, in situ national assessment of school habitats has been conducted.
 
-At the same time, children and young people are spending less time in nature than previous generations [@sogaExtinctionExperienceLoss2016], with potentially harmful effects on their health and wellbeing [@chawlaChildhoodNatureConnection2020] Systematic change is needed to halt and reverse declines to nature [@diazPervasiveHumandrivenDecline2019]. These crises are linked with a societal disconnect from nature, meaning people are less likely to protect it [@millerBiodiversityConservationExtinction2005], and the Dasgupta Review [@dasguptaEconomicsBiodiversityDasgupta2024] calls on governments to invest in natural capital and transform systems to safeguard both nature and the economy. In response, the Department for Education commissioned the National Education Nature Park [@hazellNurturingFutureLeaders2024] as part of its Sustainability and Climate Change Strategy. The free programme empowers children and young people to make a positive difference to both their own and nature’s future by improving their grounds, supported by evidence‑led resources, guidance, and training. It aims to strengthen wellbeing, pro‑environmental behaviours, and green skills among educators and learners.
+This lack of baseline information constrains both ecological understanding and effective intervention. Without knowledge of existing habitats, actions intended to enhance biodiversity risk unintended negative impacts, such as the loss of species-rich grasslands through inappropriate tree planting.
 
-The considerable reach of the educational sector therefore offers an opportunity to embed knowledge, action, and behaviour change across generations. England’s educational estate covers an estimated 514 km² [@departmentforeducationConditionSchoolBuildings2021] — an area twice the size of Birmingham and comparable to the smallest National Parks. Yet educational grounds have unrealised potential for biodiversity conservation and monitoring, and the habitats present are among the least well understood in England. These sites are often urban and/or highly modified, environments that have traditionally received less biodiversity monitoring than nature reserves or agri‑environment systems. They are also generally inaccessible to researchers without collaboration from educators. An online survey of 1301 schools (1172 in England) [@harveyUnrealisedPotentialSchool2020] found variation in the frequency of habitat types, although over 80% had trees present, 52% untreated grass, and 44% ponds but no detailed in-situ mapping of school habitats has been done to date. Understanding what is present is essential before making changes, to avoid unintended harm to existing ecological systems — for example, tree planting on species‑rich grassland. A smaller‑scale but in situ study [@howlettGreennessBiodiversityOpen2023] found that the amount of green space both within and around schools was highly variable and did not correlate with one another.
-
-THE PROBLEM THE PAPER IS ADDRESSING
-This paper presents the first national‑scale analysis of habitats within England’s educational estate and provides initial estimates of baseline biodiversity using habitat‑based proxies.
-
-
-### Text dumping ground
-
-
-By embedding pro‑environmental activities within the programme structure, the intention is to increase youth environmental science agency [@ballardYouthfocusedCitizenScience2017], leading to long‑term benefits for society.
-
-Beyond its ecological contribution, the Nature Park also addresses longstanding gaps in school‑based community science. A review [@soleCitizenScienceSchools2024] of citizen science initiatives in schools found that only 28% focused on biodiversity, and these were mostly centred on monitoring animals. Although more than half targeted secondary school students, only 11% were specifically aimed at primary‑aged learners. Relatively few initiatives explicitly stated both scientific and learning objectives, and many did not contribute data to science in any meaningful way. As a result, they did not meet the criteria for community science set out in the European Citizen Science Association principles [@goldECSA10Principles2019]. The programme also has the potential to increase interest in science‑related careers and address the shortfall and expected increase in demand for skilled STEM workers in the UK.
+Here, we address this gap by presenting the first national-scale analysis of habitats across England’s educational estate. Using community-collected habitat data from the National Education Nature Park programme, we use observed habitat types, the PREDICTS database and published syntheses to generate a baseline of biodiversity. This approach provides new insight into the ecological characteristics of educational sites and their potential role in nature recovery, while demonstrating how community-generated data can be used to support large-scale biodiversity assessment.
 
 ## Materials and methods
-
-```{r}
-
-PREDICTS_stats <- readRDS(file.path(OUTPUTS, "PREDICTS_stats.rds"))
-
-num_sources = PREDICTS_stats$num_sources
-num_sites = PREDICTS_stats$num_sites
-num_records = PREDICTS_stats$num_records
-
-```
-
 
 Unlike many interventions, which tend to follow a linear model, the National Education Nature Park programme guidance is intentionally non‑prescriptive and instead proposes a five‑step cycle for participants [@burtonBoostingBiodiversitySchool2024] (Figure X). In the first step, Getting to know your space, educational settings map their sites’ boundaries, habitats, and biodiversity using iNaturalist [@INaturalist2026] and digital tools developed by Esri UK. This forms a baseline for the next step, Identifying opportunities, in which schools identify spaces to improve for nature and for people. They then move to Making decisions and Making change happen, working together and implementing projects to enhance their sites. Finally, they can Record change using digital tools, and reflect on and celebrate their achievements.
 
@@ -71,7 +55,7 @@ Building data was obtained from Ordnance Survey CITE (how is this cited?). Build
 
 Habitat areas were calculated by summing the area of all polygons mapped as a particular habitat type. For line and point features, we assigned a width of 1 metre for lines and an area of 1 square metre for points, based on a reasonable assumption of the width of linear features and area of point features observed in the data. These values were chosen to provide a reasonable estimate of the area represented by these features while avoiding overestimation. [add justification for these choices, and sensitivity analyses to show how results change with different values].
 
-The biodiversity coefficients were derived from the PREDICTS database [@hudsonPREDICTSDatabaseGlobal2014] and [@phillipsEstimatingPotentialBiodiversity2017]and which provide estimates of species richness and abundance for different habitat types. [Need to explain PREDICTS more?]. PREDICTS data was constrained to Europe to ensure relevance to the context of England’s educational estate. First, land use classes from the PREDICTS database were matched to the habitat types mapped by participants. This involved creating a crosswalk between the two classification systems, ensuring that each habitat type was assigned an appropriate PREDICTS land use class. Where there was not a direct match, we made informed decisions based on original habitat information recorded from the original research paper. A total of 'r num_records' samples from 'r num_sites' sites and 'r num_sources' were included.
+The biodiversity coefficients were derived from the PREDICTS database [@hudsonPREDICTSDatabaseGlobal2014] and [@phillipsEstimatingPotentialBiodiversity2017]and which provide estimates of species richness and abundance for different habitat types. [Need to explain PREDICTS more?]. PREDICTS data was constrained to Europe to ensure relevance to the context of England’s educational estate. First, land use classes from the PREDICTS database were matched to the habitat types mapped by participants. This involved creating a crosswalk between the two classification systems, ensuring that each habitat type was assigned an appropriate PREDICTS land use class. Where there was not a direct match, we made informed decisions based on original habitat information recorded from the original research paper. A total of 'r num_records' samples from 'r num_sites' sites and `r num_sources' were included.
 
 Separate models for habitat group and habitat were fitted using the glmmTMB [@brooksGlmmTMBBalancesSpeed2017] package in R [@rcoreteamLanguageEnvironmentStatistical2025] with taxon richness as the response variable, which was log transformed before modelling. The models used a Gamma distribution and identity link function, with an intercept only random effect to account for variation between studies in the PREDICTS database. This approach allowed us to estimate biodiversity coefficients for each habitat while accounting for the variability in the underlying data. Where there was insufficient data for certain habitat types, additional data was sought from the literature to assign appropriate biodiversity coefficients (see Table X).
 
