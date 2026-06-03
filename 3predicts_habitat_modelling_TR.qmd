@@ -132,7 +132,26 @@ Better in the Europe expanded set
 length(unique(PREDICTS_TR$Source_ID))
 length(unique(PREDICTS_TR$SS))
 nrow(PREDICTS_TR)
+
 ```
+
+Scalars for manuscript
+
+```{r}
+num_sources <- length(unique(PREDICTS_TR$Source_ID))
+num_sites <- length(unique(PREDICTS_TR$SS))
+num_records <- nrow(PREDICTS_TR)
+
+
+PREDICTS_stats <- list(
+  num_sources = num_sources,
+  num_sites = num_sites,
+  num_records = num_records
+)
+
+saveRDS(PREDICTS_stats, file.path(OUTPUTS, "PREDICTS_stats.rds"))
+```
+
 
 ```{r}
 aggregate(logTR_rescaled ~ hab_group, data = PREDICTS_TR, mean)
