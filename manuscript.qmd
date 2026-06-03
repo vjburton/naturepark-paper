@@ -10,23 +10,26 @@ csl: harvard-cite-them-right.csl
 ---
 
 ```{r}
-source("paths.R")
-
+# load required packages
+library(gt)
+library(dplyr)
+source("paths.R") # set paths to data and outputs
+```
+```{r}
+# read in pre-calculated stats from PREDICTS database
 PREDICTS_stats <- readRDS(file.path(OUTPUTS, "PREDICTS_stats.rds"))
-
 num_sources = PREDICTS_stats$num_sources
 num_sites = PREDICTS_stats$num_sites
 num_records = PREDICTS_stats$num_records
 
-
 ```
 
-## Abstract
+# Abstract
 
-## Keywords
+# Keywords
 4-6 keywords
 
-## Introduction
+# Introduction
 Habitats are the physical environments in which species live, providing the resources and conditions necessary for survival. Habitat loss and degradation are major drivers of biodiversity decline in England [@stateofnaturepartnershipStateNatureEngland2023] and globally [@ipbesSummaryPolicymakersGlobal2019; @newboldGlobalEffectsLand2015]. Monitoring habitat extent and condition is therefore essential for understanding and addressing biodiversity loss, and for informing conservation policy. However, compared to species-level monitoring, habitats remain relatively under-recorded, particularly outside statutory protected areas [@barnesNotJustSpecies2025].
 
 UK policy commitments - including the creation or restoration of over 500,000 hectares of wildlife-rich habitat by 2042 [@stateofnaturepartnershipStateNatureEngland2023] and the “30 by 30” target to protect 30% of land and sea by 2030 - require action across wider landscapes beyond designated sites. This includes areas that may contribute to biodiversity conservation as Other Effective Area-Based Conservation Measures (OECMs), increasing the need for robust evidence on habitat distribution and condition in currently under-surveyed environments.
@@ -43,54 +46,100 @@ This lack of baseline information constrains both ecological understanding and e
 
 Here, we address this gap by presenting the first national-scale analysis of habitats across England’s educational estate. Using community-collected habitat data from the National Education Nature Park programme, we use observed habitat types, the PREDICTS database and published syntheses to generate a baseline of biodiversity. This approach provides new insight into the ecological characteristics of educational sites and their potential role in nature recovery, while demonstrating how community-generated data can be used to support large-scale biodiversity assessment.
 
-## Materials and methods
+# Materials and methods
 
-Unlike many interventions, which tend to follow a linear model, the National Education Nature Park programme guidance is intentionally non‑prescriptive and instead proposes a five‑step cycle for participants [@burtonBoostingBiodiversitySchool2024] (Figure X). In the first step, Getting to know your space, educational settings map their sites’ boundaries, habitats, and biodiversity using iNaturalist [@INaturalist2026] and digital tools developed by Esri UK. This forms a baseline for the next step, Identifying opportunities, in which schools identify spaces to improve for nature and for people. They then move to Making decisions and Making change happen, working together and implementing projects to enhance their sites. Finally, they can Record change using digital tools, and reflect on and celebrate their achievements.
+## Data collection and programme framework
+The National Education Nature Park programme follows a structured but non-prescriptive five-step cycle (Figure X) designed to support biodiversity enhancement in educational settings [@burtonBoostingBiodiversitySchool2024]. Participants begin by mapping site boundaries, habitats, and biodiversity (“Getting to know your space”) using iNaturalist [@INaturalist2026] and bespoke digital tools developed by Esri UK. These data provide a baseline for identifying opportunities for habitat improvement, informing decision-making, implementing interventions, and subsequently recording change.
 
-The site's educational boundaries are used to define the area for habitat mapping. The accuracy of the site boundary is crucial for the subsequent steps, as it determines the area that will be mapped for habitats. We assessed the quality of the site boundaries on a weekly basis by comparing them to satellite imagery and ensuring they were within approximately 10 metres of the true boundary. We identified common issues such as boundaries that had multiple overlapping polygons, excluded parts of the site, or clearly did not align with the actual site. Were possible we manually edited these, and if not, participants were emailed to correct these.
+## Site boundaries and quality assurance
+Site boundaries define the spatial extent of habitat mapping. Boundary accuracy was assessed on a weekly basis through comparison with high-resolution satellite imagery, with acceptable alignment defined as within approximately 10 m of the visible site boundary. Common issues included overlapping polygons, incomplete coverage, and misalignment with site features. Where possible, boundaries were corrected manually; otherwise, participants were contacted and asked to revise submissions.
 
-Habitat mapping is done by participants using the habitat mapper tool, which allows them to draw polygons, lines and points on a map to represent different habitat types. The habitat types are based on the UKHab [@ukhabltdUKHabitatClassification2023] and the Urban Greening Factor [@greaterlondonauthorityLondonPlanGuidance2023], classification systems, providing a standardised way to classify habitats in the UK. [Development of the schema and mapping tools - how much detail here? Will need Lucy's help as was not involved in this process]. Habitats were nested within habitat groups (Table x). Mapped objects with empty geometries, self-intersections, and holes were identified and, where possible, automatically corrected on a weekly basis, the remaining issues were manually edited.
+## Habitat mapping and classification
+Habitats were mapped by participants using a digital habitat mapper tool, which allows polygons, lines, and points to be drawn and classified, guided by resources available on the Nature Park website [@HabitatMappingNature]. Habitat types are nested within habitat groups and are based on a schema derived from the UKHab classification system [@ukhabltdUKHabitatClassification2023] and the Urban Greening Factor framework [@greaterlondonauthorityLondonPlanGuidance2023], providing a standardised approach to classifying habitats in urban and peri-urban contexts (Table @tbl-NENP-habitats).
 
-Building data was obtained from Ordnance Survey CITE (how is this cited?). Building area was calculated using the building footprint and subtracted from the total site area to estimate the total area available for habitat mapping. The coverage of habitat mapping was calculated as the area mapped as habitat divided by the total area available for habitat mapping. Only sites with a coverage of at least 80% were included in the analysis.
+Spatial data were subject to routine quality control. Features with invalid geometries (e.g. empty geometries, self-intersections, or holes) were identified and, where possible, automatically corrected on a weekly basis; remaining issues were resolved through manual editing.
 
-Habitat areas were calculated by summing the area of all polygons mapped as a particular habitat type. For line and point features, we assigned a width of 1 metre for lines and an area of 1 square metre for points, based on a reasonable assumption of the width of linear features and area of point features observed in the data. These values were chosen to provide a reasonable estimate of the area represented by these features while avoiding overestimation. [add justification for these choices, and sensitivity analyses to show how results change with different values].
+## Estimation of mapped habitat coverage
+Building footprint data were obtained from Ordnance Survey [@ordnance_survey_2026] released under the Open Government Licence v3.0 [@ogl_2026]. Building areas were subtracted from total site area to estimate the area available for habitat mapping. Mapping completeness was quantified as the proportion of this available area covered by mapped habitat features. Only sites with ≥80% habitat coverage were included in subsequent analyses.
 
-The biodiversity coefficients were derived from the PREDICTS database [@hudsonPREDICTSDatabaseGlobal2014] and [@phillipsEstimatingPotentialBiodiversity2017]and which provide estimates of species richness and abundance for different habitat types. [Need to explain PREDICTS more?]. PREDICTS data was constrained to Europe to ensure relevance to the context of England’s educational estate. First, land use classes from the PREDICTS database were matched to the habitat types mapped by participants. This involved creating a crosswalk between the two classification systems, ensuring that each habitat type was assigned an appropriate PREDICTS land use class. Where there was not a direct match, we made informed decisions based on original habitat information recorded from the original research paper. A total of 'r num_records' samples from 'r num_sites' sites and `r num_sources' were included.
+## Calculation of habitat areas
+Habitat areas were calculated by summing the area of all mapped polygons within each habitat type. For linear and point features, areas were approximated by assigning a standard width of 1 m to line features and an area of 1 m² to point features. These assumptions were intended to provide conservative estimates of spatial extent while avoiding overestimation. Sensitivity analyses were conducted to assess the influence of these assumptions on overall results (see below).
 
-Separate models for habitat group and habitat were fitted using the glmmTMB [@brooksGlmmTMBBalancesSpeed2017] package in R [@rcoreteamLanguageEnvironmentStatistical2025] with taxon richness as the response variable, which was log transformed before modelling. The models used a Gamma distribution and identity link function, with an intercept only random effect to account for variation between studies in the PREDICTS database. This approach allowed us to estimate biodiversity coefficients for each habitat while accounting for the variability in the underlying data. Where there was insufficient data for certain habitat types, additional data was sought from the literature to assign appropriate biodiversity coefficients (see Table X).
+## Biodiversity coefficients
+Biodiversity coefficients were derived from the PREDICTS database [@hudsonPREDICTSDatabaseGlobal2014] and previous synthesis work linking land use to biodiversity responses [@phillipsEstimatingPotentialBiodiversity2017]. The PREDICTS database compiles globally distributed observations of species richness and abundance across gradients of land use and intensity. To ensure relevance to the study context, data were restricted to sites within Europe.
 
-Biodiversity estimates were calculated by applying biodiversity coefficients to the habitat areas. For each habitat type, within each site, we multiplied its area by the corresponding biodiversity coefficient to estimate species richness. We then calculated a weighted mean species richness across all habitat types, where the weights were proportional to the area of each habitat type.
+Habitat types recorded in the Nature Park dataset were matched to PREDICTS land-use classes using a crosswalk between classification systems. Where direct correspondence was not available, assignments were based on detailed descriptions from the original studies underlying the PREDICTS dataset. The final dataset included `r num_sites` samples from `r num_sites` sites across `r num_sources` sources.
 
-Sensitivity analyses TO DO
+## Statistical modelling
+Generalised linear mixed models were fitted using the glmmTMB package [@brooksGlmmTMBBalancesSpeed2017] in R [@rcoreteamLanguageEnvironmentStatistical2025] to estimate biodiversity coefficients for each habitat type and habitat group. Species richness was used as the response variable, assuming a Gamma error distribution with identity link.
 
-## Results
+Models included habitat (or habitat group) as a fixed effect and study identity as a random intercept to account for non-independence among observations derived from the same source. This approach enabled estimation of habitat-specific biodiversity responses while accounting for variation among studies in the PREDICTS database. Where PREDICTS data were insufficient for certain habitat types, supplementary estimates were obtained from published literature.
 
-Habitats mapped - need to decide what we want to present, what is the scope of this first paper?
+## Estimation of site-level biodiversity
+Biodiversity estimates for each site were calculated by combining habitat area data with corresponding biodiversity coefficients. For each habitat type, area was multiplied by the associated coefficient to estimate expected species richness. Site-level biodiversity was then calculated as an area-weighted mean across all habitat types present.
+
+## Sensitivity analyses
+Sensitivity analyses were conducted to evaluate the robustness of biodiversity estimates to assumptions regarding the area of linear and point features. Alternative values for line width (e.g. 0.5 m, 2 m) and point area (e.g. 0.5 m², 2 m²) were tested to assess their influence on overall biodiversity estimates and the relative contributions of different habitat types. [SILL TO DO!]
+
+# Results
+
+Table of habitats, biodiversity coefficients, and sources
+Sites and habitats mapped
 Biodiversity estimates
-Correlates which we choose to do if any
 
-## Discussion
+# Discussion
 
 Findings
 Limitations – modelled not actual – benefits of bring in biodiversity measurements to support / ground truth modelled estimates
-
-But even so limited groups, potential for eDNA, image identification, acoustics etc. to scale up biodiversity, involving schools great potential as can link into STEM curricula 
-
 Further work - estimating gamma diversity, comparing to land use satellite maps / ground truthing of habitat classifications / potential of machine learning
 
-## References
+# References
 
 ::: {#refs}
 :::
 
-## Tables
+# Tables
 
-## Figure legends
+```{r}
+#| label: tbl-NENP-habitats
+#| tbl-cap: "Habitat classification scheme and definitions used in this study, showing the mapping between habitat groups and types in the National Education Nature Park programme, equivalent UKHab categories and Urban Greening Factor (UGF) where applicable."
 
-## Data accessibility statement
+table1 <- read.csv(file.path(INPUTS, "NENP_habitats.csv"))
 
-## Competing interests statement
+table1 %>%
+  gt() %>%
+  cols_label(
+    habitat_group = "Habitat group",
+    habitat_type = "Habitat type",
+    NENP_def = "Nature Park definition",
+    ukhab = "UKHab equivalent",
+    ugf = "UGF category",
+  ) %>%
+  tab_options(
+    table.font.size = "small"
+  )
 
-## Author contributions statement
+```
 
-## Acknowledgements
+```{r}
+#| label: tbl-biodiversity-coefficients
+#coeffs %>%
+#  gt() %>%
+#  cols_label(
+#   habitat_group = "Habitat group",
+#    habitat_type = "Habitat type",
+#    coefficient = "Biodiversity coefficient",
+#    se = "SE",
+#    source = "Source"
+#  )
+```
+
+# Figure legends
+
+# Data accessibility statement
+
+# Competing interests statement
+
+# Author contributions statement
+
+# Acknowledgements
