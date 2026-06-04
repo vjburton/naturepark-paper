@@ -6,22 +6,39 @@ library(quarto)
 source("paths.R")
 
 # file paths
-src <- file.path(PROJECT_ROOT, "_manuscript", "manuscript.docx")
-dest <- file.path(OUTPUTS, "manuscript", "manuscript.docx")
+src_dir <- file.path(PROJECT_ROOT, "_manuscript")
+dest_dir <- file.path(OUTPUTS, "manuscript")
 
-# render the manuscript
-
+# render the manuscript (Word)
 quarto::quarto_render(
   input = file.path(PROJECT_ROOT, "manuscript.qmd"),
   output_format = "docx"
 )
 
+# Render Table 1 (PDF)
+quarto::quarto_render(
+  input = file.path(PROJECT_ROOT, "table1.qmd"),
+  output_format = "pdf"
+)
 
-# copy the rendered manuscript to the outputs folder
 
-dir.create(dirname(dest), recursive = TRUE, showWarnings = FALSE)
-if (!file.exists(src)) {
-  stop("Source file not found: ", src)
-}
-ok <- file.copy(src, dest, overwrite = TRUE)
-if (!ok) stop("Copy failed")
+# -------------------------
+# COPY FILES
+# -------------------------
+
+# create destination
+dir.create(dest_dir, recursive = TRUE, showWarnings = FALSE)
+
+# list all files inside _manuscript
+files_to_copy <- list.files(src_dir, full.names = TRUE, recursive = TRUE)
+
+# copy + capture success
+ok <- file.copy(
+  from = files_to_copy,
+  to = dest_dir,
+  recursive = TRUE,
+  overwrite = TRUE
+)
+
+# check success
+if (!all(ok)) stop("Some files failed to copy")
