@@ -7,6 +7,7 @@ log_files/
 .ipynb_checkpoints
 _manuscript
 manuscript_files/
+_freeze
 
 # Ignore environment and secret files
 .env

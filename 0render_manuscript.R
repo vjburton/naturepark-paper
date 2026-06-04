@@ -11,13 +11,13 @@ dest_dir <- file.path(OUTPUTS, "manuscript")
 
 # render the manuscript (Word)
 quarto::quarto_render(
-  input = file.path(PROJECT_ROOT, "manuscript.qmd"),
+  input = file.path(PROJECT_ROOT, "5manuscript.qmd"),
   output_format = "docx"
 )
 
 # Render Table 1 (PDF)
 quarto::quarto_render(
-  input = file.path(PROJECT_ROOT, "table1.qmd"),
+  input = file.path(PROJECT_ROOT, "6table1.qmd"),
   output_format = "pdf"
 )
 

@@ -5,6 +5,7 @@ format:
     pdf-engine: pdflatex
     documentclass: article
     geometry: landscape
+jupyter: false
 fontsize: 12pt
 classoption: table
 ---
