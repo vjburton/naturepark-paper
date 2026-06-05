@@ -1,0 +1,60 @@
+---
+format:
+  pdf:
+    documentclass: article
+    include-in-header:
+      text: |
+        \usepackage{pdflscape}
+        \pagenumbering{gobble} % suppress page numbers
+        \usepackage[margin=1.5cm]{geometry}        
+jupyter: false
+classoption: table
+---
+
+```{r}
+#| echo: false
+#| warning: false
+#| message: false
+# load required packages
+library(knitr)
+library(dplyr)
+library(kableExtra)
+source("paths.R") # set paths to data and outputs
+```
+
+```{r}
+#| echo: false
+#| warning: false
+#| message: false
+table1 <- read.csv(file.path(INPUTS, "NENP_habitats.csv"))
+
+table1_sorted <- table1 |>
+  arrange(Habitat.group, Habitat)
+
+```
+
+::: {.landscape}
+
+```{r}
+#| echo: false
+#| warning: false
+#| message: false
+#| label: tbl-NENP-habitats
+
+knitr::kable(
+  table1_sorted,
+  format = "latex",
+  longtable = TRUE,
+  booktabs = TRUE,
+  caption = "Habitat classification scheme and definitions used in this study, showing the mapping between habitat groups and types in the National Education Nature Park programme, equivalent UKHab categories and Urban Greening Factor (UGF) where applicable."
+) |>
+  kableExtra::column_spec(1:2, width = "3cm") |>
+  kableExtra::column_spec(3, width = "8cm") |>
+  kableExtra::column_spec(4:5, width = "4cm") |>
+  kableExtra::kable_styling(
+    latex_options = "repeat_header",
+    font_size = 10
+  )
+```
+
+:::

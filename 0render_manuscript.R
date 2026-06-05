@@ -1,6 +1,3 @@
-# render manuscript
-# install.packages("quarto")
-
 library(withr)
 library(quarto)
 source("paths.R")
@@ -12,15 +9,18 @@ dest_dir <- file.path(OUTPUTS, "manuscript")
 # render the manuscript (Word)
 quarto::quarto_render(
   input = file.path(PROJECT_ROOT, "5manuscript.qmd"),
+  metadata = list(
+  bibliography = file.path(INPUTS, "NaturePark.bib"),
+  output_file = "NENP_habitat_mapping_manuscript.docx",  # name of the Word document
   output_format = "docx"
-)
+))
 
 # Render Table 1 (PDF)
 quarto::quarto_render(
-  input = file.path(PROJECT_ROOT, "6table1.qmd"),
-  output_format = "pdf"
-)
-
+  input = file.path(PROJECT_ROOT, "table1.qmd"),
+  output_format = "pdf",
+  output_file = "Table1.pdf",   # name of the PDF
+  )
 
 # -------------------------
 # COPY FILES

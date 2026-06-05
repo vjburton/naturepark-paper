@@ -1,0 +1,16 @@
+project:
+  output-dir: _manuscript
+
+format:
+  pdf:
+    pdf-engine: xelatex
+    fontsize: 12pt
+    mainfont: Calibri
+    linestretch: 1.2
+    include-in-header:
+      text: |
+        \usepackage{lineno}
+        \linenumbers
+  docx: default
+
+csl: harvard-cite-them-right.csl

@@ -1,19 +1,33 @@
 ---
 title: "Habitat availability and biodiversity potential of school grounds: a first national assessment"
-authors:
-  - name: Victoria J. Burton
-    affiliation: Natural History Museum, London, SW7 5BD, UK
-    roles: writing
+
+author:
+  - name: Victoria J. Burton*
+    affiliations:
+      - Angela Marmont Centre for UK Nature, Natural History Museum, London, SW7 5BD, UK
     corresponding: true
-bibliography: references.bib
-csl: harvard-cite-them-right.csl
+  - name: Others
+    affiliations:
+      - Others
+
+format: docx
 ---
 
 ```{r}
+#| echo: false
+#| warning: false
+#| message: false
 # load required packages
 source("paths.R") # set paths to data and outputs
+library(dplyr)
+library(knitr)
+library(kableExtra)
 ```
+
 ```{r}
+#| echo: false
+#| warning: false
+#| message: false
 # read in pre-calculated stats from PREDICTS database
 PREDICTS_stats <- readRDS(file.path(OUTPUTS, "PREDICTS_stats.rds"))
 num_sources = PREDICTS_stats$num_sources
@@ -21,6 +35,8 @@ num_sites = PREDICTS_stats$num_sites
 num_records = PREDICTS_stats$num_records
 
 ```
+
+\*Corresponding author: Victoria J. Burton, email: v.burton@nhm.ac.uk
 
 # Abstract
 
@@ -47,13 +63,15 @@ Here, we address this gap by presenting the first national-scale analysis of hab
 # Materials and methods
 
 ## Data collection and programme framework
-The National Education Nature Park programme follows a structured but non-prescriptive five-step cycle (Figure X) designed to support biodiversity enhancement in educational settings [@burtonBoostingBiodiversitySchool2024]. Participants begin by mapping site boundaries, habitats, and biodiversity (“Getting to know your space”) using iNaturalist [@INaturalist2026] and bespoke digital tools developed by Esri UK. These data provide a baseline for identifying opportunities for habitat improvement, informing decision-making, implementing interventions, and subsequently recording change.
+The National Education Nature Park programme follows a structured but non-prescriptive five-step cycle (@fig-cycle) designed to support biodiversity enhancement in educational settings [@burtonBoostingBiodiversitySchool2024]. Participants begin by mapping site boundaries, habitats, and biodiversity ("Getting to know your space") using iNaturalist [@INaturalist2026] and bespoke digital tools developed by Esri UK. These data provide a baseline for identifying opportunities for habitat improvement, informing decision-making, implementing interventions, and subsequently recording change.
+
+![The National Education Nature Park Five-Step Cycle.](_manuscript/figures/5stepcycle.png){#fig-cycle width=80%}
 
 ## Site boundaries and quality assurance
 Site boundaries define the spatial extent of habitat mapping. Boundary accuracy was assessed on a weekly basis through comparison with high-resolution satellite imagery, with acceptable alignment defined as within approximately 10 m of the visible site boundary. Common issues included overlapping polygons, incomplete coverage, and misalignment with site features. Where possible, boundaries were corrected manually; otherwise, participants were contacted and asked to revise submissions.
 
 ## Habitat mapping and classification
-Habitats were mapped by participants using a digital habitat mapper tool, which allows polygons, lines, and points to be drawn and classified, guided by resources available on the Nature Park website [@HabitatMappingNature]. Habitat types are nested within habitat groups and are based on a schema derived from the UKHab classification system [@ukhabltdUKHabitatClassification2023] and the Urban Greening Factor framework [@greaterlondonauthorityLondonPlanGuidance2023], providing a standardised approach to classifying habitats in urban and peri-urban contexts (Table @tbl-NENP-habitats).
+Habitats were mapped by participants using a digital habitat mapper tool, which allows polygons, lines, and points to be drawn and classified, guided by resources available on the Nature Park website [@HabitatMappingNature2026]. Habitat types are nested within habitat groups and are based on a schema derived from the UKHab classification system [@ukhabltdUKHabitatClassification2023] and the Urban Greening Factor framework [@greaterlondonauthorityLondonPlanGuidance2023], providing a standardised approach to classifying habitats in urban and peri-urban contexts (Table 1).
 
 Spatial data were subject to routine quality control. Features with invalid geometries (e.g. empty geometries, self-intersections, or holes) were identified and, where possible, automatically corrected on a weekly basis; remaining issues were resolved through manual editing.
 
@@ -66,10 +84,10 @@ Habitat areas were calculated by summing the area of all mapped polygons within 
 ## Biodiversity coefficients
 Biodiversity coefficients were derived from the PREDICTS database [@hudsonPREDICTSDatabaseGlobal2014] and previous synthesis work linking land use to biodiversity responses [@phillipsEstimatingPotentialBiodiversity2017]. The PREDICTS database compiles globally distributed observations of species richness and abundance across gradients of land use and intensity. To ensure relevance to the study context, data were restricted to sites within Europe.
 
-Habitat types recorded in the Nature Park dataset were matched to PREDICTS land-use classes using a crosswalk between classification systems. Where direct correspondence was not available, assignments were based on detailed descriptions from the original studies underlying the PREDICTS dataset. The final dataset included `r num_sites` samples from `r num_sites` sites across `r num_sources` sources.
+Habitat types recorded in the Nature Park dataset were matched to PREDICTS land-use classes using a crosswalk between classification systems. Where direct correspondence was not available, assignments were based on detailed descriptions from the original studies underlying the PREDICTS dataset. The final dataset included `r format(num_records, big.mark = ",")` samples from `r num_sites` sites across `r num_sources` sources.
 
 ## Statistical modelling
-Generalised linear mixed models were fitted using the glmmTMB package [@brooksGlmmTMBBalancesSpeed2017] in R [@rcoreteamLanguageEnvironmentStatistical2025] to estimate biodiversity coefficients for each habitat type and habitat group. Species richness was used as the response variable, assuming a Gamma error distribution with identity link.
+Generalised linear mixed models were fitted using the *glmmTMB* package [@brooksGlmmTMBBalancesSpeed2017] in R [@rcoreteamLanguageEnvironmentStatistical2025] to estimate biodiversity coefficients for each habitat type and habitat group. Taxon richness was used as the response variable, assuming a Gamma error distribution with identity link.
 
 Models included habitat (or habitat group) as a fixed effect and study identity as a random intercept to account for non-independence among observations derived from the same source. This approach enabled estimation of habitat-specific biodiversity responses while accounting for variation among studies in the PREDICTS database. Where PREDICTS data were insufficient for certain habitat types, supplementary estimates were obtained from published literature.
 
@@ -81,7 +99,35 @@ Sensitivity analyses were conducted to evaluate the robustness of biodiversity e
 
 # Results
 
-Table of habitats, biodiversity coefficients, and sources
+```{r}
+#| echo: false
+#| warning: false
+#| message: false
+table2 <- read.csv(file.path(OUTPUTS, "predicts_coeffs_TR.csv"))
+
+table_habitats <- table2 %>%
+  select(hab, coeff, predicted_TR, Notes) %>%
+  rename(
+    Habitat = hab,
+    Coefficient = coeff,
+    "Predicted taxon richness" = predicted_TR,
+    Source = Notes
+  )
+
+```
+
+```{r}
+#| label: tbl-biodiversity-coefficients
+#| echo: false
+#| warning: false
+kable(table_habitats,
+    booktabs = TRUE,
+    caption = "Habitat types, coefficients, predicted taxon richness and data sources"
+  )
+
+```
+
+Table of habitats, biodiversity coefficients, and sources Table (@tbl-biodiversity-coefficients)
 Sites and habitats mapped
 Biodiversity estimates
 
@@ -96,20 +142,6 @@ Further work - estimating gamma diversity, comparing to land use satellite maps 
 ::: {#refs}
 :::
 
-# Tables
-
-```{r}
-#| label: tbl-biodiversity-coefficients
-#coeffs %>%
-#  gt() %>%
-#  cols_label(
-#   habitat_group = "Habitat group",
-#    habitat_type = "Habitat type",
-#    coefficient = "Biodiversity coefficient",
-#    se = "SE",
-#    source = "Source"
-#  )
-```
 # Figure legends
 
 # Data accessibility statement
