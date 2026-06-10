@@ -103,9 +103,21 @@ Sensitivity analyses were conducted to evaluate the robustness of biodiversity e
 #| echo: false
 #| warning: false
 #| message: false
-table2 <- read.csv(file.path(OUTPUTS, "predicts_coeffs_TR.csv"))
 
-table_habitats <- table2 %>%
+tab_source <-read.csv(file.path(OUTPUTS, "PREDICTS_source_summary.csv"))
+tab_source <- tab_source %>%
+  select(reference, num_studies, num_sites, num_samples, distinct_taxa, taxonomic_group) %>%
+  rename(
+    "Reference" = reference,
+    "Number of studies" = num_studies,
+    "Number of sites" = num_sites,
+    "Number of samples" = num_samples,
+    "Distinct taxa" = distinct_taxa,
+    "Taxonomic group" = taxonomic_group
+  )
+
+tab_coeffs <- read.csv(file.path(OUTPUTS, "predicts_coeffs_TR.csv"))
+tab_coeffs <- tab_coeffs %>%
   select(hab, coeff, predicted_TR, Notes) %>%
   rename(
     Habitat = hab,
@@ -120,9 +132,20 @@ table_habitats <- table2 %>%
 #| label: tbl-biodiversity-coefficients
 #| echo: false
 #| warning: false
-kable(table_habitats,
+kable(tab_coeffs,
     booktabs = TRUE,
     caption = "Habitat types, coefficients, predicted taxon richness and data sources"
+  )
+
+```
+
+```{r}
+#| label: tbl-PREDICTS-sources
+#| echo: false
+#| warning: false
+kable(tab_source,
+    booktabs = TRUE,
+    caption = "PREDICTS sources used"
   )
 
 ```

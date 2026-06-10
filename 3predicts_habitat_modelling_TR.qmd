@@ -152,6 +152,21 @@ PREDICTS_stats <- list(
 saveRDS(PREDICTS_stats, file.path(OUTPUTS, "PREDICTS_stats.rds"))
 ```
 
+Also want to make a table of the number of Studies, Sites and Distinct taxa for each Source_ID, plus taxonomic group, to include in the manuscript
+```{r}
+PREDICTS_tab <- PREDICTS_TR %>%
+  group_by(Source_ID) %>%
+  summarise(
+    reference = first(Reference),
+    num_studies = n_distinct(SS),
+    num_sites = n_distinct(SSB),
+    num_samples = n(),
+    distinct_taxa = n_distinct(Best_guess_binomial),
+    taxonomic_group = first(Study_common_taxon)
+  )
+
+write.csv(PREDICTS_tab, file.path(OUTPUTS, "PREDICTS_source_summary.csv"), row.names = FALSE)
+```
 
 ```{r}
 aggregate(logTR_rescaled ~ hab_group, data = PREDICTS_TR, mean)
