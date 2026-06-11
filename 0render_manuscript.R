@@ -17,9 +17,9 @@ quarto::quarto_render(
 
 # Render Table 1 (PDF)
 quarto::quarto_render(
-  input = file.path(PROJECT_ROOT, "table1.qmd"),
+  input = file.path(PROJECT_ROOT, "6crosswalk_tab.qmd"),
   output_format = "pdf",
-  output_file = "Table1.pdf",   # name of the PDF
+  output_file = "crosswalk_tab.pdf",   # name of the PDF
   )
 
 # -------------------------

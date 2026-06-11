@@ -2,18 +2,28 @@
 title: "Habitat availability and biodiversity potential of school grounds: a first national assessment"
 
 author:
-  - name: Victoria J. Burton*
-    affiliations:
-      - Angela Marmont Centre for UK Nature, Natural History Museum, London, SW7 5BD, UK
+  - name: Victoria J. Burton
     corresponding: true
+    email: v.burton@nhm.ac.uk
+    affiliations:
+      - id: nhm
+
+  - name: Lucy D. Robinson
+    affiliations:
+      - id: nhm
+
   - name: Others
     affiliations:
-      - Others
+      - id: nhm
+
+affiliations:
+  - id: nhm
+    name: Angela Marmont Centre for UK Nature, Natural History Museum, London, SW7 5BD, UK
 
 format: docx
 ---
 
-```{r}
+```{r load libraries}
 #| echo: false
 #| warning: false
 #| message: false
@@ -24,7 +34,29 @@ library(knitr)
 library(kableExtra)
 ```
 
-```{r}
+```{r set up author contributions}
+#| echo: false
+#| warning: false
+#| message: false
+credit <- list(
+  Conceptualization = "V.J.B., L.D.R.",
+  "Data Curation" = "V.J.B.",
+  "Formal Analysis" = "V.J.B.",
+  "Funding Acquisition" = "L.D.R.",
+  Investigation = "V.J.B.",
+  Methodology = "V.J.B.",
+  "Project Administration" = "L.D.R.",
+  Resources = "",
+  Software = "V.J.B.",
+  Supervision = "L.D.R.",
+  Validation = "V.J.B.",
+  Visualization = "V.J.B.",
+  "Writing – Original Draft Preparation" = "V.J.B.",
+  "Writing – Review & Editing" = "V.J.B., L.D.R."
+)
+```
+
+```{r read data}
 #| echo: false
 #| warning: false
 #| message: false
@@ -32,16 +64,21 @@ library(kableExtra)
 PREDICTS_stats <- readRDS(file.path(OUTPUTS, "PREDICTS_stats.rds"))
 num_sources = PREDICTS_stats$num_sources
 num_sites = PREDICTS_stats$num_sites
-num_records = PREDICTS_stats$num_records
+num_samples = PREDICTS_stats$num_records
 
+# read in NENP data
+NENP_data <- readRDS(file.path(OUTPUTS, "site_biodiv.rds"))
+NENP_data <- NENP_data %>% filter(percentage_mapped >= 80)
+unique_URNs <- NENP_data %>% distinct(URN) %>% nrow()
 ```
 
-\*Corresponding author: Victoria J. Burton, email: v.burton@nhm.ac.uk
+\*Corresponding author: v.burton@nhm.ac.uk*
 
 # Abstract
+TO DO
 
 # Keywords
-4-6 keywords
+TO DO - 4-6 keywords
 
 # Introduction
 Habitats are the physical environments in which species live, providing the resources and conditions necessary for survival. Habitat loss and degradation are major drivers of biodiversity decline in England [@stateofnaturepartnershipStateNatureEngland2023] and globally [@ipbesSummaryPolicymakersGlobal2019; @newboldGlobalEffectsLand2015]. Monitoring habitat extent and condition is therefore essential for understanding and addressing biodiversity loss, and for informing conservation policy. However, compared to species-level monitoring, habitats remain relatively under-recorded, particularly outside statutory protected areas [@barnesNotJustSpecies2025].
@@ -71,7 +108,7 @@ The National Education Nature Park programme follows a structured but non-prescr
 Site boundaries define the spatial extent of habitat mapping. Boundary accuracy was assessed on a weekly basis through comparison with high-resolution satellite imagery, with acceptable alignment defined as within approximately 10 m of the visible site boundary. Common issues included overlapping polygons, incomplete coverage, and misalignment with site features. Where possible, boundaries were corrected manually; otherwise, participants were contacted and asked to revise submissions.
 
 ## Habitat mapping and classification
-Habitats were mapped by participants using a digital habitat mapper tool, which allows polygons, lines, and points to be drawn and classified, guided by resources available on the Nature Park website [@HabitatMappingNature2026]. Habitat types are nested within habitat groups and are based on a schema derived from the UKHab classification system [@ukhabltdUKHabitatClassification2023] and the Urban Greening Factor framework [@greaterlondonauthorityLondonPlanGuidance2023], providing a standardised approach to classifying habitats in urban and peri-urban contexts (Table 1).
+Habitats were mapped by participants using a digital habitat mapper tool, which allows polygons, lines, and points to be drawn and classified, guided by resources available on the Nature Park website [@HabitatMappingNature2026]. Habitats are nested within habitat groups and are based on a schema derived from the UKHab classification system [@ukhabltdUKHabitatClassification2023] and the Urban Greening Factor framework [@greaterlondonauthorityLondonPlanGuidance2023], providing a standardised approach to classifying habitats in urban and peri-urban contexts (Table @tbl-PREDICTS-crosswalk).
 
 Spatial data were subject to routine quality control. Features with invalid geometries (e.g. empty geometries, self-intersections, or holes) were identified and, where possible, automatically corrected on a weekly basis; remaining issues were resolved through manual editing.
 
@@ -79,12 +116,12 @@ Spatial data were subject to routine quality control. Features with invalid geom
 Building footprint data were obtained from Ordnance Survey [@ordnance_survey_2026] released under the Open Government Licence v3.0 [@ogl_2026]. Building areas were subtracted from total site area to estimate the area available for habitat mapping. Mapping completeness was quantified as the proportion of this available area covered by mapped habitat features. Only sites with ≥80% habitat coverage were included in subsequent analyses.
 
 ## Calculation of habitat areas
-Habitat areas were calculated by summing the area of all mapped polygons within each habitat type. For linear and point features, areas were approximated by assigning a standard width of 1 m to line features and an area of 1 m² to point features. These assumptions were intended to provide conservative estimates of spatial extent while avoiding overestimation. Sensitivity analyses were conducted to assess the influence of these assumptions on overall results (see below).
+Habitat polygons were first flattened to remove overlaps by intersecting and dissolving overlapping geometries into a mutually exclusive set of polygons (using st_union in the *sf* package [@pebesmaSimpleFeaturesStandardized2018;@sds]). Habitat areas were then calculated by summing the area of all mapped polygons within each habitat type. For linear and point features, areas were approximated by assigning a standard width of 1 m to line features and an area of 1 m² to point features. These assumptions were intended to provide conservative estimates of spatial extent while avoiding overestimation. Sensitivity analyses were conducted to assess the influence of these assumptions on overall results (see below).
 
 ## Biodiversity coefficients
 Biodiversity coefficients were derived from the PREDICTS database [@hudsonPREDICTSDatabaseGlobal2014] and previous synthesis work linking land use to biodiversity responses [@phillipsEstimatingPotentialBiodiversity2017]. The PREDICTS database compiles globally distributed observations of species richness and abundance across gradients of land use and intensity. To ensure relevance to the study context, data were restricted to sites within Europe.
 
-Habitat types recorded in the Nature Park dataset were matched to PREDICTS land-use classes using a crosswalk between classification systems. Where direct correspondence was not available, assignments were based on detailed descriptions from the original studies underlying the PREDICTS dataset. The final dataset included `r format(num_records, big.mark = ",")` samples from `r num_sites` sites across `r num_sources` sources.
+Habitat types recorded in the Nature Park dataset were matched to PREDICTS land-use classes using a crosswalk between classification systems. Where direct correspondence was not available, assignments were based on detailed descriptions from the original studies underlying the PREDICTS dataset. The final dataset included `r format(num_samples, big.mark = ",")` samples from `r num_sites` sites across `r num_sources` sources.
 
 ## Statistical modelling
 Generalised linear mixed models were fitted using the *glmmTMB* package [@brooksGlmmTMBBalancesSpeed2017] in R [@rcoreteamLanguageEnvironmentStatistical2025] to estimate biodiversity coefficients for each habitat type and habitat group. Taxon richness was used as the response variable, assuming a Gamma error distribution with identity link.
@@ -99,12 +136,46 @@ Sensitivity analyses were conducted to evaluate the robustness of biodiversity e
 
 # Results
 
-```{r}
+WAITING ON CODE REVIEW BEFORE WRITING MOST OF THE RESULTS SECTION
+
+@tbl-PREDICTS-sources summarises the PREDICTS sources used to derive biodiversity coefficients, including the number of studies, sites, samples, distinct taxa, and taxonomic groups represented. QUESTION - is this the right level of detail? Will reviewers want more information on the sources, e.g. geographic distribution, habitat types covered, etc? QUESTION - I have not yet included the reference of each source in the table - presumably this is required?
+
+@tbl-biodiversity-coefficients summarises the habitat types, associated coefficients, predicted taxon richness, and data sources used to estimate biodiversity potential across the mapped habitats.
+
+THOUGHTS ON WHAT TO PRESENT
+
+SUMMARY OF HABITATS MAPPED - summary of habitat types and areas mapped across the sites, e.g. which habitats are most common, how much area do they cover, etc.
+SITE AREA VS BIODIVERSITY - IS THERE A RELATIONSHIP? (PLOT OF SITE AREA VS BIODIVERSITY)
+SITE TYPE VS BIODIVERSITY - BOX OR VIOLIN PLOT OF BIODIVERSITY BY SITE TYPE?
+WHICH HABITATS CONTRIBUTE THE MOST TO BIODIVERSITY? - e.g. bar plot showing the contribution of each habitat type to overall biodiversity estimates across the sites.
+
+# Discussion
+
+Findings
+Limitations – modelled not actual – benefits of bring in biodiversity measurements to support / ground truth modelled estimates
+Further work - estimating gamma diversity, comparing to land use satellite maps / ground truthing of habitat classifications / potential of machine learning
+
+# References
+
+::: {#refs}
+:::
+
+# Tables
+See separate PDF for PREDICTS - NENP habitats crosswalk as it is landscape orientation.
+```{r PREDICTS crosswalk label}
+#| label: tbl-PREDICTS-crosswalk
+#| echo: false
+#| warning: false
+
+```
+
+```{r get table data and prep}
 #| echo: false
 #| warning: false
 #| message: false
 
-tab_source <-read.csv(file.path(OUTPUTS, "PREDICTS_source_summary.csv"))
+tab_source <- read.csv(file.path(OUTPUTS, "PREDICTS_source_summary.csv"))
+
 tab_source <- tab_source %>%
   select(reference, num_studies, num_sites, num_samples, distinct_taxa, taxonomic_group) %>%
   rename(
@@ -114,7 +185,8 @@ tab_source <- tab_source %>%
     "Number of samples" = num_samples,
     "Distinct taxa" = distinct_taxa,
     "Taxonomic group" = taxonomic_group
-  )
+  ) %>%
+  arrange(Reference)
 
 tab_coeffs <- read.csv(file.path(OUTPUTS, "predicts_coeffs_TR.csv"))
 tab_coeffs <- tab_coeffs %>%
@@ -128,42 +200,28 @@ tab_coeffs <- tab_coeffs %>%
 
 ```
 
-```{r}
-#| label: tbl-biodiversity-coefficients
-#| echo: false
-#| warning: false
-kable(tab_coeffs,
-    booktabs = TRUE,
-    caption = "Habitat types, coefficients, predicted taxon richness and data sources"
-  )
-
-```
-
-```{r}
+```{r render PREDICTS sources table}
 #| label: tbl-PREDICTS-sources
 #| echo: false
 #| warning: false
 kable(tab_source,
     booktabs = TRUE,
-    caption = "PREDICTS sources used"
+    caption = "The PREDICTS sources used to derive biodiversity coefficients, including the number of studies, sites, samples, distinct taxa, and taxonomic groups represented."
   )
 
 ```
 
-Table of habitats, biodiversity coefficients, and sources Table (@tbl-biodiversity-coefficients)
-Sites and habitats mapped
-Biodiversity estimates
 
-# Discussion
+```{r render biodiversity coefficients table}
+#| label: tbl-biodiversity-coefficients
+#| echo: false
+#| warning: false
+kable(tab_coeffs,
+    booktabs = TRUE,
+    caption = "The habitat types, associated coefficients, predicted taxon richness, and data sources used to estimate biodiversity potential across the mapped habitats."
+  )
 
-Findings
-Limitations – modelled not actual – benefits of bring in biodiversity measurements to support / ground truth modelled estimates
-Further work - estimating gamma diversity, comparing to land use satellite maps / ground truthing of habitat classifications / potential of machine learning
-
-# References
-
-::: {#refs}
-:::
+```
 
 # Figure legends
 
@@ -172,5 +230,13 @@ Further work - estimating gamma diversity, comparing to land use satellite maps 
 # Competing interests statement
 
 # Author contributions statement
+TO BE FINALISED
+```{r, results='asis', echo=FALSE}
+for (role in names(credit)) {
+  cat(sprintf("- **%s:** %s\n", role, credit[[role]]))
+}
+
+```
 
 # Acknowledgements
+The National Education Nature Park has been developed by a partnership led by the Natural History Museum London working with the Royal Horticultural Society and others and commissioned by the UK Government’s Department for Education. We thank Esri UK for their support in developing digital tools. We thank the `r unique_URNs` National Education Nature Park participants for their who contributed data to this analysis, for a full list of participants see ADD DOI WHEN COMPLETE.

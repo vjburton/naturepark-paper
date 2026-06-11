@@ -449,13 +449,13 @@ view(site_biodiv_URN)
 summary(site_biodiv_URN)
 
 # save
-writexl::write_xlsx(site_biodiv_URN, file.path(OUTPUTS, "site_biodiv.xlsx"))
+saveRDS(site_biodiv_URN, file.path(OUTPUTS, "site_biodiv.rds"))
 ```
 
 # Do some exploratory analysis
 Biodiversity by site size
 Just include those who have mapped at least 80% of the site
-Still need to decide exactly what to present in this paper
+
 ```{r}
 maps80 <- site_biodiv_URN %>%
   filter(percentage_mapped >=80)
@@ -463,6 +463,14 @@ maps80 <- site_biodiv_URN %>%
 nrow(maps80)
 
 ```
+
+Stats for manuscript
+```{r}
+unique_URNs <- maps80 %>%
+  distinct(URN) %>%
+  nrow()
+```
+
 
 Plot biodiversity by site size
 ```{r}
