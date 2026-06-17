@@ -1,6 +1,11 @@
 ---
 title: "Habitat availability and biodiversity potential of school grounds: a first national assessment"
 
+execute:
+  echo: false
+  warning: false
+  message: false
+
 author:
   - name: Victoria J. Burton
     corresponding: true
@@ -24,20 +29,20 @@ format: docx
 ---
 
 ```{r load libraries}
-#| echo: false
-#| warning: false
-#| message: false
 # load required packages
 source("paths.R") # set paths to data and outputs
 library(dplyr)
 library(knitr)
 library(kableExtra)
+library(sf)
+library(ggplot2)
+library(ggspatial)
+library(rnaturalearth)
+library(rnaturalearthdata)
+
 ```
 
 ```{r set up author contributions}
-#| echo: false
-#| warning: false
-#| message: false
 credit <- list(
   Conceptualization = "V.J.B., L.D.R.",
   "Data Curation" = "V.J.B.",
@@ -57,14 +62,13 @@ credit <- list(
 ```
 
 ```{r read data}
-#| echo: false
-#| warning: false
-#| message: false
-# read in pre-calculated stats from PREDICTS database
-PREDICTS_stats <- readRDS(file.path(OUTPUTS, "PREDICTS_stats.rds"))
-num_sources = PREDICTS_stats$num_sources
-num_sites = PREDICTS_stats$num_sites
-num_samples = PREDICTS_stats$num_records
+# read in PREDICTS data
+PREDICTS_TR <- readRDS(file.path(OUTPUTS, "PREDICTS_TR.rds"))
+
+# scalars
+num_sources <- length(unique(PREDICTS_TR$Source_ID))
+num_sites <- length(unique(PREDICTS_TR$SS))
+num_samples <- nrow(PREDICTS_TR)
 
 # read in NENP data
 NENP_data <- readRDS(file.path(OUTPUTS, "site_biodiv.rds"))
@@ -121,12 +125,57 @@ Habitat polygons were first flattened to remove overlaps by intersecting and dis
 ## Biodiversity coefficients
 Biodiversity coefficients were derived from the PREDICTS database [@hudsonPREDICTSDatabaseGlobal2014] and previous synthesis work linking land use to biodiversity responses [@phillipsEstimatingPotentialBiodiversity2017]. The PREDICTS database compiles globally distributed observations of species richness and abundance across gradients of land use and intensity. To ensure relevance to the study context, data were restricted to sites within Europe.
 
-Habitat types recorded in the Nature Park dataset were matched to PREDICTS land-use classes using a crosswalk between classification systems. Where direct correspondence was not available, assignments were based on detailed descriptions from the original studies underlying the PREDICTS dataset. The final dataset included `r format(num_samples, big.mark = ",")` samples from `r num_sites` sites across `r num_sources` sources.
+Habitat types recorded in the Nature Park dataset were matched to PREDICTS land-use classes using a crosswalk between classification systems. Where direct correspondence was not available, assignments were based on detailed descriptions from the original studies underlying the PREDICTS dataset. The final dataset included `r format(num_samples, big.mark = ",")` samples from `r num_sites` sites across `r num_sources` sources (@fig-PREDICTS-locations).
+
+```{r}
+#| label: fig-PREDICTS-locations
+#| fig-cap: "Locations of PREDICTS sites used to derive biodiversity coefficients"
+
+# Convert to sf object
+PREDICTS_sf <- st_as_sf(PREDICTS_TR,
+                        coords = c("Longitude", "Latitude"),
+                        crs = 4326)
+
+
+PREDICTS_sf_proj <- st_transform(PREDICTS_sf, 3035)
+
+world <- ne_countries(scale = "medium", returnclass = "sf")
+world_proj <- st_transform(world, 3035)
+
+# Crop 
+bbox <- st_bbox(PREDICTS_sf_proj)
+
+PREDICTS_map <- ggplot() +
+  geom_sf(data = world_proj, fill = "grey95", color = "grey70") +
+  geom_sf(data = PREDICTS_sf_proj, size = 0.7, alpha = 0.6) +
+  
+  coord_sf(
+  xlim = c(bbox["xmin"] - 100000, bbox["xmax"] + 100000),
+  ylim = c(bbox["ymin"] - 100000, bbox["ymax"] + 100000),
+  expand = FALSE
+) +
+
+  annotation_north_arrow(
+    location = "br",
+    which_north = "true",
+    style = north_arrow_fancy_orienteering,
+    pad_y = unit(2, "cm")
+  ) +
+  annotation_scale(
+    location = "br",
+    width_hint = 0.3
+  ) +
+
+  theme_minimal()
+
+PREDICTS_map
+```
+
 
 ## Statistical modelling
 Generalised linear mixed models were fitted using the *glmmTMB* package [@brooksGlmmTMBBalancesSpeed2017] in R [@rcoreteamLanguageEnvironmentStatistical2025] to estimate biodiversity coefficients for each habitat type and habitat group. Taxon richness was used as the response variable, assuming a Gamma error distribution with identity link.
 
-Models included habitat (or habitat group) as a fixed effect and study identity as a random intercept to account for non-independence among observations derived from the same source. This approach enabled estimation of habitat-specific biodiversity responses while accounting for variation among studies in the PREDICTS database. Where PREDICTS data were insufficient for certain habitat types, supplementary estimates were obtained from published literature.
+Models included habitat (or habitat group) as a fixed effect and source identity as a random intercept to account for non-independence among observations derived from the same source. This approach enabled estimation of habitat-specific biodiversity responses while accounting for variation among studies in the PREDICTS database. Where PREDICTS data were insufficient for certain habitat types, supplementary estimates were obtained from published literature.
 
 ## Estimation of site-level biodiversity
 Biodiversity estimates for each site were calculated by combining habitat area data with corresponding biodiversity coefficients. For each habitat type, area was multiplied by the associated coefficient to estimate expected species richness. Site-level biodiversity was then calculated as an area-weighted mean across all habitat types present.
@@ -135,10 +184,10 @@ Biodiversity estimates for each site were calculated by combining habitat area d
 Sensitivity analyses were conducted to evaluate the robustness of biodiversity estimates to assumptions regarding the area of linear and point features. Alternative values for line width (e.g. 0.5 m, 2 m) and point area (e.g. 0.5 m², 2 m²) were tested to assess their influence on overall biodiversity estimates and the relative contributions of different habitat types. [SILL TO DO!]
 
 # Results
-
 WAITING ON CODE REVIEW BEFORE WRITING MOST OF THE RESULTS SECTION
 
 @tbl-PREDICTS-sources summarises the PREDICTS sources used to derive biodiversity coefficients, including the number of studies, sites, samples, distinct taxa, and taxonomic groups represented. QUESTION - is this the right level of detail? Will reviewers want more information on the sources, e.g. geographic distribution, habitat types covered, etc? QUESTION - I have not yet included the reference of each source in the table - presumably this is required?
+
 
 @tbl-biodiversity-coefficients summarises the habitat types, associated coefficients, predicted taxon richness, and data sources used to estimate biodiversity potential across the mapped habitats.
 
@@ -162,29 +211,24 @@ Further work - estimating gamma diversity, comparing to land use satellite maps 
 
 # Tables
 See separate PDF for PREDICTS - NENP habitats crosswalk as it is landscape orientation.
-```{r PREDICTS crosswalk label}
+```{r}
 #| label: tbl-PREDICTS-crosswalk
-#| echo: false
-#| warning: false
 
 ```
 
 ```{r get table data and prep}
-#| echo: false
-#| warning: false
-#| message: false
 
 tab_source <- read.csv(file.path(OUTPUTS, "PREDICTS_source_summary.csv"))
 
 tab_source <- tab_source %>%
-  select(reference, num_studies, num_sites, num_samples, distinct_taxa, taxonomic_group) %>%
+  select(reference, num_studies, num_sites, num_samples, distinct_taxa, taxonomic_orders) %>%
   rename(
     "Reference" = reference,
     "Number of studies" = num_studies,
     "Number of sites" = num_sites,
     "Number of samples" = num_samples,
     "Distinct taxa" = distinct_taxa,
-    "Taxonomic group" = taxonomic_group
+    "Orders sampled" = taxonomic_orders
   ) %>%
   arrange(Reference)
 
@@ -200,22 +244,20 @@ tab_coeffs <- tab_coeffs %>%
 
 ```
 
-```{r render PREDICTS sources table}
+```{r}
 #| label: tbl-PREDICTS-sources
-#| echo: false
-#| warning: false
+
 kable(tab_source,
     booktabs = TRUE,
-    caption = "The PREDICTS sources used to derive biodiversity coefficients, including the number of studies, sites, samples, distinct taxa, and taxonomic groups represented."
+    caption = "The PREDICTS sources used to derive biodiversity coefficients, including the number of studies, sites, samples, distinct taxa, and orders represented."
   )
 
 ```
 
 
-```{r render biodiversity coefficients table}
+```{r}
 #| label: tbl-biodiversity-coefficients
-#| echo: false
-#| warning: false
+
 kable(tab_coeffs,
     booktabs = TRUE,
     caption = "The habitat types, associated coefficients, predicted taxon richness, and data sources used to estimate biodiversity potential across the mapped habitats."

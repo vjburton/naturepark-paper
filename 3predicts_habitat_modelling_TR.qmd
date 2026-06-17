@@ -6,7 +6,7 @@ format: html
 Use PREDICTS data to model land uses to obtain coefficients for Nature Park area * biodiversity calculations
 
 ```{r}
-#install.packages(c("tidyverse", "sf", "DT", "lme4", "car", "glmmTMB", "DHARMa"))
+#install.packages(c("tidyverse", "sf", "DT", "lme4", "car", "glmmTMB", "DHARMa", "ggplot2", "ggspatial"))
 ```
 
 ```{r}
@@ -18,6 +18,12 @@ library(lme4)
 library(car)
 library(glmmTMB)
 library(DHARMa)
+library(ggplot2)
+library(sf)
+library(ggspatial)
+library(rnaturalearth)
+library(rnaturalearthdata)
+
 source("paths.R") # file paths from Sharepoint
 ```
 
@@ -38,6 +44,13 @@ PREDICTS %>%
 
 ```{r}
 View(PREDICTS)
+```
+
+Remove single taxon studies IS THIS CORRECT? - I think it is, since they are not informative for richness
+```{r}
+PREDICTS <- PREDICTS %>%
+  group_by(Source_ID) %>%
+  filter(n_distinct(Best_guess_binomial) > 1)
 ```
 
 ```{r}
@@ -61,16 +74,11 @@ Richness is ok, although it is heavy on Hymenoptera and earthworms in the UK dat
 Check distribution
 ```{r}
 hist(PREDICTS$taxon_richness)
+
+min(PREDICTS$taxon_richness)
+max(PREDICTS$taxon_richness)
 ```
 
-Log taxon richness
-```{r}
-PREDICTS <- mutate(PREDICTS, 
-                        logTR = log(taxon_richness + 1))
-hist(PREDICTS$logTR)         
-range(PREDICTS$logTR, na.rm = TRUE)
-
-```
 
 Set reference levels
 ```{r}
@@ -93,7 +101,7 @@ table(PREDICTS$hab)
 Drop small groups
 ```{r}
 PREDICTS_TR <- PREDICTS %>%
-  filter(!is.na(logTR)) %>%
+  filter(!is.na(taxon_richness)) %>%
   filter(!hab_group %in% c("Microhabitats")) %>%
   droplevels()
 ```
@@ -106,23 +114,9 @@ table(PREDICTS_TR$hab_group)
 table(PREDICTS_TR$hab)
 ```
 
-Rescale 0-1
-```{r}
-logTR_min <- min(PREDICTS_TR$logTR, na.rm = TRUE)
-logTR_max <- max(PREDICTS_TR$logTR, na.rm = TRUE)
-
-PREDICTS_TR <- PREDICTS_TR %>%
-  mutate(logTR_rescaled = (logTR - logTR_min) / (logTR_max - logTR_min))
-```
-
-```{r}
-summary(PREDICTS_TR$logTR_rescaled)         
-hist(PREDICTS_TR$logTR_rescaled)  
-```
-
 ```{r}
 PREDICTS_TR %>%
-  distinct(hab_group, SS, SSB, logTR_rescaled, .keep_all = TRUE) %>%
+  distinct(hab_group, SS, SSB, taxon_richness, .keep_all = TRUE) %>%
   View()
 ```
 
@@ -135,24 +129,7 @@ nrow(PREDICTS_TR)
 
 ```
 
-Scalars for manuscript
-
-```{r}
-num_sources <- length(unique(PREDICTS_TR$Source_ID))
-num_sites <- length(unique(PREDICTS_TR$SS))
-num_records <- nrow(PREDICTS_TR)
-
-
-PREDICTS_stats <- list(
-  num_sources = num_sources,
-  num_sites = num_sites,
-  num_records = num_records
-)
-
-saveRDS(PREDICTS_stats, file.path(OUTPUTS, "PREDICTS_stats.rds"))
-```
-
-Also want to make a table of the number of Studies, Sites and Distinct taxa for each Source_ID, plus taxonomic group, to include in the manuscript
+Table of the number of Studies, Sites and Distinct taxa for each Source_ID, plus taxonomic group, to include in the manuscript
 ```{r}
 PREDICTS_tab <- PREDICTS_TR %>%
   group_by(Source_ID) %>%
@@ -162,29 +139,62 @@ PREDICTS_tab <- PREDICTS_TR %>%
     num_sites = n_distinct(SSB),
     num_samples = n(),
     distinct_taxa = n_distinct(Best_guess_binomial),
-    taxonomic_group = first(Study_common_taxon)
-  )
+    taxonomic_orders = paste(sort(unique(Order[!is.na(Order) & Order != ""])), collapse = ", ")
+    )
 
 write.csv(PREDICTS_tab, file.path(OUTPUTS, "PREDICTS_source_summary.csv"), row.names = FALSE)
 ```
 
+And a map
 ```{r}
-aggregate(logTR_rescaled ~ hab_group, data = PREDICTS_TR, mean)
+# Convert to sf object
+PREDICTS_sf <- st_as_sf(PREDICTS_TR,
+                        coords = c("Longitude", "Latitude"),
+                        crs = 4326)
+PREDICTS_sf_proj <- st_transform(PREDICTS_sf, 3035)
+world_proj <- st_transform(world, 3035)
+
+ggplot() +
+  geom_sf(data = world_proj, fill = "grey95", color = "grey70") +
+  geom_sf(data = PREDICTS_sf_proj, size = 0.7, alpha = 0.6) +
+  
+  coord_sf(
+  xlim = c(bbox["xmin"] - 100000, bbox["xmax"] + 100000),
+  ylim = c(bbox["ymin"] - 100000, bbox["ymax"] + 100000),
+  expand = FALSE
+) +
+
+  annotation_north_arrow(
+    location = "br",
+    which_north = "true",
+    style = north_arrow_fancy_orienteering,
+    pad_y = unit(2, "cm")
+  ) +
+  annotation_scale(
+    location = "br",
+    width_hint = 0.3
+  ) +
+
+  theme_minimal()
+
+ggsave(
+  file.path(OUTPUTS, "figs", "PREDICTS_map.png"),
+  plot = last_plot(),   
+  width = 180, height = 120, units = "mm", dpi = 300
+)
 
 ```
 
 OK for the Europe subset
-
-
 Note - link = log expects reponse on original positive scale and applies log so don't log the response variable!
 Two model approach, since some polygons only have hab_group so I need both coeffs, and I can't fit both in one model due to rank deficiency
 
 # Taxon richness model - habitat group
+NEEDS CHECKING
 ```{r}
 model_TR_hab_group <- glmmTMB(taxon_richness ~ hab_group + (1 | Source_ID),
                  family = Gamma(link = "log"),
                  data = PREDICTS_TR)
-
 ```
 
 ```{r}
@@ -204,6 +214,7 @@ summary(model_TR_hab_group)
 ```
 
 # Taxon richness model - habitat
+NEEDS CHECKING
 ```{r}
 model_TR_hab <- glmmTMB(taxon_richness ~ hab + (1 | Source_ID),
                  family = Gamma(link = "log"),
@@ -224,6 +235,7 @@ model_TR_hab <- glmmTMB(taxon_richness ~ hab + (1 | Source_ID),
 ```
 
 # Extract coefficients and predicted values for each habitat type
+NEEDS CHECKING
 ```{r}
 # HAB
 lvls_h <- levels(model.frame(model_TR_hab)$hab)
@@ -389,5 +401,11 @@ write.csv(
   updated,
   file.path(OUTPUTS, "predicts_coeffs_TR.csv"),
   row.names = FALSE
+)
+
+
+saveRDS(
+  PREDICTS_TR,
+  file = file.path(OUTPUTS, "PREDICTS_TR.rds")
 )
 ```
