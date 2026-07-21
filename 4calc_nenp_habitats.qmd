@@ -309,6 +309,7 @@ point_footprint_m2 = 1
 ```
 
 # Calculate area-weighted richness and predicted species density, and implied c per patch
+NEEDS CHECKING
 ```{r}
 site_biodiv <- site_data %>%
   mutate(
@@ -331,6 +332,7 @@ site_biodiv <- site_data %>%
 ```
 
 # Estimate c per habitat
+NEEDS CHECKING
 ```{r}
 
 c_by_habitat <- site_biodiv %>%
@@ -345,6 +347,7 @@ c_by_habitat <- site_biodiv %>%
 ```
 
 # Apply scaling and aggregated by URN
+NEEDS CHECKING
 ```{r}
 site_biodiv_URN <- site_biodiv %>%
   left_join(c_by_habitat, by = c("hab_group", "hab")) %>%
@@ -453,6 +456,7 @@ saveRDS(site_biodiv_URN, file.path(OUTPUTS, "site_biodiv.rds"))
 ```
 
 # Do some exploratory analysis
+Playing about now
 Biodiversity by site size
 Just include those who have mapped at least 80% of the site
 
@@ -667,7 +671,7 @@ ggplot(cleaned, aes(x = outside_area, y = mean_SD_URN, label = URN)) +
   ggtitle("General")
 
 # export the outliers for checking
-writexl::write_xlsx(outliers, file.path(OUTPUT, "outliers.xlsx"))
+writexl::write_xlsx(outliers, file.path(OUTPUTS, "outliers.xlsx"))
 
 ```
 

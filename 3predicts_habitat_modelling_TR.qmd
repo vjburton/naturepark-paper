@@ -43,7 +43,7 @@ PREDICTS %>%
 ```
 
 ```{r}
-View(PREDICTS)
+#View(PREDICTS)
 ```
 
 Remove single taxon studies IS THIS CORRECT? - I think it is, since they are not informative for richness
@@ -148,40 +148,40 @@ write.csv(PREDICTS_tab, file.path(OUTPUTS, "PREDICTS_source_summary.csv"), row.n
 And a map
 ```{r}
 # Convert to sf object
-PREDICTS_sf <- st_as_sf(PREDICTS_TR,
-                        coords = c("Longitude", "Latitude"),
-                        crs = 4326)
-PREDICTS_sf_proj <- st_transform(PREDICTS_sf, 3035)
-world_proj <- st_transform(world, 3035)
+# PREDICTS_sf <- st_as_sf(PREDICTS_TR,
+#                         coords = c("Longitude", "Latitude"),
+#                         crs = 4326)
+# PREDICTS_sf_proj <- st_transform(PREDICTS_sf, 3035)
+# world_proj <- st_transform(world, 3035)
 
-ggplot() +
-  geom_sf(data = world_proj, fill = "grey95", color = "grey70") +
-  geom_sf(data = PREDICTS_sf_proj, size = 0.7, alpha = 0.6) +
+# ggplot() +
+#   geom_sf(data = world_proj, fill = "grey95", color = "grey70") +
+#   geom_sf(data = PREDICTS_sf_proj, size = 0.7, alpha = 0.6) +
   
-  coord_sf(
-  xlim = c(bbox["xmin"] - 100000, bbox["xmax"] + 100000),
-  ylim = c(bbox["ymin"] - 100000, bbox["ymax"] + 100000),
-  expand = FALSE
-) +
+#   coord_sf(
+#   xlim = c(bbox["xmin"] - 100000, bbox["xmax"] + 100000),
+#   ylim = c(bbox["ymin"] - 100000, bbox["ymax"] + 100000),
+#   expand = FALSE
+# ) +
 
-  annotation_north_arrow(
-    location = "br",
-    which_north = "true",
-    style = north_arrow_fancy_orienteering,
-    pad_y = unit(2, "cm")
-  ) +
-  annotation_scale(
-    location = "br",
-    width_hint = 0.3
-  ) +
+#   annotation_north_arrow(
+#     location = "br",
+#     which_north = "true",
+#     style = north_arrow_fancy_orienteering,
+#     pad_y = unit(2, "cm")
+#   ) +
+#   annotation_scale(
+#     location = "br",
+#     width_hint = 0.3
+#   ) +
 
-  theme_minimal()
+#   theme_minimal()
 
-ggsave(
-  file.path(OUTPUTS, "figs", "PREDICTS_map.png"),
-  plot = last_plot(),   
-  width = 180, height = 120, units = "mm", dpi = 300
-)
+# ggsave(
+#   file.path(OUTPUTS, "figs", "PREDICTS_map.png"),
+#   plot = last_plot(),   
+#   width = 180, height = 120, units = "mm", dpi = 300
+# )
 
 ```
 

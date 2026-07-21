@@ -1,0 +1,461 @@
+---
+title: "PREDICTS habitat modelling"
+format: html
+---
+
+Use PREDICTS data to model land uses to obtain coefficients for Nature Park area * biodiversity calculations
+
+```{r}
+#install.packages(c("tidyverse", "sf", "DT", "lme4", "car", "glmmTMB", "DHARMa", "ggplot2", "ggspatial"))
+```
+
+```{r}
+library(DT)
+library(tidyverse)
+library(sf)
+library(readxl)
+library(lme4)
+library(car)
+library(glmmTMB)
+library(DHARMa)
+library(ggplot2)
+library(sf)
+library(ggspatial)
+library(rnaturalearth)
+library(rnaturalearthdata)
+
+source("paths.R") # file paths from Sharepoint
+```
+
+# Problem statement
+This is from Andy - really useful! I must do them in future.
+A school has mapped its habitat types. We would like to produce defensible, meaningful and easy-to-communicate biodiversity estimates based on such a map, that can be used as a “before” baseline for later comparison with an “after” estimates.
+
+Read in prepared PREDICTS files
+```{r}
+PREDICTS <- readRDS(file.path(OUTPUTS, "NENP_PREDICTS_Europe.rds"))
+```
+
+```{r}
+  nRows <- nrow(PREDICTS)
+  nSites <- length(unique(PREDICTS$SSBS))
+  nStudies <- length(unique(PREDICTS$SS))
+  nSources <- length(unique(PREDICTS$Source_ID))
+
+cat(
+  paste0(
+    "The PREDICTS dataset contains ", nRows, " rows, representing ",
+    nSites, " sites from ",
+    nStudies, " studies and ",
+    nSources, " unique data sources."
+  )
+)
+```
+
+```{r}
+table(PREDICTS$Sampling_effort_unit)
+```
+
+Merge pseudoreplicated
+```{r}
+PREDICTS_merged <- PREDICTS %>%
+  group_by(
+    Source_ID, Study_number, Study_name, Block,
+    Diversity_metric, Diversity_metric_type, Diversity_metric_unit,
+    Diversity_metric_is_effort_sensitive,
+    hab_group, hab,
+    Years_since_fragmentation_or_conversion,
+    Sampling_method, Sampling_effort_unit,
+    Study_common_taxon, Rank_of_study_common_taxon,
+    Taxon_number, Taxon_name_entered,
+    Indication, Parsed_name,
+    Best_guess_binomial, COL_ID, Taxon, Name_status,
+    Rank, Kingdom, Phylum, Class, Order, Family, Genus, Species,
+    Higher_taxon,
+    Longitude, Latitude,
+    Sample_start_earliest, Sample_end_latest,
+    Sample_date_resolution
+  ) %>%
+  summarise(
+    nvals_merged = n(),
+    .groups = "drop"
+  )
+```
+
+How many lost?
+```{r}
+rows_before <- nrow(PREDICTS)
+rows_after <- nrow(PREDICTS_merged)
+
+cat(
+  "Rows before:", rows_before,
+  "\nRows after:", rows_after,
+  "\nRows lost:", rows_before - rows_after,
+  "\n"
+)
+```
+
+# Calculate taxon richness (PER WHAT?)
+Remove single taxon studies IS THIS CORRECT? - I think it is, since they are not informative for richness
+```{r}
+PREDICTS <- PREDICTS %>%
+  group_by(SSS) %>%
+  filter(n_distinct(Best_guess_binomial) > 1) %>%
+  ungroup
+```
+
+Site? HELP?
+```{r}
+PREDICTS <- PREDICTS %>%
+  group_by(SSS) %>%
+  mutate(taxon_richness = n_distinct(Best_guess_binomial)) %>%
+  ungroup
+
+```
+
+Tabulate for one small study for sense checking
+```{r}
+PREDICTS %>%
+  filter(Source_ID == "VB1_2013__Burton") %>%
+  group_by(SSS) %>%
+  distinct(SSS, taxon_richness) %>%
+  print(n = "inf")
+```
+
+Will need to do on the merged, and remake the SS etc.?
+
+# Species richness
+```{r}
+PREDICTS %>%
+  group_by(SSS) %>%
+  summarise(has_richness = any(taxon_richness > 0, na.rm = TRUE)) %>%
+  summarise(count = sum(has_richness))
+```
+
+Richness is ok, although it is heavy on Hymenoptera and earthworms in the UK dataset
+181 in the Europe dataset
+
+Check distribution - how to do site level values?
+```{r}
+hist(PREDICTS$taxon_richness)
+
+min(PREDICTS$taxon_richness)
+max(PREDICTS$taxon_richness)
+```
+
+Set reference levels
+```{r}
+PREDICTS <- PREDICTS %>%
+  mutate(
+    hab_group = factor(hab_group),
+    hab_group = relevel(hab_group, ref = "Trees"),
+    hab = factor(hab),
+    hab = relevel(hab, ref = "Broadleaved woodland"))
+```
+
+This is wrong = not the sites
+```{r}
+table(PREDICTS$hab_group)
+```
+
+```{r}
+table(PREDICTS$hab)
+```
+
+
+```{r}
+PREDICTS_TR %>%
+  distinct(hab_group, SS, SSB, taxon_richness, .keep_all = TRUE) %>%
+  View()
+```
+
+Not much unique data in the UK
+Better in the Europe expanded set
+```{r}
+length(unique(PREDICTS_TR$Source_ID))
+length(unique(PREDICTS_TR$SS))
+nrow(PREDICTS_TR)
+
+```
+
+Table of the number of Studies, Sites and Distinct taxa for each Source_ID, plus taxonomic group, to include in the manuscript
+The SS and SSB are wrong - need to check these
+```{r}
+PREDICTS_tab <- PREDICTS_TR %>%
+  group_by(Source_ID) %>%
+  summarise(
+    reference = first(Reference),
+    num_studies = n_distinct(SS),
+    num_sites = n_distinct(SSB),
+    num_samples = n(),
+    distinct_taxa = n_distinct(Best_guess_binomial),
+    taxonomic_orders = paste(sort(unique(Order[!is.na(Order) & Order != ""])), collapse = ", ")
+    )
+
+write.csv(PREDICTS_tab, file.path(OUTPUTS, "PREDICTS_source_summary.csv"), row.names = FALSE)
+```
+
+And a map
+```{r}
+# Convert to sf object
+# PREDICTS_sf <- st_as_sf(PREDICTS_TR,
+#                         coords = c("Longitude", "Latitude"),
+#                         crs = 4326)
+# PREDICTS_sf_proj <- st_transform(PREDICTS_sf, 3035)
+# world_proj <- st_transform(world, 3035)
+
+# ggplot() +
+#   geom_sf(data = world_proj, fill = "grey95", color = "grey70") +
+#   geom_sf(data = PREDICTS_sf_proj, size = 0.7, alpha = 0.6) +
+  
+#   coord_sf(
+#   xlim = c(bbox["xmin"] - 100000, bbox["xmax"] + 100000),
+#   ylim = c(bbox["ymin"] - 100000, bbox["ymax"] + 100000),
+#   expand = FALSE
+# ) +
+
+#   annotation_north_arrow(
+#     location = "br",
+#     which_north = "true",
+#     style = north_arrow_fancy_orienteering,
+#     pad_y = unit(2, "cm")
+#   ) +
+#   annotation_scale(
+#     location = "br",
+#     width_hint = 0.3
+#   ) +
+
+#   theme_minimal()
+
+# ggsave(
+#   file.path(OUTPUTS, "figs", "PREDICTS_map.png"),
+#   plot = last_plot(),   
+#   width = 180, height = 120, units = "mm", dpi = 300
+# )
+
+```
+
+OK for the Europe subset
+Note - link = log expects reponse on original positive scale and applies log so don't log the response variable!
+Two model approach, since some polygons only have hab_group so I need both coeffs, and I can't fit both in one model due to rank deficiency
+
+# Taxon richness model - habitat group
+NEEDS CHECKING
+```{r}
+model_TR_hab_group <- glmmTMB(taxon_richness ~ hab_group + (1|SS) + (1|SSB),
+                 family = Gamma(link = "log"),
+                 data = PREDICTS_TR)
+```
+
+```{r}
+summary(model_TR_hab_group)
+```
+
+```{r}
+#simres <- simulateResiduals(model_TR_hab_group)
+```
+
+```{r}
+#plot(simres)
+
+#testUniformity(simres)   # checks distribution
+#testDispersion(simres)   # checks overdispersion
+#testZeroInflation(simres)
+```
+
+# Taxon richness model - habitat
+NEEDS CHECKING
+```{r}
+model_TR_hab <- glmmTMB(taxon_richness ~ hab + (1|SS) + (1|SSB),
+                 family = Gamma(link = "log"),
+                 data = PREDICTS_TR)
+
+```
+
+```{r}
+#simres <- simulateResiduals(model_TR_hab)
+```
+
+```{r}
+#plot(simres)
+
+#testUniformity(simres)   # checks distribution
+#testDispersion(simres)   # checks overdispersion
+#testZeroInflation(simres)
+```
+
+# Extract coefficients and predicted values for each habitat type
+NEEDS CHECKING - ignore intercept and use the coeffs as effect sizes (I think this code might be legacy from when I tried both in same model)
+```{r}
+# HAB
+lvls_h <- levels(model.frame(model_TR_hab)$hab)
+new_h  <- data.frame(hab = lvls_h)
+
+# predict on LINK scale
+pred_h_link <- predict(
+  model_TR_hab,
+  newdata = new_h,
+  type = "link",
+  re.form = NA
+)
+
+fx_h <- fixef(model_TR_hab)$cond
+b0_h <- unname(fx_h["(Intercept)"])
+
+hab_table <- data.frame(
+  type = "hab",
+  hab  = lvls_h,
+  coeff = pred_h_link - b0_h,      # log-scale effect vs reference
+  linear_predictor = pred_h_link,  # η
+  predicted_TR = exp(pred_h_link), # μ
+  stringsAsFactors = FALSE
+)
+
+# GROUP
+
+lvls_g <- levels(model.frame(model_TR_hab_group)$hab_group)
+new_g  <- data.frame(hab_group = lvls_g)
+
+pred_g_link <- predict(
+  model_TR_hab_group,
+  newdata = new_g,
+  type = "link",
+  re.form = NA
+)
+
+fx_g <- fixef(model_TR_hab_group)$cond
+b0_g <- unname(fx_g["(Intercept)"])
+
+group_table <- data.frame(
+  type = "hab_group",
+  hab_group = lvls_g,
+  coeff = pred_g_link - b0_g,
+  linear_predictor = pred_g_link,
+  predicted_TR = exp(pred_g_link),
+  stringsAsFactors = FALSE
+)
+
+```
+
+# Combine model outputs
+```{r} 
+group_table_fixed <- group_table %>%
+  rename(hab = hab_group)
+
+new_coefs <- bind_rows(hab_table, group_table_fixed)
+```
+
+# Load existing spreadsheet
+```{r}
+existing <- read.csv(file.path(INPUTS, "NENP_hab_coef_base.csv"))
+```
+
+# CREATE JOIN KEYS
+```{r}
+
+existing_keyed <- existing %>%
+  mutate(key = paste(type, hab, sep = "__"))
+
+new_keyed <- new_coefs %>%
+  mutate(key = paste(type, hab, sep = "__"))
+
+# check unique keys in new data
+new_keyed <- new_keyed %>%
+  group_by(key) %>%
+  summarise(
+    coeff_new = first(coeff),
+    linear_predictor_new = first(linear_predictor),
+    predicted_TR_new = first(predicted_TR),
+    .groups = "drop"
+  )
+
+```
+
+# MERGE
+```{r}
+updated <- existing_keyed %>%
+  left_join(new_keyed, by = "key") %>%
+  mutate(
+    coeff = coalesce(coeff_new, coeff),
+    linear_predictor = coalesce(linear_predictor_new, linear_predictor),
+    predicted_TR = coalesce(predicted_TR_new, predicted_TR)
+  ) %>%
+  select(-coeff_new, -linear_predictor_new, -predicted_TR_new, -key)
+```
+
+# DERIVED VALUEs
+```{r}
+
+derived_value <- updated %>%
+  filter(type == "hab", hab %in% c("Broadleaved woodland", "Evergreen woodland", "Mixed woodland")) %>%
+  summarise(
+    coeff = mean(coeff, na.rm = TRUE),
+    linear_predictor = mean(linear_predictor, na.rm = TRUE),
+    .groups = "drop"
+  ) %>%
+  mutate(
+    predicted_TR = exp(linear_predictor)
+  )
+
+targets <- c("One tree", "Trees in a line")
+
+note_text <- "Derived as mean of Broadleaved, Evergreen, Mixed woodland"
+
+
+```
+
+# APPLY DERIVED VALUES
+```{r}
+updated <- updated %>%
+  mutate(
+    coeff = ifelse(type == "hab" & hab %in% targets,
+                   derived_value$coeff, coeff),
+    linear_predictor = ifelse(type == "hab" & hab %in% targets,
+                             derived_value$linear_predictor, linear_predictor),
+    predicted_TR = ifelse(type == "hab" & hab %in% targets,
+                         derived_value$predicted_TR, predicted_TR),
+    Notes = ifelse(type == "hab" & hab %in% targets,
+                   note_text,
+                   Notes)
+  )
+```
+
+# Not enough data to model these habitats, so using the same as Flower gardens, which is the most similar habitat in the dataset (and has a reasonable sample size)
+```{r}
+flower_vals <- updated %>%
+  filter(type == "hab_group", hab == "Flower gardens") %>%
+  select(coeff, linear_predictor, predicted_TR)
+
+targets <- c("Raised beds", "Plants in a pot", "Rock garden")
+
+note_text <- "Copied from Flower bed (insufficient data)"
+
+updated <- updated %>%
+  mutate(
+    coeff = ifelse(type == "hab" & hab %in% targets,
+                   flower_vals$coeff, coeff),
+    linear_predictor = ifelse(type == "hab" & hab %in% targets,
+                             flower_vals$linear_predictor, linear_predictor),
+    predicted_TR = ifelse(type == "hab" & hab %in% targets,
+                         flower_vals$predicted_TR, predicted_TR),
+    Notes = ifelse(type == "hab" & hab %in% targets,
+                   note_text,
+                   Notes)
+  )
+
+```
+
+# export
+```{r}
+write.csv(
+  updated,
+  file.path(OUTPUTS, "predicts_coeffs_TR.csv"),
+  row.names = FALSE
+)
+
+
+saveRDS(
+  PREDICTS_TR,
+  file = file.path(OUTPUTS, "PREDICTS_TR.rds")
+)
+```
