@@ -9,6 +9,7 @@ Use PREDICTS data to model land uses to obtain coefficients for Nature Park area
 #install.packages(c("tidyverse", "sf", "DT", "lme4", "car", "glmmTMB", "DHARMa", "ggplot2", "ggspatial"))
 ```
 
+
 ```{r}
 library(DT)
 library(tidyverse)
@@ -31,9 +32,13 @@ source("paths.R") # file paths from Sharepoint
 This is from Andy - really useful! I must do them in future.
 A school has mapped its habitat types. We would like to produce defensible, meaningful and easy-to-communicate biodiversity estimates based on such a map, that can be used as a “before” baseline for later comparison with an “after” estimates.
 
-Read in prepared PREDICTS files
+Read in prepared PREDICTS files from the pipeline
 ```{r}
 PREDICTS <- readRDS(file.path(OUTPUTS, "NENP_PREDICTS_Europe.rds"))
+```
+
+```{r}
+summary(PREDICTS$Taxon_richness)
 ```
 
 ```{r}
@@ -52,83 +57,35 @@ cat(
 )
 ```
 
+# Taxon richness
 ```{r}
-table(PREDICTS$Sampling_effort_unit)
+summary(PREDICTS$Taxon_richness)
 ```
 
-Merge pseudoreplicated
 ```{r}
-PREDICTS_merged <- PREDICTS %>%
-  group_by(
-    Source_ID, Study_number, Study_name, Block,
-    Diversity_metric, Diversity_metric_type, Diversity_metric_unit,
-    Diversity_metric_is_effort_sensitive,
-    hab_group, hab,
-    Years_since_fragmentation_or_conversion,
-    Sampling_method, Sampling_effort_unit,
-    Study_common_taxon, Rank_of_study_common_taxon,
-    Taxon_number, Taxon_name_entered,
-    Indication, Parsed_name,
-    Best_guess_binomial, COL_ID, Taxon, Name_status,
-    Rank, Kingdom, Phylum, Class, Order, Family, Genus, Species,
-    Higher_taxon,
-    Longitude, Latitude,
-    Sample_start_earliest, Sample_end_latest,
-    Sample_date_resolution
-  ) %>%
-  summarise(
-    nvals_merged = n(),
-    .groups = "drop"
-  )
+hist(PREDICTS$Taxon_richness)
 ```
 
-How many lost?
-```{r}
-rows_before <- nrow(PREDICTS)
-rows_after <- nrow(PREDICTS_merged)
-
-cat(
-  "Rows before:", rows_before,
-  "\nRows after:", rows_after,
-  "\nRows lost:", rows_before - rows_after,
-  "\n"
-)
-```
-
-# Calculate taxon richness (PER WHAT?)
-Remove single taxon studies IS THIS CORRECT? - I think it is, since they are not informative for richness
+# TO DO - check if studies have looked at singles and remove studies that look at single taxa only
 ```{r}
 PREDICTS <- PREDICTS %>%
-  group_by(SSS) %>%
-  filter(n_distinct(Best_guess_binomial) > 1) %>%
-  ungroup
-```
-
-Site? HELP?
-```{r}
-PREDICTS <- PREDICTS %>%
-  group_by(SSS) %>%
-  mutate(taxon_richness = n_distinct(Best_guess_binomial)) %>%
-  ungroup
-
+  group_by(SS)
 ```
 
 Tabulate for one small study for sense checking
 ```{r}
 PREDICTS %>%
   filter(Source_ID == "VB1_2013__Burton") %>%
-  group_by(SSS) %>%
-  distinct(SSS, taxon_richness) %>%
+  group_by(SS) %>%
+  distinct(SS, Taxon_richness) %>%
   print(n = "inf")
 ```
 
-Will need to do on the merged, and remake the SS etc.?
-
-# Species richness
+# Taxon richness
 ```{r}
 PREDICTS %>%
-  group_by(SSS) %>%
-  summarise(has_richness = any(taxon_richness > 0, na.rm = TRUE)) %>%
+  group_by(SS) %>%
+  summarise(has_richness = any(Taxon_richness > 0, na.rm = TRUE)) %>%
   summarise(count = sum(has_richness))
 ```
 
@@ -235,16 +192,30 @@ And a map
 
 ```
 
+# look at combining or dropping the small groups
+
 OK for the Europe subset
 Note - link = log expects reponse on original positive scale and applies log so don't log the response variable!
 Two model approach, since some polygons only have hab_group so I need both coeffs, and I can't fit both in one model due to rank deficiency
 
+
+
 # Taxon richness model - habitat group
 NEEDS CHECKING
+Taxon richness usually use neg binomial rather for overdispersion
+family = nbinom2(link = "log"), # Neg binom for overdispersion
+                  ziformula = ~ 1,                # Zero-inflation intercept
+
 ```{r}
-model_TR_hab_group <- glmmTMB(taxon_richness ~ hab_group + (1|SS) + (1|SSB),
-                 family = Gamma(link = "log"),
-                 data = PREDICTS_TR)
+summary(PREDICTS$Taxon_richness)
+min(PREDICTS$Taxon_richness)
+max(PREDICTS$Taxon_richness)
+```
+
+```{r}
+model_TR_hab_group <- glmmTMB(Taxon_richness ~ hab_group + (1|SS) + (1|SSB),
+                 nbinom2(link = "log"), ziformula = ~ 1,
+                 data = PREDICTS)
 ```
 
 ```{r}
