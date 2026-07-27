@@ -3,10 +3,10 @@ title: "PREDICTS - NENP habitat matching"
 format: html
 ---
 
-Classify land use categories to Nature Park habitats
+Classify land use categories to Nature Park habitats - revising after discussion with Andy. Previous attempt left too many unpaired PREDICTS as I was trying to match all habitats - not needed!
 
 ```{r}
-install.packages(c("tidyverse", "sf", "DT", "predictsr"))
+#install.packages(c("tidyverse", "sf", "DT", "predictsr"))
 ```
 
 ```{r}
@@ -35,268 +35,197 @@ NENP <- PREDICTS %>%
 Check the land use categories
 ```{r}
 table(NENP$Predominant_habitat)
-table(NENP$Use_intensity)
-table(NENP$Crop)
+```
+
+Drop cannot decides
+```{r}
+NENP <- NENP %>%
+  filter(Predominant_habitat != "Cannot decide") %>%
+  droplevels()
 ```
 
 Create NENP habitat and habitat group columns
 ```{r}
 NENP <- NENP %>%
-  add_column(hab_group = "NA")  %>%
-  add_column(hab = "NA")
-NENP
+  add_column(hab_group = NA_character_) %>%
+  add_column(hab = NA_character_)
 ```
 
-Set up the conditions that equal the NENP habitats
-
-```{r}
-NENP <- NENP %>%
-  mutate(hab_group = case_when(
-    Predominant_habitat == "Pasture" ~ "Grass and wildflowers",
-    Predominant_habitat %in% c("Primary vegetation", "Intermediate secondary vegetation", "Mature secondary vegetation") ~ "Trees",
-
-    TRUE ~ hab_group
-  ))
-```
-
-Habitats
-Base broadleaved vs coniferous on biome for the primary and mature vegetation
-```{r}
-table(NENP$Biome)
-```
-
+# Tree habitats
+Nature Park coniferous woodlands - base broadleaved vs coniferous on biome for the mature vegetation
 ```{r}
 NENP <- NENP %>%
   mutate(
     hab = case_when(
       is.na(hab) &
         Biome %in% c("Temperate Conifer Forests", "Boreal Forests/Taiga") &
-        Predominant_habitat %in% c("Primary vegetation", "Mature secondary vegetation") ~ "Coniferous woodland",
+        Predominant_habitat %in% c(
+          "Mature secondary vegetation",
+          "Secondary vegetation (indeterminate age)"
+        ) ~ "Coniferous woodland",
 
       is.na(hab) &
-        Biome %in% c("Temperate Broadleaf & Mixed Forests",
-                     "Mediterranean Forests, Woodlands & Scrub") &
-        Predominant_habitat %in% c("Primary vegetation", "Mature secondary vegetation") ~ "Broadleaved woodland",
-
-      is.na(hab) &
-        Predominant_habitat == "Pasture" &
-        Use_intensity %in% c("Light use", "Intense use", "Cannot decide") ~ "Playing field or lawn",
-
-      is.na(hab) &
-        Predominant_habitat == "Pasture" &
-        Use_intensity == "Minimal use" ~ "Meadow",
+        Biome %in% c(
+          "Temperate Broadleaf & Mixed Forests",
+          "Mediterranean Forests, Woodlands & Scrub"
+        ) &
+        Predominant_habitat %in% c(
+          "Mature secondary vegetation",
+          "Secondary vegetation (indeterminate age)"
+        ) ~ "Broadleaved woodland",
 
       TRUE ~ hab
     )
   )
 ```
 
-Classifying trees using names in the original habitat descriptions and study names (borrowed from my CRAFTY work)
-```{r}
-NENP <- NENP %>%
-# create new col called treetype and if words mentioned call conifer, otherwise NA
-  mutate(treetype = ifelse(grepl("pine|conif*|pinus|larch|spruce|Austrocedrus|Macrozamia|Tacus|douglas fir|radiata"
-                                 , Habitat_as_described, ignore.case = TRUE), "Conifer", NA),
-         
-# next if it is broadleaf call it broadleaf, otherwise fill what whatever there already (treetype)
-         treetype = ifelse(grepl("Crataegus|broadleaf|deciduous|Quercus|Nothofagus|Alnus
-                                 |Buxus|Cinnamomum|Cordyline|eucalypt*|Ginkgo|Juglans
-                                 Persoonia|Phormium|Prunus|Proteaceae|Tilia|Xanthorrho*
-                                 |Zelkova serrata|jarrah|Oak|Poplar|beech|Fagus|maple|Ash
-                                 |hardwood|birch|Prosopis|dogwood|Q. pyrenaica|F. angustifolia
-                                 |accacia|Acacia|fynbos|gum|sclerophyll|shrub*|nitens|Ash-Field maple woodland"
-                                 , Habitat_as_described, ignore.case = TRUE), "Broadleaf", treetype),
-
-# now look in the names of the sites for broadleaf ones
-treetype = ifelse(grepl("Poplar|broadleaf|deciduous|Quercus"
-                        , Study_name, ignore.case = TRUE), "Broadleaf", treetype),
-
-# and for coniferous ones
-treetype = ifelse(grepl("pine|conif*|pinus|spruce|Austrocedrus|Macrozamia|Tacus"
-                               , Study_name, ignore.case = TRUE), "Conifer", treetype))
-
-
-```
-
-```{r}
-table(NENP$Predominant_habitat, NENP$treetype)
-```
-
-```{r}
-NENP <- NENP %>%
-  mutate(hab = case_when(
-	Predominant_habitat == grepl("secondary", Predominant_habitat, ignore.case = TRUE) & treetype == "Conifer" ~ "Evergreen woodland",
-	Predominant_habitat == "Plantation forest" & treetype == "Conifer" ~ "Evergreen woodland",
-
-  Predominant_habitat == grepl("secondary", Predominant_habitat, ignore.case = TRUE) & treetype == "Broadleaf" ~ "Broadleaved woodland",
-	Predominant_habitat == "Plantation forest" & treetype == "Broadleaf" ~ "Broadleaved woodland",
-	Predominant_habitat == "Urban" & treetype == "Broadleaf" ~ "Broadleaved woodland",
-
-  TRUE ~ hab
-  ))
-
-```
-
-Young secondary = tall wild plants
-```{r}
-NENP <- NENP %>%
-  mutate(hab = case_when(
-	Predominant_habitat == "Young secondary vegetation" ~ "Tall wild plants",
-  TRUE ~ hab
-  ))
-
-```
-
 ```{r}
 table(NENP$hab)
 ```
 
-Manually code the sources by looking at the habitat as described
+Take a look at the crop types
+```{r}
+table(NENP$Crop)
+```
+
+```{r}
+conifers <- c("Pinus sylvestris", "Pinus sp.", "Pines", "Pinus", "Pinus spp", "Picea abies", "Pine trees", "Picea sp.", "Pseudotsuga menziesii", "Norway spruce", "Norway spruce and Scots pine", "Picea abies, Pinus sp., Pseudotsuga menziesii")
+
+deciduous <-c("Quercus sp.", "Eucalyptus globulus", "Quercus cerris", "Willow SRC - Salix viminalis L.", "Quercus suber", "Eucalyptus trees", "Fagus sylvatica")
+
+NENP <- NENP %>%
+  mutate(
+    hab = case_when(
+      is.na(hab) & Crop %in% conifers ~ "Coniferous woodland",
+      is.na(hab) & Crop %in% deciduous ~ "Broadleaved woodland",
+      TRUE ~ hab
+    )
+  )
+```
+
+```{r}
+table(NENP$hab, useNA = "always")
+```
+
+Classifying trees using names in the original habitat descriptions and study names (borrowed from my CRAFTY work)
 ```{r}
 NENP <- NENP %>%
-  mutate(hab = case_when(
-  hab == "NA" & Source_ID == "AD1_2004__Darvill" & grepl("Woodland*", Habitat_as_described, ignore.case = TRUE) ~ "Broadleaved woodland",
-	hab == "NA" & Source_ID == "AD1_2004__Darvill" & Habitat_as_described == "Gardens" ~ "Wildflower patch",
+  mutate(
+    treetype = case_when(
+      grepl(
+        "pine|conif|pinus|larch|spruce|Austrocedrus|Macrozamia|Tacus|douglas fir|radiata",
+        Habitat_as_described,
+        ignore.case = TRUE
+      ) ~ "Conifer",
+      TRUE ~ NA_character_
+    ),
 
-	hab == "NA" & Source_ID == "AD1_2009__Knight" & Habitat_as_described == "Semi-natural grasslands" ~ "Meadow",
-	hab == "NA" & Source_ID == "AD1_2009__Knight" & Habitat_as_described == "Urban, suburban, garden" ~ "Wildflower patch",
+    treetype = case_when(
+      grepl(
+        "Crataegus|broadleaf|deciduous|Quercus|Nothofagus|Alnus|Buxus|Cinnamomum|
+         Cordyline|eucalypt|Ginkgo|Juglans|Persoonia|Phormium|Prunus|Proteaceae|
+         Tilia|Xanthorrho|Zelkova serrata|jarrah|Oak|Poplar|beech|Fagus|maple|
+         Ash|hardwood|birch|Prosopis|dogwood|Q\\. pyrenaica|F\\. angustifolia|
+         acacia|fynbos|gum|sclerophyll|shrub|nitens|Ash-Field maple woodland",
+        Habitat_as_described,
+        ignore.case = TRUE
+      ) ~ "Broadleaf",
+      TRUE ~ treetype
+    ),
 
-	hab == "NA" & Source_ID == "AD1_2010__Goulson" & grepl("field margin", Habitat_as_described, ignore.case = TRUE) ~ "Meadow",
+    treetype = case_when(
+      grepl(
+        "Poplar|broadleaf|deciduous|Quercus",
+        Study_name,
+        ignore.case = TRUE
+      ) ~ "Broadleaf",
+      TRUE ~ treetype
+    ),
 
-	hab == "NA" & Source_ID == "AD1_2010__Redpath" & Habitat_as_described == "Croft" ~ "Tall wild plants",
+    treetype = case_when(
+      grepl(
+        "pine|conif|pinus|spruce|Austrocedrus|Macrozamia|Tacus",
+        Study_name,
+        ignore.case = TRUE
+      ) ~ "Conifer",
+      TRUE ~ treetype
+    )
+  )
+```
 
-	hab == "NA" & Source_ID == "AD1_2011b_Hanley" & Habitat_as_described == "Houses" ~ "Wildflower patch",
+```{r}
+table(NENP$hab, useNA = "always")
+```
 
-	hab == "NA" & Source_ID == "AD1_2011__Connop" & Predominant_habitat == "Secondary vegetation (indeterminate age)" ~ "Tall wild plants",
+```{r}
+NENP <- NENP %>%
+  mutate(
+    hab = case_when(
+      is.na(hab) & treetype == "Conifer" ~ "Coniferous woodland",
+      is.na(hab) & treetype == "Broadleaf" ~ "Broadleaved woodland",
+      TRUE ~ hab
+    )
+  )
+```
 
-	hab == "NA" & Source_ID == "AD1_2012__Osgathorpe" & Predominant_habitat == "Secondary vegetation (indeterminate age)" ~ "Tall wild plants",
-  hab == "NA" & Source_ID == "AD1_2012__Osgathorpe" & Habitat_as_described == "Cultivated_machair" ~ "Tall wild plants",
+```{r}
+table(NENP$hab, useNA = "always")
+```
 
-	hab == "NA" & Source_ID == "DB1_2004__Helden" & grepl("grass*", Habitat_as_described, ignore.case = TRUE) ~ "Meadow",
-	hab == "NA" & Source_ID == "DB1_2004__Helden" & grepl("flower bed*", Habitat_as_described, ignore.case = TRUE) ~ "Flower bed",
+```{r}
+table(NENP$LUH2)
+```
 
-  hab == "NA" & Source_ID == "MG1_2007__Woodcock" & grepl("improved grasslands", Habitat_as_described, ignore.case = TRUE) ~ "Playing field or lawn",
+# Grass and wildflowers
+```{r}
+NENP <- NENP %>%
+  mutate(
+    hab = case_when(
+      is.na(hab) &
+        Predominant_habitat == "Pasture" &
+        Use_intensity %in% c("Intense", "Light") ~ "Playing field or lawn",
 
-  hab == "NA" & Source_ID == "SC1_2014__Fowler" & grepl("Canal* | road* | ground/roadside", Habitat_as_described, ignore.case = TRUE) ~ "Tall wild plants",
+      is.na(hab) &
+        Predominant_habitat == "Pasture" &
+        Use_intensity == "Minimal" ~ "Meadow",
 
-  hab == "NA" & Source_ID == "VB1_2005__Eggleton" & grepl("Mixed land use", Habitat_as_described, ignore.case = TRUE) ~ "Mixed woodland",
-  hab == "NA" & Source_ID == "VB1_2005__Eggleton" & grepl("Riparian", Habitat_as_described, ignore.case = TRUE) ~ "Tall wild plants",
-  hab == "NA" & Source_ID == "VB1_2005__Eggleton" & grepl("Acid woodland", Habitat_as_described, ignore.case = TRUE) ~ "Broadleaved woodland",
+      is.na(hab) &
+        LUH2 == "Managed_pasture"  ~ "Playing field or lawn",
 
-  hab == "NA" & Source_ID == "VB1_2006__Smith" & grepl("Hedgerow", Habitat_as_described, ignore.case = TRUE) ~ "Wildlife hedge",
-  hab == "NA" & Source_ID == "VB1_2006__Smith" & grepl("Pasture", Habitat_as_described, ignore.case = TRUE) ~ "Playing field or lawn",
-  hab == "NA" & Source_ID == "VB1_2006__Smith" & grepl("beans", Habitat_as_described, ignore.case = TRUE) ~ "Food growing area",
+      is.na(hab) &
+        LUH2 == "Rangelands" ~ "Meadow",
 
-  hab == "NA" & Source_ID == "VB1_2010__Bone" & grepl("grassland", Habitat_as_described, ignore.case = TRUE) ~ "Meadow",
-
-  hab == "NA" & Source_ID == "VB1_2012a_Carpenter" & grepl("heath", Habitat_as_described, ignore.case = TRUE) ~ "Heath",
-  hab == "NA" & Source_ID == "VB1_2012__Carpenter" & grepl("heath", Habitat_as_described, ignore.case = TRUE) ~ "Heath",
-
-  hab == "NA" & Source_ID == "VB1_2012__LeightonGoodall" & grepl("wooded", Habitat_as_described, ignore.case = TRUE) ~ "Ancient grazing woodland",
-  hab == "NA" & Source_ID == "VB1_2012__LeightonGoodall" & grepl("common", Habitat_as_described, ignore.case = TRUE) ~ "Meadow",
-
-  hab == "NA" & Source_ID == "VB1_2013a_Jones" & grepl("amenity grassland", Habitat_as_described, ignore.case = TRUE) ~ "Playing field or lawn",
-  hab == "NA" & Source_ID == "VB1_2013a_Jones" & grepl("pasture", Habitat_as_described, ignore.case = TRUE) ~ "Playing field or lawn",
-  hab == "NA" & Source_ID == "VB1_2013a_Jones" & grepl("playing field", Habitat_as_described, ignore.case = TRUE) ~ "Playing field or lawn",
-  hab == "NA" & Source_ID == "VB1_2013a_Jones" & grepl("grass field", Habitat_as_described, ignore.case = TRUE) ~ "Playing field or lawn",
-  hab == "NA" & Source_ID == "VB1_2013a_Jones" & grepl("parkland", Habitat_as_described, ignore.case = TRUE) ~ "Playing field or lawn",
-  hab == "NA" & Source_ID == "VB1_2013a_Jones" & grepl("meadow", Habitat_as_described, ignore.case = TRUE) ~ "Meadow",
-  hab == "NA" & Source_ID == "VB1_2013a_Jones" & grepl("chalk grassland", Habitat_as_described, ignore.case = TRUE) ~ "Meadow",
-  hab == "NA" & Source_ID == "VB1_2013a_Jones" & grepl("acid grassland", Habitat_as_described, ignore.case = TRUE) ~ "Meadow",
-  hab == "NA" & Source_ID == "VB1_2013a_Jones" & grepl("dune grassland", Habitat_as_described, ignore.case = TRUE) ~ "Meadow",
-  hab == "NA" & Source_ID == "VB1_2013a_Jones" & grepl("grazing grassland (coastal)", Habitat_as_described, ignore.case = TRUE) ~ "Meadow",
-  hab == "NA" & Source_ID == "VB1_2013a_Jones" & grepl("roadside", Habitat_as_described, ignore.case = TRUE) ~ "Tall wild plants",
-  hab == "NA" & Source_ID == "VB1_2013a_Jones" & grepl("set-a-side", Habitat_as_described, ignore.case = TRUE) ~ "Tall wild plants",
-  hab == "NA" & Source_ID == "VB1_2013a_Jones" & grepl("allotment", Habitat_as_described, ignore.case = TRUE) ~ "Food growing area",
-  hab == "NA" & Source_ID == "VB1_2013a_Jones" & grepl("plantation", Habitat_as_described, ignore.case = TRUE) ~ "Evergreen woodland",
-  hab == "NA" & Source_ID == "VB1_2013a_Jones" & grepl("heath", Habitat_as_described, ignore.case = TRUE) ~ "Heath",
-  hab == "NA" & Source_ID == "VB1_2013a_Jones" & grepl("hedgerow", Habitat_as_described, ignore.case = TRUE) ~ "Wildlife hedge",
-  hab == "NA" & Source_ID == "VB1_2013a_Jones" & grepl("Broad-leaved woodland", Habitat_as_described, ignore.case = TRUE) ~ "Broadleaved woodland",
-  hab == "NA" & Source_ID == "VB1_2013a_Jones" & grepl("compost|manure", Habitat_as_described, ignore.case = TRUE) ~ "Compost area",
-
-  hab == "NA" & Source_ID == "VB1_2014__Jones" & grepl("heath*|moor", Habitat_as_described, ignore.case = TRUE) ~ "Heath",
-  hab == "NA" & Source_ID == "VB1_2014__Jones" & grepl("grazing marsh", Habitat_as_described, ignore.case = TRUE) ~ "Meadow",
-
-  hab == "NA" & Source_ID == "VB1_2015__ESB" & grepl("neutral|acid", Habitat_as_described, ignore.case = TRUE) ~ "Meadow",
-  hab == "NA" & Source_ID == "VB1_2015__ESB" & grepl("mixed", Habitat_as_described, ignore.case = TRUE) ~ "Mixed woodland",
-  hab == "NA" & Source_ID == "VB1_2015__ESB" & grepl("plantation", Habitat_as_described, ignore.case = TRUE) ~ "Evergreen woodland",
-  hab == "NA" & Source_ID == "VB1_2015__ESB" & grepl("deciduous", Habitat_as_described, ignore.case = TRUE) ~ "Broadleaved woodland",
-  hab == "NA" & Source_ID == "VB1_2015__ESB" & grepl("orchard", Habitat_as_described, ignore.case = TRUE) ~ "Orchard",
-  hab == "NA" & Source_ID == "VB1_2015__ESB" & grepl("compost|manure", Habitat_as_described, ignore.case = TRUE) ~ "Compost area",
-
-  hab == "NA" & Source_ID =="AD1_2005__Oertli" & grepl("meadow*", Habitat_as_described, ignore.case = TRUE) ~ "Meadow",
-  hab == "NA" & Source_ID =="AD1_2005__Oertli" & grepl("fallow", Habitat_as_described, ignore.case = TRUE) ~ "Tall wild plants",
-
-  hab == "NA" & Source_ID =="AD1_2007__Meyer" & grepl("grassland*", Habitat_as_described, ignore.case = TRUE) ~ "Meadow",
-
-  hab == "NA" & Source_ID == "AD1_2011__Schuepp" & grepl("cherry", Habitat_as_described, ignore.case = TRUE) ~ "Orchard",
-
-  hab == "NA" & Source_ID =="CM1_2002__Zaitsev" & grepl("Regrown", Habitat_as_described, ignore.case = TRUE) ~ "Tall wild plants",
-
-  hab == "NA" & Source_ID =="HP1_2003__Krauss" & grepl("grassland*", Habitat_as_described, ignore.case = TRUE) ~ "Meadow",
-  hab == "NA" & Source_ID =="HP1_2004__Krauss" & grepl("grassland*", Habitat_as_described, ignore.case = TRUE) ~ "Meadow",
-
-  hab == "NA" & Source_ID =="SS1_2015__Ponge" & grepl("heath", Habitat_as_described, ignore.case = TRUE) ~ "Heath",
-
-  hab == "NA" & Source_ID == "AD1_2011__Weiner" & grepl("meadow", Habitat_as_described, ignore.case = TRUE) ~ "Meadow",
-
-  hab == "NA" & Source_ID == "AD1_2011__Samnegard" & grepl("road", Habitat_as_described, ignore.case = TRUE) ~ "Tall wild plants",
-
-  hab == "NA" & Source_ID == "AD1_2012__MudriStojnic" & grepl("grassland", Habitat_as_described, ignore.case = TRUE) ~ "Meadow",
-
-  hab == "NA" & Source_ID == "BS1_2014__Torre" & grepl("mixed", Habitat_as_described, ignore.case = TRUE) ~ "Mixed woodland",
-
-  hab == "NA" & Source_ID == "DB1_2007__Elek" & grepl("Urtica", Habitat_as_described, ignore.case = TRUE) ~ "Tall wild plants",
-
-  hab == "NA" & Source_ID == "DB1_2008__Fiera" & grepl("pots", Habitat_as_described, ignore.case = TRUE) ~ "Plants in a pot",
-
-  hab == "NA" & Source_ID == "DB1_2010__Magura" & grepl("Quercus", Habitat_as_described, ignore.case = TRUE) ~ "Broadleaved woodland",
-
-  hab == "NA" & Source_ID == "DL1_2012__CalvinoCancela" & grepl("Ulex", Habitat_as_described, ignore.case = TRUE) ~ "Heath",
-  hab == "NA" & Source_ID == "DL1_2012__CalvinoCancela" & grepl("globulus", Habitat_as_described, ignore.case = TRUE) ~ "Mixed woodland",
-
-  hab == "NA" & Source_ID == "HP1_2010__Krauss" & grepl("calcareous", Habitat_as_described, ignore.case = TRUE) ~ "Meadow",
-
-  hab == "NA" & Source_ID == "HW1_2011__Brunet" & grepl("woodland", Habitat_as_described, ignore.case = TRUE) ~ "Mixed woodland",
-
-  hab == "NA" & Source_ID == "DL1_2013__Bartolommei" & grepl("Quercus", Habitat_as_described, ignore.case = TRUE) ~ "Mixed woodland",
-  hab == "NA" & Source_ID == "DL1_2013__Bartolommei" & grepl("orchard", Habitat_as_described, ignore.case = TRUE) ~ "Orchard",
-  hab == "NA" & Source_ID == "DL1_2013__Bartolommei" & grepl("orchard", Habitat_as_described, ignore.case = TRUE) ~ "Orchard",
-
-  hab == "NA" & Source_ID == "KS1_2006__Borges" & grepl("laurel", Habitat_as_described, ignore.case = TRUE) ~ "Bushes",
-
-  hab == "NA" & Source_ID == "MG1_2004__Koivula" & grepl("meadow", Habitat_as_described, ignore.case = TRUE) ~ "Meadow",
-  hab == "NA" & Source_ID == "MG1_2004__Koivula" & grepl("field", Habitat_as_described, ignore.case = TRUE) ~ "Playing field or lawn",
-
-  hab == "NA" & Source_ID == "MG1_2005__Arroyo" & grepl("abandoned", Habitat_as_described, ignore.case = TRUE) ~ "Tall wild plants",
-
-  hab == "NA" & Source_ID == "MG1_2006__Baur" & grepl("meadow", Habitat_as_described, ignore.case = TRUE) ~ "Meadow",
-  hab == "NA" & Source_ID == "MG1_2006__Baur" & grepl("abandoned", Habitat_as_described, ignore.case = TRUE) ~ "Broadleaved woodland",
-
-  hab == "NA" & grepl("Quercus|oak|beech|ashgrove|poplar|birch|cerris|coppice", Habitat_as_described, ignore.case = TRUE) ~ "Broadleaved woodland",
-  hab == "NA" & grepl("conifer*|Cryptomeria|pine*", Habitat_as_described, ignore.case = TRUE) ~ "Evergreen woodland",
-  hab == "NA" & grepl("olive|orchard", Habitat_as_described, ignore.case = TRUE) ~ "Orchard",
-  hab == "NA" & grepl("Phrygana|garigue|maquis", Habitat_as_described, ignore.case = TRUE) ~ "Heath",
-  hab == "NA" & grepl("Calcareous", Habitat_as_described, ignore.case = TRUE) ~ "Meadow",
-  
-  hab == "NA" & grepl("cropland|abandoned", Habitat_as_described, ignore.case = TRUE) ~ "Tall wild plants",
-
-  hab == "NA" & grepl("grassland|abandoned", Habitat_as_described, ignore.case = TRUE) ~ "Tall wild plants",
-
-  grepl("tall humid herb", Habitat_as_described, ignore.case = TRUE) ~ "Tall wild plants",
-  
-  hab == "NA" & Source_ID == "VK1_2012__Noreik" & grepl("lawn", Habitat_as_described, ignore.case = TRUE) ~ "Playing field or lawn",
-  hab == "NA" & Source_ID == "VK1_2012__Noreika" & grepl("asphalt", Habitat_as_described, ignore.case = TRUE) ~ "Non-natural impermeable surface",
-
-  TRUE ~ hab
-  ))
+      TRUE ~ hab
+    )
+  )
 
 ```
 
-
-DL1_2011__MorenoMateos
 ```{r}
+table(NENP$hab, useNA = "always")
 
+```
+
+# Tall wild plants = young secondary vegetation
+```{r}
+NENP <- NENP %>%
+  mutate(hab = case_when(is.na(hab) &
+	Predominant_habitat == "Young secondary vegetation" ~ "Tall wild plants",
+  TRUE ~ hab
+  ))
+```
+
+```{r}
+table(NENP$hab, useNA = "always")
+```
+
+# Orchards
+```{r}
+# Look at crop types and classify any orchard ones
+
+orchard_sp <- c("Apple", "Fruit", "Olives", "Vitis", "Vineyard", "Vitis, Olea europaea")
+
+# Manually code DL1_2011__MorenoMateos as either shrub or orchard habitats
 scrub_ids <- c(
   "DL1_2011__MorenoMateos 1  1",
   "DL1_2011__MorenoMateos 1  66",
@@ -348,25 +277,200 @@ orchard_ids <- c(
   "DL1_2011__MorenoMateos 1  151"
 )
 
+```
 
+```{r}
 NENP <- NENP %>%
   mutate(
     hab = case_when(
-      grepl(paste(scrub_ids, collapse = "|"), SSBS) ~ "Scrub",
-      grepl(paste(orchard_ids, collapse = "|"), SSBS) ~ "Orchard",
+      is.na(hab) & SSBS %in% scrub_ids ~ "Scrub",
+      is.na(hab) & SSBS %in% orchard_ids ~ "Orchard",
+      is.na(hab) & Crop %in% orchard_sp ~ "Orchard",
+      is.na(hab) & LUH2 == "Perennial" ~ "Orchard",
       TRUE ~ hab
     )
   )
 
 ```
 
-How many match now the source data has changed? - it matches
 ```{r}
-matched_scrub <- intersect(scrub_ids, NENP$SSBS)
-length(matched_scrub)
+table(NENP$hab, useNA = "always")
+```
 
-matched_orchard <- intersect(orchard_ids, NENP$SSBS)
-length(matched_orchard)
+# Take a look at what is left
+```{r}
+NENP %>%
+  filter(is.na(hab)) %>%
+  count(Source_ID, Predominant_habitat, LUH2, Habitat_as_described, sort = TRUE) %>%
+  print(n = "inf")
+```
+
+# Manually code the sources by looking at the habitat as described
+```{r}
+NENP <- NENP %>%
+  mutate(hab = case_when(
+  is.na(hab) & Source_ID == "AD1_2004__Darvill" & grepl("Woodland*", Habitat_as_described, ignore.case = TRUE) ~ "Broadleaved woodland",
+	is.na(hab) & Source_ID == "AD1_2004__Darvill" & Habitat_as_described == "Gardens" ~ "Wildflower patch",
+
+	is.na(hab) & Source_ID == "AD1_2009__Knight" & Habitat_as_described == "Semi-natural grasslands" ~ "Meadow",
+	is.na(hab) & Source_ID == "AD1_2009__Knight" & Habitat_as_described == "Urban, suburban, garden" ~ "Wildflower patch",
+
+	is.na(hab) & Source_ID == "AD1_2010__Goulson" & grepl("field margin", Habitat_as_described, ignore.case = TRUE) ~ "Meadow",
+
+	is.na(hab) & Source_ID == "AD1_2010__Redpath" & Habitat_as_described == "Croft" ~ "Tall wild plants",
+
+	is.na(hab) & Source_ID == "AD1_2011b_Hanley" & Habitat_as_described == "Houses" ~ "Wildflower patch",
+
+	is.na(hab) & Source_ID == "AD1_2011__Connop" & LUH1 == "Secondary vegetation (indeterminate age)" ~ "Tall wild plants",
+
+	is.na(hab) & Source_ID == "AD1_2012__Osgathorpe" & LUH1 == "Secondary vegetation (indeterminate age)" ~ "Tall wild plants",
+  is.na(hab) & Source_ID == "AD1_2012__Osgathorpe" & Habitat_as_described == "Cultivated_machair" ~ "Tall wild plants",
+
+	is.na(hab) & Source_ID == "DB1_2004__Helden" & grepl("grass*", Habitat_as_described, ignore.case = TRUE) ~ "Meadow",
+	is.na(hab) & Source_ID == "DB1_2004__Helden" & grepl("flower bed*", Habitat_as_described, ignore.case = TRUE) ~ "Flower bed",
+
+  is.na(hab) & Source_ID == "MG1_2007__Woodcock" & grepl("improved grasslands", Habitat_as_described, ignore.case = TRUE) ~ "Playing field or lawn",
+
+  is.na(hab) & Source_ID == "SC1_2014__Fowler" & grepl("Canal* | road* | ground/roadside", Habitat_as_described, ignore.case = TRUE) ~ "Tall wild plants",
+
+  is.na(hab) & Source_ID == "VB1_2005__Eggleton" & grepl("Riparian", Habitat_as_described, ignore.case = TRUE) ~ "Tall wild plants",
+  is.na(hab) & Source_ID == "VB1_2005__Eggleton" & grepl("Acid woodland", Habitat_as_described, ignore.case = TRUE) ~ "Broadleaved woodland",
+
+  is.na(hab) & Source_ID == "VB1_2006__Smith" & grepl("Hedgerow", Habitat_as_described, ignore.case = TRUE) ~ "Wildlife hedge",
+  is.na(hab) & Source_ID == "VB1_2006__Smith" & grepl("Pasture", Habitat_as_described, ignore.case = TRUE) ~ "Playing field or lawn",
+  is.na(hab) & Source_ID == "VB1_2006__Smith" & grepl("beans", Habitat_as_described, ignore.case = TRUE) ~ "Food growing area",
+
+  is.na(hab) & Source_ID == "VB1_2010__Bone" & grepl("grassland", Habitat_as_described, ignore.case = TRUE) ~ "Meadow",
+
+  is.na(hab) & Source_ID == "VB1_2012a_Carpenter" & grepl("heath", Habitat_as_described, ignore.case = TRUE) ~ "Heath",
+  is.na(hab) & Source_ID == "VB1_2012__Carpenter" & grepl("heath", Habitat_as_described, ignore.case = TRUE) ~ "Heath",
+
+  is.na(hab) & Source_ID == "VB1_2012__LeightonGoodall" & grepl("common", Habitat_as_described, ignore.case = TRUE) ~ "Meadow",
+
+  is.na(hab) & Source_ID == "VB1_2013a_Jones" & grepl("amenity grassland", Habitat_as_described, ignore.case = TRUE) ~ "Playing field or lawn",
+  is.na(hab) & Source_ID == "VB1_2013a_Jones" & grepl("pasture", Habitat_as_described, ignore.case = TRUE) ~ "Playing field or lawn",
+  is.na(hab) & Source_ID == "VB1_2013a_Jones" & grepl("field", Habitat_as_described, ignore.case = TRUE) ~ "Playing field or lawn",
+  is.na(hab) & Source_ID == "VB1_2013a_Jones" & grepl("parkland", Habitat_as_described, ignore.case = TRUE) ~ "Playing field or lawn",
+  is.na(hab) & Source_ID == "VB1_2013a_Jones" & grepl("meadow", Habitat_as_described, ignore.case = TRUE) ~ "Meadow",
+  is.na(hab) & Source_ID == "VB1_2013a_Jones" & grepl("chalk grassland", Habitat_as_described, ignore.case = TRUE) ~ "Meadow",
+  is.na(hab) & Source_ID == "VB1_2013a_Jones" & grepl("acid grassland", Habitat_as_described, ignore.case = TRUE) ~ "Meadow",
+  is.na(hab) & Source_ID == "VB1_2013a_Jones" & grepl("dune grassland", Habitat_as_described, ignore.case = TRUE) ~ "Meadow",
+  is.na(hab) & Source_ID == "VB1_2013a_Jones" & grepl("grazing grassland (coastal)", Habitat_as_described, ignore.case = TRUE) ~ "Meadow",
+  is.na(hab) & Source_ID == "VB1_2013a_Jones" & grepl("roadside", Habitat_as_described, ignore.case = TRUE) ~ "Tall wild plants",
+  is.na(hab) & Source_ID == "VB1_2013a_Jones" & grepl("set-a-side", Habitat_as_described, ignore.case = TRUE) ~ "Tall wild plants",
+  is.na(hab) & Source_ID == "VB1_2013a_Jones" & grepl("allotment", Habitat_as_described, ignore.case = TRUE) ~ "Food growing area",
+  is.na(hab) & Source_ID == "VB1_2013a_Jones" & grepl("plantation", Habitat_as_described, ignore.case = TRUE) ~ "Coniferous woodland",
+  is.na(hab) & Source_ID == "VB1_2013a_Jones" & grepl("heath", Habitat_as_described, ignore.case = TRUE) ~ "Heath",
+  is.na(hab) & Source_ID == "VB1_2013a_Jones" & grepl("hedgerow", Habitat_as_described, ignore.case = TRUE) ~ "Wildlife hedge",
+  is.na(hab) & Source_ID == "VB1_2013a_Jones" & grepl("Broad-leaved woodland", Habitat_as_described, ignore.case = TRUE) ~ "Broadleaved woodland",
+
+  is.na(hab) & Source_ID == "VB1_2014__Jones" & grepl("heath*|moor", Habitat_as_described, ignore.case = TRUE) ~ "Heath",
+  is.na(hab) & Source_ID == "VB1_2014__Jones" & grepl("grazing marsh", Habitat_as_described, ignore.case = TRUE) ~ "Meadow",
+
+  is.na(hab) & Source_ID == "VB1_2015__ESB" & grepl("neutral|acid", Habitat_as_described, ignore.case = TRUE) ~ "Meadow",
+  is.na(hab) & Source_ID == "VB1_2015__ESB" & grepl("mixed", Habitat_as_described, ignore.case = TRUE) ~ "Mixed woodland",
+  is.na(hab) & Source_ID == "VB1_2015__ESB" & grepl("plantation", Habitat_as_described, ignore.case = TRUE) ~ "Coniferous woodland",
+  is.na(hab) & Source_ID == "VB1_2015__ESB" & grepl("deciduous", Habitat_as_described, ignore.case = TRUE) ~ "Broadleaved woodland",
+  is.na(hab) & Source_ID == "VB1_2015__ESB" & grepl("orchard", Habitat_as_described, ignore.case = TRUE) ~ "Orchard",
+
+  is.na(hab) & Source_ID =="AD1_2005__Oertli" & grepl("meadow*", Habitat_as_described, ignore.case = TRUE) ~ "Meadow",
+  is.na(hab) & Source_ID =="AD1_2005__Oertli" & grepl("fallow", Habitat_as_described, ignore.case = TRUE) ~ "Tall wild plants",
+
+  is.na(hab) & Source_ID =="AD1_2007__Meyer" & grepl("grassland*", Habitat_as_described, ignore.case = TRUE) ~ "Meadow",
+
+  is.na(hab) & Source_ID == "AD1_2011__Schuepp" & grepl("cherry", Habitat_as_described, ignore.case = TRUE) ~ "Orchard",
+
+  is.na(hab) & Source_ID =="CM1_2002__Zaitsev" & grepl("Regrown", Habitat_as_described, ignore.case = TRUE) ~ "Tall wild plants",
+
+  is.na(hab) & Source_ID =="HP1_2003__Krauss" & grepl("grassland*", Habitat_as_described, ignore.case = TRUE) ~ "Meadow",
+  is.na(hab) & Source_ID =="HP1_2004__Krauss" & grepl("grassland*", Habitat_as_described, ignore.case = TRUE) ~ "Meadow",
+
+  is.na(hab) & Source_ID =="SS1_2015__Ponge" & grepl("heath", Habitat_as_described, ignore.case = TRUE) ~ "Heath",
+
+  is.na(hab) & Source_ID == "AD1_2011__Weiner" & grepl("meadow", Habitat_as_described, ignore.case = TRUE) ~ "Meadow",
+
+  is.na(hab) & Source_ID == "AD1_2011__Samnegard" & grepl("road", Habitat_as_described, ignore.case = TRUE) ~ "Tall wild plants",
+
+  is.na(hab) & Source_ID == "AD1_2012__MudriStojnic" & grepl("grassland", Habitat_as_described, ignore.case = TRUE) ~ "Meadow",
+
+  is.na(hab) & Source_ID == "BS1_2014__Torre" & grepl("mixed", Habitat_as_described, ignore.case = TRUE) ~ "Mixed woodland",
+
+  is.na(hab) & Source_ID == "DB1_2007__Elek" & grepl("Urtica", Habitat_as_described, ignore.case = TRUE) ~ "Tall wild plants",
+
+  is.na(hab) & Source_ID == "DB1_2010__Magura" & grepl("Quercus", Habitat_as_described, ignore.case = TRUE) ~ "Broadleaved woodland",
+
+  is.na(hab) & Source_ID == "DL1_2012__CalvinoCancela" & grepl("Ulex", Habitat_as_described, ignore.case = TRUE) ~ "Heath",
+  is.na(hab) & Source_ID == "DL1_2012__CalvinoCancela" & grepl("globulus", Habitat_as_described, ignore.case = TRUE) ~ "Mixed woodland",
+
+  is.na(hab) & Source_ID == "HP1_2010__Krauss" & grepl("calcareous", Habitat_as_described, ignore.case = TRUE) ~ "Meadow",
+
+  is.na(hab) & Source_ID == "HW1_2011__Brunet" & grepl("woodland", Habitat_as_described, ignore.case = TRUE) ~ "Mixed woodland",
+
+  is.na(hab) & Source_ID == "DL1_2013__Bartolommei" & grepl("Quercus", Habitat_as_described, ignore.case = TRUE) ~ "Mixed woodland",
+  is.na(hab) & Source_ID == "DL1_2013__Bartolommei" & grepl("orchard", Habitat_as_described, ignore.case = TRUE) ~ "Orchard",
+  is.na(hab) & Source_ID == "DL1_2013__Bartolommei" & grepl("orchard", Habitat_as_described, ignore.case = TRUE) ~ "Orchard",
+
+  is.na(hab) & Source_ID == "KS1_2006__Borges" & grepl("laurel", Habitat_as_described, ignore.case = TRUE) ~ "Bushes",
+
+  is.na(hab) & Source_ID == "MG1_2004__Koivula" & grepl("meadow", Habitat_as_described, ignore.case = TRUE) ~ "Meadow",
+  is.na(hab) & Source_ID == "MG1_2004__Koivula" & grepl("field", Habitat_as_described, ignore.case = TRUE) ~ "Playing field or lawn",
+
+  is.na(hab) & Source_ID == "MG1_2005__Arroyo" & grepl("abandoned", Habitat_as_described, ignore.case = TRUE) ~ "Tall wild plants",
+
+  is.na(hab) & Source_ID == "MG1_2006__Baur" & grepl("meadow", Habitat_as_described, ignore.case = TRUE) ~ "Meadow",
+  is.na(hab) & Source_ID == "MG1_2006__Baur" & grepl("abandoned", Habitat_as_described, ignore.case = TRUE) ~ "Broadleaved woodland",
+
+  is.na(hab) & grepl("Quercus|oak|beech|ashgrove|poplar|birch|cerris|coppice", Habitat_as_described, ignore.case = TRUE) ~ "Broadleaved woodland",
+  is.na(hab) & grepl("conifer*|Cryptomeria|pine*", Habitat_as_described, ignore.case = TRUE) ~ "Coniferous woodland",
+  is.na(hab) & grepl("olive|orchard", Habitat_as_described, ignore.case = TRUE) ~ "Orchard",
+  is.na(hab) & grepl("Phrygana|garigue|maquis", Habitat_as_described, ignore.case = TRUE) ~ "Heath",
+  is.na(hab) & grepl("Calcareous", Habitat_as_described, ignore.case = TRUE) ~ "Meadow",
+  
+  is.na(hab) & grepl("cropland|abandoned", Habitat_as_described, ignore.case = TRUE) ~ "Tall wild plants",
+
+  is.na(hab) & grepl("grassland|abandoned", Habitat_as_described, ignore.case = TRUE) ~ "Tall wild plants",
+
+  is.na(hab) & grepl("tall humid herb", Habitat_as_described, ignore.case = TRUE) ~ "Tall wild plants",
+  
+  is.na(hab) & Source_ID == "VK1_2012__Noreika" & grepl("lawn", Habitat_as_described, ignore.case = TRUE) ~ "Playing field or lawn",
+
+  TRUE ~ hab
+  ))
+
+```
+
+```{r}
+NENP %>%
+  filter(is.na(hab)) %>%
+  count(Source_ID, Predominant_habitat, LUH2, Habitat_as_described, sort = TRUE) %>%
+  print(n = "inf")
+```
+
+# Habitat groups
+
+Timber = trees
+```{r}
+NENP <- NENP %>%
+  mutate(
+    hab_group = case_when(
+      is.na(hab_group) &
+        (LUH2 == "Timber" |
+         Predominant_habitat == "Plantation forest") ~ "Trees",
+      TRUE ~ hab_group
+    )
+  )
+```
+
+Pasture is grass and wildflowers
+```{r}
+NENP <- NENP %>%
+  mutate(
+    hab_group = case_when(
+      is.na(hab_group) & Predominant_habitat == "Pasture" ~ "Grass and wildflowers",
+      TRUE ~ hab_group
+    )
+  )
+
 
 ```
 
@@ -374,101 +478,187 @@ Sources we can set habitat group but not habitat
 ```{r}
 NENP <- NENP %>%
   mutate(hab_group = case_when(
-    hab_group == "NA" & Source_ID == "VB1_2015__ESB" & grepl("wetland|fen", Habitat_as_described, ignore.case = TRUE) ~ "Wet places",
 
-    hab_group == "NA" & Source_ID == "AD1_2012__Osgathorpe" & grepl("Cultivated_machair", Habitat_as_described, ignore.case = TRUE) ~ "Grass and wildflowers",
+    is.na(hab_group) & Source_ID == "AD1_2012__Osgathorpe" & grepl("Cultivated_machair", Habitat_as_described, ignore.case = TRUE) ~ "Grass and wildflowers",
  
-    hab_group == "NA" & Source_ID == "AD1_2004__Darvill" & grepl("woodland*", Habitat_as_described, ignore.case = TRUE) ~ "Trees",
+    is.na(hab_group) & Source_ID == "AD1_2009__Farwig" & grepl("Grassland", Habitat_as_described, ignore.case = TRUE) ~ "Grass and wildflowers",
 
-    hab_group == "NA" & Source_ID == "AD1_2009__Farwig" & grepl("Grassland", Habitat_as_described, ignore.case = TRUE) ~ "Grass and wildflowers",
+    is.na(hab_group) & Source_ID == "SC1_2004__Kolb" & grepl("Reforested", Habitat_as_described, ignore.case = TRUE) ~ "Grass and wildflowers",
 
-    hab_group == "NA" & Source_ID == "SC1_2004__Kolb" & grepl("Reforested", Habitat_as_described, ignore.case = TRUE) ~ "Grass and wildflowers",
+    is.na(hab_group) & Source_ID == "HW1_2012__Jonsell" & grepl("regrown", Habitat_as_described, ignore.case = TRUE) ~ "Trees",
 
-    hab_group == "NA" & Source_ID == "SH1_2010__Medina" & Predominant_habitat == "Primary vegetation" ~ "Trees",
+    is.na(hab_group) & SSBS == "VB1_2013a_Jones 1  63" ~ "Grass and wildflowers",
     
-    hab_group == "NA" & Source_ID == "SS1_2011__Mulder" & Predominant_habitat == "Plantation forest" ~ "Trees",
+    is.na(hab_group) & grepl("forest*|wood*", Habitat_as_described, ignore.case = TRUE) ~ "Trees",
+    is.na(hab_group) & grepl("grass*", Habitat_as_described, ignore.case = TRUE) ~ "Grass and wildflowers",
 
-    hab_group == "NA" & Source_ID == "DB1_2007__Elek" & grepl("forest", Habitat_as_described, ignore.case = TRUE) ~ "Trees",
+    is.na(hab_group) & grepl("meadow", Habitat_as_described, ignore.case = TRUE) ~ "Grass and wildflowers",
 
-    hab_group == "NA" & Source_ID == "HW1_2012__Jonsell" & grepl("regrown", Habitat_as_described, ignore.case = TRUE) ~ "Trees",
-
-    hab_group == "NA" & Source_ID == "HB1_2004__Verhulst" & Predominant_habitat == "Plantation forest" ~ "Trees",
-
-    hab_group == "NA" & Source_ID == "HW1_2011__Brunet" & Predominant_habitat == "Plantation forest" ~ "Trees",
-    
-    SSBS == "VB1_2013a_Jones 1  63" ~ "Grass and wildflowers",
-    
-    hab_group == "NA" & grepl("forest*|wood*", Habitat_as_described, ignore.case = TRUE) ~ "Trees",
-    hab_group == "NA" & grepl("grass*", Habitat_as_described, ignore.case = TRUE) ~ "Grass and wildflowers",
-    hab_group == "NA" & grepl("river*", Habitat_as_described, ignore.case = TRUE) ~ "Wet places",
-
-    hab_group == "NA" & Predominant_habitat == "Plantation forest" ~ "Trees",
-
+    is.na(hab_group) & SSBS == "VB1_2023__Hastedt 1" ~ "Trees",
+ 
     TRUE ~ hab_group
   ))
 ```
 
-```{r}
-table(is.na(NENP$hab_group))
-NENP %>% count(hab_group, sort = TRUE)
-
-```
-
-Code habitat groups
+# Code habitat groups from the habs
 ```{r}
 NENP <- NENP %>%
-  mutate(hab_group = case_when(
-	hab == "Tall wild plants" ~ "Tall wild patches",
-	
-  hab == "Ancient grazing woodland" ~ "Trees",
-  hab == "Broadleaved woodland" ~ "Trees",
-  hab == "Mixed woodland" ~ "Trees",
-  hab == "Coniferous woodland" ~ "Trees",
+  mutate(
+    hab_group = case_when(
+      is.na(hab_group) &
+        hab == "Tall wild plants" ~ "Tall wild patches",
 
-  hab == "Heath" ~ "Hedges and bushes",
-  hab == "Wildlife hedge" ~ "Hedges and bushes",
-  hab == "Bushes" ~ "Hedges and bushes",
-  hab == "Scrub" ~ "Hedges and bushes",
+      is.na(hab_group) &
+        hab %in% c(
+          "Ancient grazing woodland",
+          "Broadleaved woodland",
+          "Mixed woodland",
+          "Coniferous woodland"
+        ) ~ "Trees",
 
-  hab == "Meadow" ~ "Grass and wildflowers",
-  hab == "Playing field or lawn" ~ "Grass and wildflowers",
-  hab == "Wildflower patch" ~ "Grass and wildflowers",
+      is.na(hab_group) &
+        hab %in% c(
+          "Heath",
+          "Wildlife hedge",
+          "Bushes",
+          "Scrub"
+        ) ~ "Hedges and bushes",
 
-  hab == "Flower bed" ~ "Flower gardens",
+      is.na(hab_group) &
+        hab %in% c(
+          "Meadow",
+          "Playing field or lawn",
+          "Wildflower patch"
+        ) ~ "Grass and wildflowers",
 
-  hab == "Food growing area" ~ "Vegetables and fruit trees",
-  hab == "Orchard" ~ "Vegetables and fruit trees",
+      is.na(hab_group) &
+        hab == "Flower bed" ~ "Flower gardens",
 
-  hab == "Compost area" ~ "Microhabitats",
+      is.na(hab_group) &
+        hab %in% c(
+          "Food growing area",
+          "Orchard"
+        ) ~ "Vegetables and fruit trees",
 
-  hab == "Non-natural impermeable surface" ~ "Ground without plants",
-  hab == "Woodchip" ~ "Ground without plants",
-
-  TRUE ~ hab_group
-  ))
+      TRUE ~ hab_group
+    )
+  )
 
 ```
 
+# Take a look at what is left
 ```{r}
-table(NENP$Biome, NENP$hab_group)
+NENP %>%
+  filter(is.na(hab_group)) %>%
+  count(Source_ID, LUH1, LUH2, Habitat_as_described, sort = TRUE) %>%
+  print(n = "inf")
 ```
 
+# Habitat groups
+Keep the following groups: Grass and wildflowers, Tall wild patches, Trees, Vegetables and fruit trees
+```{r}
+table(NENP$hab_group, useNA = "always")
+```
 
-Drop NAs in hab and hab_group
+# Habitat
+Keep the following groups: Broadleaved woodland & Coniferous woodland, Meadow & Playing field or lawn, Tall wild plants, Orchard
+```{r}
+table(NENP$hab, useNA = "always")
+```
+
+# Change these smaller categories into na
 ```{r}
 NENP <- NENP %>%
-  filter(hab != "NA" & hab_group != "NA")
+  mutate(
+    hab_group = if_else(
+      hab_group %in% c(
+        "Grass and wildflowers",
+        "Tall wild patches",
+        "Trees",
+        "Vegetables and fruit trees"
+      ),
+      hab_group,
+      NA_character_
+    ),
+
+    hab = if_else(
+      hab %in% c(
+        "Broadleaved woodland",
+        "Coniferous woodland",
+        "Meadow",
+        "Playing field or lawn",
+        "Tall wild plants",
+        "Orchard"
+      ),
+      hab,
+      NA_character_
+    )
+  )
 ```
 
-Habitat groups
+# combine Primary forest and non-forest to primary
 ```{r}
-view(table(NENP$hab_group))
+NENP <- NENP %>%
+  mutate(
+    Predominant_habitat = if_else(
+      Predominant_habitat %in% c("Primary forest", "Primary non-forest"),
+      "Primary",
+      Predominant_habitat
+    )
+  ) %>%
+  mutate(
+    Predominant_habitat = droplevels(as.factor(Predominant_habitat))
+  )
 ```
 
-Habitat
 ```{r}
-view(table(NENP$hab))
+NENP %>%
+  filter(is.na(hab)) %>%
+  count(Source_ID, LUH1, LUH2, sort = TRUE) %>%
+  print(n = "inf")
 ```
+
+Now for na NENP copy across Predominant_habitat when it is Primary, Urban, Cropland, or Intermediate secondary vegetation
+```{r}
+NENP <- NENP %>%
+  mutate(
+    hab = case_when(
+      is.na(hab) &
+        Predominant_habitat %in% c("Primary", "Urban", "Cropland", "Intermediate secondary vegetation") ~ Predominant_habitat,
+      TRUE ~ hab
+    ),
+    
+    hab_group = case_when(
+      is.na(hab_group) &
+        Predominant_habitat %in% c("Primary", "Urban", "Cropland", "Intermediate secondary vegetation") ~ Predominant_habitat,
+      TRUE ~ hab_group
+    )
+  )
+
+```
+
+```{r}
+table(NENP$hab_group, useNA = "always")
+```
+
+```{r}
+table(NENP$hab, useNA = "always")
+```
+
+```{r}
+NENP %>%
+  filter(is.na(hab_group)) %>%
+  count(Source_ID, Predominant_habitat, LUH2, sort = TRUE) %>%
+  print(n = "inf")
+```
+
+```{r}
+NENP %>%
+  filter(is.na(hab)) %>%
+  count(Source_ID, Predominant_habitat, LUH2, sort = TRUE) %>%
+  print(n = "inf")
+```
+
 
 Save
 ```{r}
