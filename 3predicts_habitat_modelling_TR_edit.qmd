@@ -6,9 +6,8 @@ format: html
 Use PREDICTS data to model land uses to obtain coefficients for Nature Park area * biodiversity calculations
 
 ```{r}
-#install.packages(c("tidyverse", "sf", "DT", "lme4", "car", "glmmTMB", "DHARMa", "ggplot2", "ggspatial"))
+#install.packages(c("tidyverse", "sf", "DT", "lme4", "car", "glmmTMB", "DHARMa", "ggplot2", "ggspatial", "rnaturalearth", "rnaturalearthdata"))
 ```
-
 
 ```{r}
 library(DT)
@@ -62,14 +61,26 @@ cat(
 summary(PREDICTS$Taxon_richness)
 ```
 
+# Which studies (SS) where single taxon focus?
 ```{r}
-hist(PREDICTS$Taxon_richness)
+PREDICTS %>%
+  group_by(SS) %>%
+  filter(all(Taxon_richness == 1)) %>%
+  summarise(
+    Taxon = paste(unique(Taxon), collapse = "; "),
+    min_abund = min(Total_abundance, na.rm = TRUE),
+    max_abund = max(Total_abundance, na.rm = TRUE),
+    n_rows = n()
+  )
 ```
 
-# TO DO - check if studies have looked at singles and remove studies that look at single taxa only
+There were 9 (Bombus pascuorum, Colletes floralis, Apidae, Oryctolagus cuniculus algirus).
+Remove the single taxon studies
 ```{r}
 PREDICTS <- PREDICTS %>%
-  group_by(SS)
+  group_by(SS) %>%
+  filter(!all(Taxon_richness == 1)) %>%
+  ungroup()
 ```
 
 Tabulate for one small study for sense checking
@@ -89,15 +100,26 @@ PREDICTS %>%
   summarise(count = sum(has_richness))
 ```
 
-Richness is ok, although it is heavy on Hymenoptera and earthworms in the UK dataset
-181 in the Europe dataset
-
-Check distribution - how to do site level values?
+Check distribution
 ```{r}
-hist(PREDICTS$taxon_richness)
+richness_SS <- PREDICTS %>%
+  group_by(SS) %>%
+  summarise(
+    min_richness = min(Taxon_richness, na.rm = TRUE),
+    mean_richness = mean(Taxon_richness, na.rm = TRUE),
+    max_richness = max(Taxon_richness, na.rm = TRUE)
+  )
 
-min(PREDICTS$taxon_richness)
-max(PREDICTS$taxon_richness)
+```
+
+```{r}
+ggplot(PREDICTS, aes(x = Taxon_richness)) +
+  geom_histogram(binwidth = 1) +
+  labs(
+    x = "Taxon richness",
+    y = "Frequency"
+  ) +
+  theme_minimal()
 ```
 
 Set reference levels
@@ -105,12 +127,11 @@ Set reference levels
 PREDICTS <- PREDICTS %>%
   mutate(
     hab_group = factor(hab_group),
-    hab_group = relevel(hab_group, ref = "Trees"),
+    hab_group = relevel(hab_group, ref = "Primary"),
     hab = factor(hab),
-    hab = relevel(hab, ref = "Broadleaved woodland"))
+    hab = relevel(hab, ref = "Primary"))
 ```
 
-This is wrong = not the sites
 ```{r}
 table(PREDICTS$hab_group)
 ```
@@ -119,33 +140,26 @@ table(PREDICTS$hab_group)
 table(PREDICTS$hab)
 ```
 
-
-```{r}
-PREDICTS_TR %>%
-  distinct(hab_group, SS, SSB, taxon_richness, .keep_all = TRUE) %>%
-  View()
-```
-
 Not much unique data in the UK
 Better in the Europe expanded set
 ```{r}
-length(unique(PREDICTS_TR$Source_ID))
-length(unique(PREDICTS_TR$SS))
-nrow(PREDICTS_TR)
+length(unique(PREDICTS$Source_ID))
+length(unique(PREDICTS$SS))
+nrow(PREDICTS)
 
 ```
 
 Table of the number of Studies, Sites and Distinct taxa for each Source_ID, plus taxonomic group, to include in the manuscript
 The SS and SSB are wrong - need to check these
 ```{r}
-PREDICTS_tab <- PREDICTS_TR %>%
+PREDICTS_tab <- PREDICTS %>%
   group_by(Source_ID) %>%
   summarise(
-    reference = first(Reference),
+    #reference = first(Reference),
     num_studies = n_distinct(SS),
-    num_sites = n_distinct(SSB),
+    num_sites = n_distinct(SSBS),
     num_samples = n(),
-    distinct_taxa = n_distinct(Best_guess_binomial),
+    distinct_taxa = n_distinct(Taxon),
     taxonomic_orders = paste(sort(unique(Order[!is.na(Order) & Order != ""])), collapse = ", ")
     )
 
@@ -155,7 +169,7 @@ write.csv(PREDICTS_tab, file.path(OUTPUTS, "PREDICTS_source_summary.csv"), row.n
 And a map
 ```{r}
 # Convert to sf object
-# PREDICTS_sf <- st_as_sf(PREDICTS_TR,
+# PREDICTS_sf <- st_as_sf(PREDICTS,
 #                         coords = c("Longitude", "Latitude"),
 #                         crs = 4326)
 # PREDICTS_sf_proj <- st_transform(PREDICTS_sf, 3035)
@@ -196,9 +210,6 @@ And a map
 
 OK for the Europe subset
 Note - link = log expects reponse on original positive scale and applies log so don't log the response variable!
-Two model approach, since some polygons only have hab_group so I need both coeffs, and I can't fit both in one model due to rank deficiency
-
-
 
 # Taxon richness model - habitat group
 NEEDS CHECKING
@@ -237,9 +248,9 @@ summary(model_TR_hab_group)
 # Taxon richness model - habitat
 NEEDS CHECKING
 ```{r}
-model_TR_hab <- glmmTMB(taxon_richness ~ hab + (1|SS) + (1|SSB),
-                 family = Gamma(link = "log"),
-                 data = PREDICTS_TR)
+model_TR_hab <- glmmTMB(Taxon_richness ~ hab + (1|SS) + (1|SSB),
+                 nbinom2(link = "log"), ziformula = ~ 1,
+                 data = PREDICTS)
 
 ```
 
@@ -426,7 +437,7 @@ write.csv(
 
 
 saveRDS(
-  PREDICTS_TR,
-  file = file.path(OUTPUTS, "PREDICTS_TR.rds")
+  PREDICTS,
+  file = file.path(OUTPUTS, "PREDICTS.rds")
 )
 ```
