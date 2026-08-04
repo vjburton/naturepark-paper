@@ -19,17 +19,43 @@ source("paths.R") # file paths from Sharepoint
 Read in prepared PREDICTS files from the pipeline
 ```{r}
 PREDICTS <- readRDS(file.path(INPUTS, "richness.rds"))
+PREDICTS_veg <- readRDS(file.path(INPUTS, "predicts_fruit_veg_sites.rds"))
 ```
 
 Filter to Europe
 ```{r}
-NENP <- PREDICTS %>%
+PREDICTS <- PREDICTS %>%
   filter(UN_subregion %in% c(
     "Northern Europe",
     "Southern Europe",
     "Western Europe"
   )) %>%
   droplevels()
+
+PREDICTS_veg <- PREDICTS_veg %>%
+  filter(UN_subregion %in% c(
+    "Northern Europe",
+    "Southern Europe",
+    "Western Europe"
+  )) %>%
+  droplevels()
+```
+
+Append two datasets
+```{r}
+NENP <- NENP <- bind_rows(PREDICTS %>% mutate(Source = "PREDICTS"),
+  PREDICTS_veg %>% mutate(Source = "PREDICTS_veg")
+  )
+
+shared_cols <- intersect(names(PREDICTS), names(PREDICTS_veg))
+pred_only <- setdiff(names(PREDICTS), names(PREDICTS_veg))
+veg_only <- setdiff(names(PREDICTS_veg), names(PREDICTS))
+
+cat(
+  "PREDICTS contributed", nrow(PREDICTS), "rows\n",
+  "PREDICTS_veg contributed", nrow(PREDICTS_veg), "rows\n",
+  "Combined dataset contains", nrow(NENP), "rows\n"
+)
 ```
 
 Check the land use categories
