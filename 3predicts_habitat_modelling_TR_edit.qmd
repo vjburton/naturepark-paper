@@ -27,6 +27,10 @@ library(rnaturalearthdata)
 source("paths.R") # file paths from Sharepoint
 ```
 
+```{r}
+sort(names(NENP))
+```
+
 # Problem statement
 This is from Andy - really useful! I must do them in future.
 A school has mapped its habitat types. We would like to produce defensible, meaningful and easy-to-communicate biodiversity estimates based on such a map, that can be used as a “before” baseline for later comparison with an “after” estimates.
