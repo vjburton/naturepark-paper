@@ -6,7 +6,7 @@ format: html
 Use PREDICTS data to model land uses to obtain coefficients for Nature Park area * biodiversity calculations
 
 ```{r}
-#install.packages(c("tidyverse", "sf", "DT", "lme4", "car", "glmmTMB", "DHARMa", "ggplot2", "ggspatial", "rnaturalearth", "rnaturalearthdata"))
+#install.packages(c("tidyverse", "sf", "DT", "lme4", "car", "glmmTMB", "DHARMa", "ggplot2", "ggspatial", "rnaturalearth", "rnaturalearthdata", "ggeffects"))
 ```
 
 ```{r}
@@ -19,16 +19,14 @@ library(car)
 library(glmmTMB)
 library(DHARMa)
 library(ggplot2)
+library(ggeffects)
 library(sf)
 library(ggspatial)
 library(rnaturalearth)
 library(rnaturalearthdata)
+library(emmeans)
 
 source("paths.R") # file paths from Sharepoint
-```
-
-```{r}
-sort(names(NENP))
 ```
 
 # Problem statement
@@ -136,14 +134,6 @@ PREDICTS <- PREDICTS %>%
     hab = relevel(hab, ref = "Primary"))
 ```
 
-```{r}
-table(PREDICTS$hab_group)
-```
-
-```{r}
-table(PREDICTS$hab)
-```
-
 Not much unique data in the UK
 Better in the Europe expanded set
 ```{r}
@@ -153,70 +143,78 @@ nrow(PREDICTS)
 
 ```
 
-Table of the number of Studies, Sites and Distinct taxa for each Source_ID, plus taxonomic group, to include in the manuscript
-The SS and SSB are wrong - need to check these
+Table of the number of Studies and Sites for each Source_ID, plus taxonomic group, to include in the manuscript
 ```{r}
 PREDICTS_tab <- PREDICTS %>%
   group_by(Source_ID) %>%
   summarise(
-    #reference = first(Reference),
     num_studies = n_distinct(SS),
     num_sites = n_distinct(SSBS),
-    num_samples = n(),
-    distinct_taxa = n_distinct(Taxon),
-    taxonomic_orders = paste(sort(unique(Order[!is.na(Order) & Order != ""])), collapse = ", ")
+    major_taxonomic_groups = paste(
+      sort(unique(coalesce(na_if(Order, ""), na_if(Class, "")))),
+      collapse = ", "
     )
+  )
 
 write.csv(PREDICTS_tab, file.path(OUTPUTS, "PREDICTS_source_summary.csv"), row.names = FALSE)
 ```
 
 And a map
 ```{r}
-# Convert to sf object
-# PREDICTS_sf <- st_as_sf(PREDICTS,
-#                         coords = c("Longitude", "Latitude"),
-#                         crs = 4326)
-# PREDICTS_sf_proj <- st_transform(PREDICTS_sf, 3035)
-# world_proj <- st_transform(world, 3035)
+world <- ne_countries(returnclass = "sf")
 
-# ggplot() +
-#   geom_sf(data = world_proj, fill = "grey95", color = "grey70") +
-#   geom_sf(data = PREDICTS_sf_proj, size = 0.7, alpha = 0.6) +
+#Convert to sf object
+PREDICTS_sf <- st_as_sf(PREDICTS,
+                        coords = c("Longitude", "Latitude"),
+                        crs = 4326)
+PREDICTS_sf_proj <- st_transform(PREDICTS_sf, 3035)
+world_proj <- st_transform(world, 3035)
+
+bbox <- st_bbox(PREDICTS_sf_proj)
+
+ggplot() +
+  geom_sf(data = world_proj, fill = "grey95", color = "grey70") +
+  geom_sf(data = PREDICTS_sf_proj, size = 0.7, alpha = 0.6) +
   
-#   coord_sf(
-#   xlim = c(bbox["xmin"] - 100000, bbox["xmax"] + 100000),
-#   ylim = c(bbox["ymin"] - 100000, bbox["ymax"] + 100000),
-#   expand = FALSE
-# ) +
+  coord_sf(
+  xlim = c(bbox["xmin"] - 100000, bbox["xmax"] + 100000),
+  ylim = c(bbox["ymin"] - 100000, bbox["ymax"] + 100000),
+  expand = FALSE
+) +
 
-#   annotation_north_arrow(
-#     location = "br",
-#     which_north = "true",
-#     style = north_arrow_fancy_orienteering,
-#     pad_y = unit(2, "cm")
-#   ) +
-#   annotation_scale(
-#     location = "br",
-#     width_hint = 0.3
-#   ) +
+  annotation_north_arrow(
+    location = "br",
+    which_north = "true",
+    style = north_arrow_fancy_orienteering,
+    pad_y = unit(2, "cm")
+  ) +
+  annotation_scale(
+    location = "br",
+    width_hint = 0.3
+  ) +
 
-#   theme_minimal()
-
-# ggsave(
-#   file.path(OUTPUTS, "figs", "PREDICTS_map.png"),
-#   plot = last_plot(),   
-#   width = 180, height = 120, units = "mm", dpi = 300
-# )
+  theme_minimal()
 
 ```
 
-# look at combining or dropping the small groups
+```{r}
+ggsave(
+  file.path(OUTPUTS, "figs", "PREDICTS_map.png"),
+  plot = last_plot(),   
+  width = 180, height = 120, units = "mm", dpi = 300
+)
+```
 
-OK for the Europe subset
-Note - link = log expects reponse on original positive scale and applies log so don't log the response variable!
+
+```{r}
+table(PREDICTS$hab_group)
+```
+
+```{r}
+table(PREDICTS$hab)
+```
 
 # Taxon richness model - habitat group
-NEEDS CHECKING
 Taxon richness usually use neg binomial rather for overdispersion
 family = nbinom2(link = "log"), # Neg binom for overdispersion
                   ziformula = ~ 1,                # Zero-inflation intercept
@@ -238,6 +236,27 @@ summary(model_TR_hab_group)
 ```
 
 ```{r}
+emm <- emmeans(model_TR_hab_group, ~ hab_group, type = "response")
+emm_df <- as.data.frame(emm)
+
+ggplot(emm_df,
+       aes(x = hab_group, y = response)) +
+  geom_point(size = 3) +
+  geom_errorbar(
+    aes(ymin = asymp.LCL,
+        ymax = asymp.UCL),
+    width = 0.2
+  ) +
+  labs(
+    x = "Habitat group",
+    y = "Estimated taxon richness"
+  ) + theme(
+    axis.text.x = element_text(angle = 45, hjust = 1)
+)
+
+```
+
+```{r}
 #simres <- simulateResiduals(model_TR_hab_group)
 ```
 
@@ -250,13 +269,38 @@ summary(model_TR_hab_group)
 ```
 
 # Taxon richness model - habitat
-NEEDS CHECKING
 ```{r}
 model_TR_hab <- glmmTMB(Taxon_richness ~ hab + (1|SS) + (1|SSB),
                  nbinom2(link = "log"), ziformula = ~ 1,
                  data = PREDICTS)
 
 ```
+
+```{r}
+summary(model_TR_hab)
+```
+
+```{r}
+emm <- emmeans(model_TR_hab, ~ hab, type = "response")
+emm_df <- as.data.frame(emm)
+
+ggplot(emm_df,
+       aes(x = hab, y = response)) +
+  geom_point(size = 3) +
+  geom_errorbar(
+    aes(ymin = asymp.LCL,
+        ymax = asymp.UCL),
+    width = 0.2
+  ) +
+  labs(
+    x = "Habitat group",
+    y = "Estimated taxon richness"
+  ) + theme(
+    axis.text.x = element_text(angle = 45, hjust = 1)
+)
+
+```
+
 
 ```{r}
 #simres <- simulateResiduals(model_TR_hab)
@@ -271,177 +315,245 @@ model_TR_hab <- glmmTMB(Taxon_richness ~ hab + (1|SS) + (1|SSB),
 ```
 
 # Extract coefficients and predicted values for each habitat type
-NEEDS CHECKING - ignore intercept and use the coeffs as effect sizes (I think this code might be legacy from when I tried both in same model)
 ```{r}
-# HAB
-lvls_h <- levels(model.frame(model_TR_hab)$hab)
-new_h  <- data.frame(hab = lvls_h)
-
-# predict on LINK scale
-pred_h_link <- predict(
-  model_TR_hab,
-  newdata = new_h,
-  type = "link",
-  re.form = NA
+# Habitat model
+hab_richness <- data.frame(
+  category = levels(PREDICTS$hab),
+  richness = predict(
+    model_TR_hab,
+    newdata = data.frame(hab = levels(PREDICTS$hab)),
+    type = "response",
+    re.form = NA
+  ),
+  model = "hab"
 )
 
-fx_h <- fixef(model_TR_hab)$cond
-b0_h <- unname(fx_h["(Intercept)"])
-
-hab_table <- data.frame(
-  type = "hab",
-  hab  = lvls_h,
-  coeff = pred_h_link - b0_h,      # log-scale effect vs reference
-  linear_predictor = pred_h_link,  # η
-  predicted_TR = exp(pred_h_link), # μ
-  stringsAsFactors = FALSE
+# Habitat group model
+group_richness <- data.frame(
+  category = levels(PREDICTS$hab_group),
+  richness = predict(
+    model_TR_hab_group,
+    newdata = data.frame(hab_group = levels(PREDICTS$hab_group)),
+    type = "response",
+    re.form = NA
+  ),
+  model = "hab_group"
 )
 
-# GROUP
+# Combine
+richness_table <- bind_rows(hab_richness, group_richness)
 
-lvls_g <- levels(model.frame(model_TR_hab_group)$hab_group)
-new_g  <- data.frame(hab_group = lvls_g)
-
-pred_g_link <- predict(
-  model_TR_hab_group,
-  newdata = new_g,
-  type = "link",
-  re.form = NA
-)
-
-fx_g <- fixef(model_TR_hab_group)$cond
-b0_g <- unname(fx_g["(Intercept)"])
-
-group_table <- data.frame(
-  type = "hab_group",
-  hab_group = lvls_g,
-  coeff = pred_g_link - b0_g,
-  linear_predictor = pred_g_link,
-  predicted_TR = exp(pred_g_link),
-  stringsAsFactors = FALSE
-)
-
-```
-
-# Combine model outputs
-```{r} 
-group_table_fixed <- group_table %>%
-  rename(hab = hab_group)
-
-new_coefs <- bind_rows(hab_table, group_table_fixed)
+richness_table
 ```
 
 # Load existing spreadsheet
 ```{r}
-existing <- read.csv(file.path(INPUTS, "NENP_hab_coef_base.csv"))
-```
-
-# CREATE JOIN KEYS
-```{r}
-
-existing_keyed <- existing %>%
-  mutate(key = paste(type, hab, sep = "__"))
-
-new_keyed <- new_coefs %>%
-  mutate(key = paste(type, hab, sep = "__"))
-
-# check unique keys in new data
-new_keyed <- new_keyed %>%
-  group_by(key) %>%
-  summarise(
-    coeff_new = first(coeff),
-    linear_predictor_new = first(linear_predictor),
-    predicted_TR_new = first(predicted_TR),
-    .groups = "drop"
-  )
+crosswalk <- read.csv(
+  file.path(INPUTS, "NENP_hab_coef_base.csv"),
+  na.strings = c("N/A")
+)
 
 ```
 
-# MERGE
+# Direct matches
 ```{r}
-updated <- existing_keyed %>%
-  left_join(new_keyed, by = "key") %>%
-  mutate(
-    coeff = coalesce(coeff_new, coeff),
-    linear_predictor = coalesce(linear_predictor_new, linear_predictor),
-    predicted_TR = coalesce(predicted_TR_new, predicted_TR)
-  ) %>%
-  select(-coeff_new, -linear_predictor_new, -predicted_TR_new, -key)
-```
-
-# DERIVED VALUEs
-```{r}
-
-derived_value <- updated %>%
-  filter(type == "hab", hab %in% c("Broadleaved woodland", "Evergreen woodland", "Mixed woodland")) %>%
-  summarise(
-    coeff = mean(coeff, na.rm = TRUE),
-    linear_predictor = mean(linear_predictor, na.rm = TRUE),
-    .groups = "drop"
+crosswalk <- crosswalk %>%
+  left_join(
+    richness_table %>%
+      select(category, richness_new = richness),
+    by = c("model_cat" = "category")
   ) %>%
   mutate(
-    predicted_TR = exp(linear_predictor)
+    richness = coalesce(richness, richness_new)
+  ) %>%
+  select(-richness_new)
+```
+
+# Derived values
+```{r}
+# calculate the other tree habitats as mean of secondary vegetation and evergreen woodland
+mean_SVG_timb <- richness_table %>%
+  filter(category %in% c("Secondary vegetation", "Evergreen woodland")) %>%
+  summarise(
+    richness = mean(richness, na.rm = TRUE),
+    .groups = "drop")
+
+# target habs to update
+targets <- c("One tree", "Trees in a line", "Mixed woodland")
+
+# update the crosswalk
+crosswalk <- crosswalk %>%
+  mutate(
+    richness = ifelse(
+      hab %in% targets,
+      mean_SVG_timb$richness,
+      richness
+    )
   )
-
-targets <- c("One tree", "Trees in a line")
-
-note_text <- "Derived as mean of Broadleaved, Evergreen, Mixed woodland"
-
 
 ```
 
-# APPLY DERIVED VALUES
+# Habitat groups
+# Trees
 ```{r}
-updated <- updated %>%
+Trees <- c(
+  "Broadleaved woodland",
+  "Evergreen woodland",
+  "Mixed woodland",
+  "Ancient grazing woodland",
+  "One tree",
+  "Trees in a line"
+)
+
+tree_richness <- crosswalk %>%
+  filter(hab %in% Trees) %>%
+  pull(richness) %>%
+  mean(na.rm = TRUE)
+
+crosswalk <- crosswalk %>%
   mutate(
-    coeff = ifelse(type == "hab" & hab %in% targets,
-                   derived_value$coeff, coeff),
-    linear_predictor = ifelse(type == "hab" & hab %in% targets,
-                             derived_value$linear_predictor, linear_predictor),
-    predicted_TR = ifelse(type == "hab" & hab %in% targets,
-                         derived_value$predicted_TR, predicted_TR),
-    Notes = ifelse(type == "hab" & hab %in% targets,
-                   note_text,
-                   Notes)
+    richness = ifelse(
+      hab == "Trees",
+      tree_richness,
+      richness
+    )
   )
 ```
 
-# Not enough data to model these habitats, so using the same as Flower gardens, which is the most similar habitat in the dataset (and has a reasonable sample size)
+# Hedges and bushes
 ```{r}
-flower_vals <- updated %>%
-  filter(type == "hab_group", hab == "Flower gardens") %>%
-  select(coeff, linear_predictor, predicted_TR)
+hedges_and_bushes <- c(
+  "Wildlife hedge",
+  "Hedge",
+  "Scrub",
+  "Bushes",
+  "Heath"
+)
 
-targets <- c("Raised beds", "Plants in a pot", "Rock garden")
+hedge_richness <- crosswalk %>%
+  filter(hab %in% hedges_and_bushes) %>%
+  pull(richness) %>%
+  mean(na.rm = TRUE)
 
-note_text <- "Copied from Flower bed (insufficient data)"
-
-updated <- updated %>%
+crosswalk <- crosswalk %>%
   mutate(
-    coeff = ifelse(type == "hab" & hab %in% targets,
-                   flower_vals$coeff, coeff),
-    linear_predictor = ifelse(type == "hab" & hab %in% targets,
-                             flower_vals$linear_predictor, linear_predictor),
-    predicted_TR = ifelse(type == "hab" & hab %in% targets,
-                         flower_vals$predicted_TR, predicted_TR),
-    Notes = ifelse(type == "hab" & hab %in% targets,
-                   note_text,
-                   Notes)
+    richness = ifelse(
+      hab == "Hedges and bushes",
+      hedge_richness,
+      richness
+    )
+  )
+```
+
+# Ground without plants
+```{r}
+Ground_without_plants <- c(
+"Non-natural permeable surface",
+"Non-natural impermeable surface",
+"Bare soil",
+"Woodchip",
+"Sand",
+"Small stones",
+"Rock"
+)
+
+bare_richness <- crosswalk %>%
+  filter(hab %in% Ground_without_plants) %>%
+  pull(richness) %>%
+  mean(na.rm = TRUE)
+
+crosswalk <- crosswalk %>%
+  mutate(
+    richness = ifelse(
+      hab == "Ground without plants",
+      bare_richness,
+      richness
+    )
+  )
+```
+
+# Grass and wildflowers
+```{r}
+grass_and_wildflowers <- c(
+"Playing field or lawn",
+"Meadow",
+"Wildflower patch"
+)
+
+grass_richness <- crosswalk %>%
+  filter(hab %in% grass_and_wildflowers) %>%
+  pull(richness) %>%
+  mean(na.rm = TRUE)
+
+crosswalk <- crosswalk %>%
+  mutate(
+    richness = ifelse(
+      hab == "Grass and wildflowers",
+      grass_richness,
+      richness
+    )
   )
 
+```
+
+# Vegetables and fruit trees
+```{r}
+fruit_and_veg <- c(
+"Orchard",
+"Food growing area"
+)
+
+veg_richness <- crosswalk %>%
+  filter(hab %in% fruit_and_veg) %>%
+  pull(richness) %>%
+  mean(na.rm = TRUE)
+
+crosswalk <- crosswalk %>%
+  mutate(
+    richness = ifelse(
+      hab == "Vegetables and fruit trees",
+      veg_richness,
+      richness
+    )
+  )
+```
+
+# Wet places
+```{r}
+wet_places <- c(
+"Water feature",
+"Wildlife pond",
+"Lake",
+"Ditch",
+"Stream",
+"Wildlife-friendly rain capture pool",
+"Rain garden",
+"Rain capture pool",
+"Reedbed"
+)
+
+wet_richness <- crosswalk %>%
+  filter(hab %in% wet_places) %>%
+  pull(richness) %>%
+  mean(na.rm = TRUE)
+
+crosswalk <- crosswalk %>%
+  mutate(
+    richness = ifelse(
+      hab == "Wet places",
+      wet_richness,
+      richness
+    )
+  )
 ```
 
 # export
 ```{r}
 write.csv(
-  updated,
-  file.path(OUTPUTS, "predicts_coeffs_TR.csv"),
+  crosswalk,
+  file.path(OUTPUTS, "predicts_richness_vals.csv"),
   row.names = FALSE
 )
 
-
-saveRDS(
-  PREDICTS,
-  file = file.path(OUTPUTS, "PREDICTS.rds")
-)
 ```
+

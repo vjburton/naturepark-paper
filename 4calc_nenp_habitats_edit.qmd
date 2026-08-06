@@ -268,7 +268,7 @@ site_data <- site_data %>%
 # Get PREDICTS habitat mean species richness
 
 ```{r}
-coeffs <-read.csv(file.path(OUTPUTS, "predicts_coeffs_TR.csv"))
+coeffs <-read.csv(file.path(OUTPUTS, "predicts_richness_vals.csv"))
 ```
 
 ```{r}
@@ -281,13 +281,13 @@ coeffs <- coeffs %>%
 coeffs_hab <- coeffs %>%
   filter(!is.na(hab)) %>%
   filter(type == "hab") %>%
-  select(hab, predicted_TR)
+  select(hab, richness)
 
 # split into habitat group
 coeffs_group <- coeffs %>%
   filter(is.na(hab)) %>%
   filter(type == "hab_group") %>%
-  select(hab, predicted_TR) %>%
+  select(hab, richness) %>%
   distinct()
 ```
 
@@ -296,7 +296,7 @@ coeffs_group <- coeffs %>%
 site_data <- site_data %>%
   left_join(coeffs_hab, by = "hab") %>%        # Join hab coeffs
   left_join(coeffs_group, by = "hab", suffix = c("_hab", "_group")) %>%
-  mutate(predicted_TR_final = coalesce(predicted_TR_hab, predicted_TR_group))  # Use hab coeff if available, else group coeff
+  mutate(richness_final = coalesce(richness_hab, richness_group))  # Use hab coeff if available, else group coeff
 
 ```
 
@@ -308,14 +308,10 @@ point_footprint_m2 = 1
 ```
 
 # Calculate predicted species density, and implied c per patch
-Uses species density (SD) scales as patch area raised to power 0.1 - so larger patches correctly scale with higher species density.
-Weighted mean species density across patches, where the weights are the patch sizes.
-Species-area relationship: log(S) = log(c) + 0.1 log(A) Rearranged: log(c) = log(S) - 0.1 log(A) 
-c_pred represents predicted alpha richness standardised to 1 
 
 NEEDS CHECKING
 ```{r}
-site_biodiv <- site_data %>%
+patch_biodiv <- site_data %>%
   mutate(
     effective_area = case_when(
       type == "area"  ~ total_area,
@@ -323,42 +319,20 @@ site_biodiv <- site_data %>%
       type == "point" ~ point_footprint_m2
     ),
 
-    # calculate predicted species density where area = 1m2
-    log_c_pred = log(predicted_TR_final) - 0.1 * log(effective_area),
-    # exp the cpred
-    c_pred = exp(log_c_pred)
-
+    # mean richness by the area of each patch
+    patch_richness = richness_final * effective_area ^0.1
   )
 
 ```
 
 # Aggregate by URN
-School-level biodiversity is calculated as the area-weighted mean of c_pred across habitat parcels within a school
+School-level biodiversity is calculated as the mean of patch_richness across habitat parcels within a school
+
 ```{r}
-site_biodiv_URN <- site_biodiv %>%
+site_biodiv <- patch_biodiv %>%
   group_by(URN) %>%
   summarise(
-    total_effective_area = sum(effective_area, na.rm = TRUE),
-
-    mean_c_URN =
-      sum(c_pred * effective_area, na.rm = TRUE) / total_effective_area,
-
-    predicted_TR_URN =
-      mean_c_URN * total_effective_area^0.1,
-
-    .groups = "drop"
-  )
-
-site_biodiv_URN <- site_biodiv %>%
-  group_by(URN) %>%
-  summarise(
-    total_effective_area = sum(effective_area, na.rm = TRUE),
-
-    # area-weighted mean standardised richness (alpha diversity)
-    mean_alpha_richness =
-      sum(c_pred * effective_area, na.rm = TRUE) /
-      total_effective_area,
-# grey or green pch
+    biodiversity = mean(patch_richness, na.rm = TRUE),
     total_green = sum(ifelse(grey_green == "green", total_area, 0), na.rm = TRUE),
     total_grey  = sum(ifelse(grey_green == "grey",  total_area, 0), na.rm = TRUE),
 
@@ -367,7 +341,7 @@ site_biodiv_URN <- site_biodiv %>%
       total_green / (total_green + total_grey) * 100,
       NA_real_
     ),
-# keep metadata
+    # keep metadata
     establishment_name = first(establishment_name),
     phase_of_education = first(phase_of_education),
     percentage_mapped = first(percentage_mapped),
@@ -377,8 +351,8 @@ site_biodiv_URN <- site_biodiv %>%
 
     .groups = "drop"
   )
+  
 ```
-
 
 # habitat diversity
 
@@ -389,6 +363,7 @@ habitat_richness <- site_biodiv %>%
   count(URN, name = "habitat_richness")
 ```
 
+# got up to here
 ```{r}
 site_biodiv <- site_biodiv %>% ungroup()
 
