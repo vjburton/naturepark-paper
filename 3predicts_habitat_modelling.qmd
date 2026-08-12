@@ -112,6 +112,7 @@ richness_SS <- PREDICTS %>%
     max_richness = max(Taxon_richness, na.rm = TRUE)
   )
 
+richness_SS
 ```
 
 ```{r}
@@ -128,8 +129,6 @@ Set reference levels
 ```{r}
 PREDICTS <- PREDICTS %>%
   mutate(
-    hab_group = factor(hab_group),
-    hab_group = relevel(hab_group, ref = "Primary"),
     hab = factor(hab),
     hab = relevel(hab, ref = "Primary"))
 ```
@@ -205,11 +204,6 @@ ggsave(
 )
 ```
 
-
-```{r}
-table(PREDICTS$hab_group)
-```
-
 ```{r}
 table(PREDICTS$hab)
 ```
@@ -223,49 +217,6 @@ family = nbinom2(link = "log"), # Neg binom for overdispersion
 summary(PREDICTS$Taxon_richness)
 min(PREDICTS$Taxon_richness)
 max(PREDICTS$Taxon_richness)
-```
-
-```{r}
-model_TR_hab_group <- glmmTMB(Taxon_richness ~ hab_group + (1|SS) + (1|SSB),
-                 nbinom2(link = "log"), ziformula = ~ 1,
-                 data = PREDICTS)
-```
-
-```{r}
-summary(model_TR_hab_group)
-```
-
-```{r}
-emm <- emmeans(model_TR_hab_group, ~ hab_group, type = "response")
-emm_df <- as.data.frame(emm)
-
-ggplot(emm_df,
-       aes(x = hab_group, y = response)) +
-  geom_point(size = 3) +
-  geom_errorbar(
-    aes(ymin = asymp.LCL,
-        ymax = asymp.UCL),
-    width = 0.2
-  ) +
-  labs(
-    x = "Habitat group",
-    y = "Estimated taxon richness"
-  ) + theme(
-    axis.text.x = element_text(angle = 45, hjust = 1)
-)
-
-```
-
-```{r}
-#simres <- simulateResiduals(model_TR_hab_group)
-```
-
-```{r}
-#plot(simres)
-
-#testUniformity(simres)   # checks distribution
-#testDispersion(simres)   # checks overdispersion
-#testZeroInflation(simres)
 ```
 
 # Taxon richness model - habitat
@@ -324,32 +275,15 @@ hab_richness <- data.frame(
     newdata = data.frame(hab = levels(PREDICTS$hab)),
     type = "response",
     re.form = NA
-  ),
-  model = "hab"
+  )
 )
 
-# Habitat group model
-group_richness <- data.frame(
-  category = levels(PREDICTS$hab_group),
-  richness = predict(
-    model_TR_hab_group,
-    newdata = data.frame(hab_group = levels(PREDICTS$hab_group)),
-    type = "response",
-    re.form = NA
-  ),
-  model = "hab_group"
-)
-
-# Combine
-richness_table <- bind_rows(hab_richness, group_richness)
-
-richness_table
 ```
 
 # Load existing spreadsheet
 ```{r}
 crosswalk <- read.csv(
-  file.path(INPUTS, "NENP_hab_coef_base.csv"),
+  file.path(INPUTS, "NENP_crosswalk.csv"),
   na.strings = c("N/A")
 )
 
@@ -359,7 +293,7 @@ crosswalk <- read.csv(
 ```{r}
 crosswalk <- crosswalk %>%
   left_join(
-    richness_table %>%
+    hab_richness %>%
       select(category, richness_new = richness),
     by = c("model_cat" = "category")
   ) %>%
@@ -372,7 +306,7 @@ crosswalk <- crosswalk %>%
 # Derived values
 ```{r}
 # calculate the other tree habitats as mean of secondary vegetation and evergreen woodland
-mean_SVG_timb <- richness_table %>%
+mean_SVG_timb <- hab_richness %>%
   filter(category %in% c("Secondary vegetation", "Evergreen woodland")) %>%
   summarise(
     richness = mean(richness, na.rm = TRUE),

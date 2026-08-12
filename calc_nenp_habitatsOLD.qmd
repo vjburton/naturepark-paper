@@ -16,7 +16,6 @@ source("paths.R") # file paths from Sharepoint
 ```
 
 Read in the habitat data, extracted from AGOL and cleaned
-TO DO - make a small subset of habitat data to test on
 ```{r}
 read_layer <- function(layer) {
   st_read(file.path(OUTPUTS, "Site_Data.gpkg"), layer = layer)
@@ -38,7 +37,7 @@ area_summary <- areas %>%
   group_by(habitat_group, habitat) %>%     # Group by habitat
   summarize(
     count = n(),                            
-    total_area_ha = sum(as.numeric(area), na.rm = TRUE) / 10000  # Convert m² to ha
+    total_area_km2 = sum(as.numeric(area), na.rm = TRUE) / 1e6  # Convert m² to km²
   ) %>%
   st_drop_geometry()  # Drop geometry column
 
@@ -81,7 +80,7 @@ combined <- combined %>%
 
 ```
 
-Check the data for a single site (URN)
+Check the data
 ```{r}
 random_urn <- combined %>%
   slice_sample(n = 1) %>%    # pick one random row
@@ -96,27 +95,29 @@ filtered <- combined %>%
 
 Add site names and phase of education
 ```{r}
-URNS <- boundaries %>%
-  st_drop_geometry() %>%
-  select(URN, establishment_name, phase_of_education) %>%
-  distinct(URN, .keep_all = TRUE)
+URNS <- boundaries %>% select(URN, establishment_name, phase_of_education) %>%
+  distinct %>%
+  st_drop_geometry()  # Drop geometry column
 
-nrow(URNS)
-n_distinct(URNS$URN)
+site_data <- combined %>%
+  left_join(URNS, by = "URN") 
 
 ```
 
 Combine with site data
 ```{r}
-site_data <- combined %>%
-  left_join(URNS, by = "URN") 
-```
-
-```{r}
 site_data <- site_data %>%
   left_join(sites %>% select(URN, total_building_area, area_mapped, outside_area, percentage_mapped, mapping_progress), by = "URN")
 
 view(site_data)
+```
+
+Count points
+```{r}
+site_data <- site_data %>%
+  group_by(URN, habitat) %>%
+  mutate(point_count = sum(type == "point"))
+
 ```
 
 Summaries of areas
@@ -144,7 +145,7 @@ Summaries of points
 site_data %>%
   filter(type == "point") %>%
   group_by(habitat) %>%
-  summarise(total = n()) %>%
+  summarise(total = sum(point_count, na.rm = TRUE)) %>% 
   st_drop_geometry() 
 ```
 
@@ -225,7 +226,7 @@ habitat_summary_export <- site_data %>%
     area_km2  = round(sum(total_area, na.rm = TRUE) / 1e6, 3), # km2
     
     length_m  = sum(Shape__Length,   na.rm = TRUE),
-    length_km = round(sum(Shape__Length, na.rm = TRUE) / 10000, 2), # Convert m² to ha
+    length_km = round(sum(Shape__Length, na.rm = TRUE) / 1000, 2), # km
 
     point_count = sum(tolower(type) == "point", na.rm = TRUE),
     .groups = "drop"
@@ -268,7 +269,7 @@ site_data <- site_data %>%
 # Get PREDICTS habitat mean species richness
 
 ```{r}
-coeffs <-read.csv(file.path(OUTPUTS, "predicts_richness_vals.csv"))
+coeffs <-read.csv(file.path(OUTPUTS, "predicts_coeffs_TR.csv"))
 ```
 
 ```{r}
@@ -281,13 +282,13 @@ coeffs <- coeffs %>%
 coeffs_hab <- coeffs %>%
   filter(!is.na(hab)) %>%
   filter(type == "hab") %>%
-  select(hab, richness)
+  select(hab, predicted_TR)
 
 # split into habitat group
 coeffs_group <- coeffs %>%
   filter(is.na(hab)) %>%
   filter(type == "hab_group") %>%
-  select(hab, richness) %>%
+  select(hab, predicted_TR) %>%
   distinct()
 ```
 
@@ -296,7 +297,7 @@ coeffs_group <- coeffs %>%
 site_data <- site_data %>%
   left_join(coeffs_hab, by = "hab") %>%        # Join hab coeffs
   left_join(coeffs_group, by = "hab", suffix = c("_hab", "_group")) %>%
-  mutate(richness_final = coalesce(richness_hab, richness_group))  # Use hab coeff if available, else group coeff
+  mutate(predicted_TR_final = coalesce(predicted_TR_hab, predicted_TR_group))  # Use hab coeff if available, else group coeff
 
 ```
 
@@ -307,32 +308,70 @@ line_width_m = 1
 point_footprint_m2 = 1
 ```
 
-# Calculate predicted species density, and implied c per patch
-
+# Calculate area-weighted richness and predicted species density, and implied c per patch
 NEEDS CHECKING
 ```{r}
-patch_biodiv <- site_data %>%
+site_biodiv <- site_data %>%
   mutate(
     effective_area = case_when(
       type == "area"  ~ total_area,
       type == "line"  ~ Shape__Length * line_width_m,
-      type == "point" ~ point_footprint_m2
+      type == "point" ~ point_count * point_footprint_m2
     ),
 
-    # mean richness by the area of each patch
-    patch_richness = richness_final * effective_area ^0.1
+    # area-weighted richness
+    weighted_richness = predicted_TR_final * effective_area,
+
+    # predicted species density
+    SD_pred = predicted_TR_final / effective_area,
+
+    # implied log(c) per patch, given z = 0.1
+    log_c_patch = log(SD_pred) - 0.1 * log(effective_area)
   )
 
 ```
 
-# Aggregate by URN
-School-level biodiversity is calculated as the mean of patch_richness across habitat parcels within a school
-
+# Estimate c per habitat
+NEEDS CHECKING
 ```{r}
-site_biodiv <- patch_biodiv %>%
+
+c_by_habitat <- site_biodiv %>%
+  group_by(hab_group, hab) %>%
+  summarise(
+    log_c = mean(log_c_patch, na.rm = TRUE),
+    c = exp(log_c),
+    n_patches = n(),
+    .groups = "drop"
+  )
+
+```
+
+# Apply scaling and aggregated by URN
+NEEDS CHECKING
+```{r}
+site_biodiv_URN <- site_biodiv %>%
+  left_join(c_by_habitat, by = c("hab_group", "hab")) %>%
+  mutate(
+    # patch-size–adjusted species density
+    SD_patch_adjusted = c * effective_area^0.1
+  ) %>%
   group_by(URN) %>%
   summarise(
-    biodiversity = mean(patch_richness, na.rm = TRUE),
+    total_effective_area = sum(effective_area, na.rm = TRUE),
+
+    # mean richness using area-weighted richness
+    mean_richness_URN =
+      sum(weighted_richness, na.rm = TRUE) / total_effective_area,
+
+    # patch-size–adjusted metric
+    mean_SD_URN =
+      sum(SD_patch_adjusted * effective_area, na.rm = TRUE) /
+      total_effective_area,
+      
+      adjusted_total_richness =
+      mean_SD_URN * total_effective_area,
+
+    # green / grey using mapped area
     total_green = sum(ifelse(grey_green == "green", total_area, 0), na.rm = TRUE),
     total_grey  = sum(ifelse(grey_green == "grey",  total_area, 0), na.rm = TRUE),
 
@@ -341,17 +380,17 @@ site_biodiv <- patch_biodiv %>%
       total_green / (total_green + total_grey) * 100,
       NA_real_
     ),
-    # keep metadata
+
+    # metadata
     establishment_name = first(establishment_name),
-    phase_of_education = first(phase_of_education),
-    percentage_mapped = first(percentage_mapped),
-    area_mapped = first(area_mapped),
-    outside_area = first(outside_area),
+    phase_of_education  = first(phase_of_education),
+    percentage_mapped   = first(percentage_mapped),
+    area_mapped         = first(area_mapped),
+    outside_area        = first(outside_area),
     total_building_area = first(total_building_area),
 
     .groups = "drop"
   )
-  
 ```
 
 # habitat diversity
@@ -363,7 +402,6 @@ habitat_richness <- site_biodiv %>%
   count(URN, name = "habitat_richness")
 ```
 
-# got up to here
 ```{r}
 site_biodiv <- site_biodiv %>% ungroup()
 
@@ -440,8 +478,8 @@ unique_URNs <- maps80 %>%
 
 Plot biodiversity by site size
 ```{r}
-plot(maps80$outside_area, maps80$mean_alpha_richness,
-     xlab = "Site size (m²)", ylab = "Mean taxon richness",
+plot(maps80$outside_area, maps80$mean_SD_URN,
+     xlab = "Site size (m²)", ylab = "Mean species richness",
      main = "Biodiversity by site size (mapped >=80%)")
 ```
 
@@ -552,13 +590,13 @@ ggsave(file.path(fig_dir, "greenspace_by_phase.png"),
 
 Biodiversity by size of site
 ```{r}
-size <- ggplot(maps80, aes(x = outside_area, y = mean_alpha_richness)) +
+size <- ggplot(maps80, aes(x = outside_area, y = mean_SD_URN)) +
   geom_point(alpha = 0.6, size = 2) +
   geom_smooth(method = "lm", se = TRUE, alpha = 0.1) +  # separate trend per school type
   labs(
     title = "Biodiversity vs Site Size",
     x = "Site Size (Outside Area, m²)",
-    y = "mean_alpha_richness",
+    y = "Patch‑size‑adjusted species density (mean SD per m²)",
   ) +
   theme_minimal(base_size = 14) +
   theme(
@@ -579,14 +617,14 @@ ggsave(file.path(fig_dir, "biodiv_by_size.png"), size,
 
 Biodiversity by size of site
 ```{r}
-size_by_type <- ggplot(maps80, aes(x = outside_area, y = mean_alpha_richness, color = school_type_lumped)) +
+size_by_type <- ggplot(maps80, aes(x = outside_area, y = mean_SD_URN, color = school_type_lumped)) +
   geom_point(alpha = 0.6, size = 2) +
   geom_smooth(method = "lm", se = TRUE, alpha = 0.1) +  # separate trend per school type
   scale_color_manual(values = fill_cols, labels = labels_map, name = "Phase of education") +  # custom colors + legend labels
   labs(
     title = "Biodiversity vs Site Size",
     x = "Site Size (Outside Area, m²)",
-    y = "mean_alpha_richness",
+    y = "Patch‑size‑adjusted species density (mean SD per m²)",
     color = "School Type"
   ) +
   theme_minimal(base_size = 14) +
@@ -602,7 +640,7 @@ size_by_type <- ggplot(maps80, aes(x = outside_area, y = mean_alpha_richness, co
 size_by_type
 
 # Save
-ggsave(file.path(fig_dir, "biodiv_by_size.png"), size,
+ggsave(file.path(fig_dir, "biodiv_per_ha_by_size.png"), size,
        width = 9, height = 6, dpi = 300, bg = "white")
 
 ```
@@ -610,8 +648,8 @@ ggsave(file.path(fig_dir, "biodiv_by_size.png"), size,
 
 Some interesting outliers, let's see who they are and also remove to make general pattern easier to see
 ```{r}
-Q1 <- quantile(maps80$mean_alpha_richness, 0.25)
-Q3 <- quantile(maps80$mean_alpha_richness, 0.75)
+Q1 <- quantile(maps80$mean_SD_URN, 0.25)
+Q3 <- quantile(maps80$mean_SD_URN, 0.75)
 IQR <- Q3 - Q1
 
 # Define outlier threshold
@@ -619,15 +657,15 @@ lower <- Q1 - 1.5 * IQR
 upper <- Q3 + 1.5 * IQR
 
 # Split data
-outliers <- maps80[maps80$mean_alpha_richness < lower | maps80$mean_alpha_richness > upper, ]
-cleaned <- maps80[maps80$mean_alpha_richness >= lower & maps80$mean_alpha_richness <= upper, ]
+outliers <- maps80[maps80$mean_SD_URN < lower | maps80$mean_SD_URN > upper, ]
+cleaned <- maps80[maps80$mean_SD_URN >= lower & maps80$mean_SD_URN <= upper, ]
 
-ggplot(outliers, aes(x = outside_area, y = mean_alpha_richness, label = URN)) +
+ggplot(outliers, aes(x = outside_area, y = mean_SD_URN, label = URN)) +
   geom_point() +
   geom_text(vjust = -0.5, size = 3) +
   ggtitle("Outliers")
 
-ggplot(cleaned, aes(x = outside_area, y = mean_alpha_richness, label = URN)) +
+ggplot(cleaned, aes(x = outside_area, y = mean_SD_URN, label = URN)) +
   geom_point() +
   geom_text(vjust = -0.5, size = 3) +
   ggtitle("General")
@@ -658,14 +696,14 @@ fill_cols <- c(
 
 School type and biodiversity violin
 ```{r}
-p <- ggplot(maps80, aes(x = school_type_lumped, y = mean_alpha_richness, fill = school_type_lumped)) +
+p <- ggplot(maps80, aes(x = school_type_lumped, y = mean_SD_URN, fill = school_type_lumped)) +
   geom_violin(trim = FALSE, color = NA) +
   geom_boxplot(width = 0.1, fill = "white", outlier.shape = NA, color = "black", linewidth = 0.4) +
   scale_fill_manual(values = fill_cols, drop = FALSE) +
   scale_x_discrete(labels = labels_map) +   # <-- apply labels here
   labs(title = "Biodiversity by phase of education",
        x = "Phase of education",
-       y = "mean_alpha_richness") +
+       y = "Mean species richness") +
   theme_minimal(base_size = 14) +
   theme(
     plot.title = element_text(size = 20, face = "bold"),
@@ -688,7 +726,7 @@ ggsave(file.path(fig_dir, "biodiv_by_schooltype.png"), p,
 # Shannon habitat diversity and biodiversity
 ```{r}
 ggplot(maps80,
-       aes(x = shannon_habitat, y = mean_alpha_richness)) +
+       aes(x = shannon_habitat, y = mean_SD_URN)) +
   geom_point(alpha = 0.6) +
   geom_smooth(method = "loess", se = TRUE) +
   labs(
@@ -704,17 +742,17 @@ maps80 %>%
   group_by(school_type_lumped) %>%
   summarise(
     n = n(),
-    median_SD = median(mean_alpha_richness, na.rm = TRUE),
-    Q25 = quantile(mean_alpha_richness, 0.25, na.rm = TRUE),
-    Q75 = quantile(mean_alpha_richness, 0.75, na.rm = TRUE)
+    median_SD = median(mean_SD_URN, na.rm = TRUE),
+    Q25 = quantile(mean_SD_URN, 0.25, na.rm = TRUE),
+    Q75 = quantile(mean_SD_URN, 0.75, na.rm = TRUE)
   ) %>%
   arrange(desc(median_SD))
 ```
 ```{r}
-kruskal.test(mean_alpha_richness ~ school_type_lumped, data = maps80)
+kruskal.test(mean_SD_URN ~ school_type_lumped, data = maps80)
 
 dunnTest(
-  mean_alpha_richness ~ school_type_lumped,
+  mean_SD_URN ~ school_type_lumped,
   data = maps80,
   method = "bh"   # Benjamini–Hochberg (more appropriate here)
 )
@@ -726,7 +764,7 @@ dunnTest(
 ps_data <- maps80 %>%
   filter(school_type_lumped %in% c("Primary", "Secondary"))
 
-wilcox.test(mean_alpha_richness ~ school_type_lumped, data = ps_data)
+wilcox.test(mean_SD_URN ~ school_type_lumped, data = ps_data)
 
 ```
 
@@ -750,7 +788,7 @@ ps_data %>%
 ps_data <- ps_data %>%
   mutate(log_area = log10(outside_area))
 
-m1 <- lm(mean_alpha_richness ~ log_area + school_type_lumped, data = ps_data)
+m1 <- lm(mean_SD_URN ~ log_area + school_type_lumped, data = ps_data)
 summary(m1)
 ```
 
@@ -758,14 +796,14 @@ summary(m1)
 ```{r}
 ggplot(ps_data,
        aes(x = outside_area,
-           y = mean_alpha_richness,
+           y = mean_SD_URN,
            colour = school_type_lumped)) +
   geom_point(alpha = 0.6) +
   scale_x_log10() +
   geom_smooth(method = "loess", se = FALSE) +
   labs(
     x = "Outside area (m², log scale)",
-    y = "mean_alpha_richness",
+    y = "Patch-size-adjusted species density",
     colour = "School type"
   )
 ```

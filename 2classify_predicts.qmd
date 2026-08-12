@@ -64,18 +64,21 @@ NENP <- NENP %>%
 Create NENP habitat and habitat group columns
 ```{r}
 NENP <- NENP %>%
-  add_column(hab_group = NA_character_) %>%
   add_column(hab = NA_character_)
 ```
 
-# Trees
+# Tree habitats
 ```{r}
 NENP <- NENP %>%
-  mutate(hab = case_when(is.na(hab) &
-	Predominant_habitat %in% c("Mature secondary vegetation", "Secondary vegetation (indeterminate age)") ~ "Secondary vegetation",
-  TRUE ~ hab
-  ))
+  mutate(
+    hab = case_when(
+      is.na(hab) &
+        Predominant_habitat %in% c("Mature secondary vegetation", "Secondary vegetation (indeterminate age)") ~ "Secondary woodland",
+      TRUE ~ hab
+    )
+  )
 ```
+
 
 ```{r}
 NENP <- NENP %>%
@@ -170,92 +173,6 @@ NENP <- NENP %>%
     )) 
 ```
 
-# Wildlife hedge
-Intermediate secondary - but also check against Helen's work
-
-```{r}
-NENP <- NENP %>%
-  mutate(
-    hab = case_when(
-      is.na(hab) &
-        Predominant_habitat == "Intermediate secondary vegetation" ~ "Wildlife hedge",
-      TRUE ~ hab
-    )) 
-```
-
-
-# Code habitat groups
-Vegetables and fruit trees = Food growing area and Orchards 
-```{r}
-NENP <- NENP %>%
-  mutate(
-    hab_group = case_when(
-      is.na(hab_group) &
-        hab %in% c("Food growing area", "Orchard") ~ "Vegetables and fruit trees",
-        TRUE ~ hab_group
-        ))
-
-```
-
-Tall wild plants = Tall wild patches
-```{r}
-NENP <- NENP %>%
-  mutate(
-    hab_group = case_when(
-      is.na(hab_group) &
-        hab == "Tall wild plants" ~ "Tall wild patches",
-         TRUE ~ hab_group
-    ))
-
-```
-
-Trees = Evergreen woodland and Secondary vegetation 
-```{r}
-NENP <- NENP %>%
-  mutate(
-    hab_group = case_when(
-      is.na(hab_group) &
-        hab %in% c("Broadleaved woodland", "Secondary vegetation") ~ "Trees",
-        TRUE ~ hab_group
-        ))
-```
-
-Grass and wildflowers = pasture, meadow and wildflower patches
-```{r}
-NENP <- NENP %>%
-  mutate(
-    hab_group = case_when(
-      is.na(hab_group) &
-        hab %in% c("Playing field or lawn", "Meadow", "Wildflower patch") ~ "Grass and wildflowers",
-        TRUE ~ hab_group
-        )) 
-```
-
-Hedges and bushes
-```{r}
-NENP <- NENP %>%
-  mutate(
-    hab_group = case_when(
-      is.na(hab_group) &
-        hab == "Wildlife hedge" ~ "Hedges and bushes",
-        TRUE ~ hab_group
-        )) 
-```
-
-
-```{r}
-table(NENP$hab, useNA = "always")
-
-```
-
-```{r}
-table(NENP$hab_group, useNA = "always")
-```
-
-```{r}
-table(NENP$Predominant_habitat, useNA = "always")
-```
-
 # Take a look at what is left
 ```{r}
 NENP %>%
@@ -264,7 +181,7 @@ NENP %>%
   print(n = "inf")
 ```
 
-Where hab is na copy across Predominant_habitat 
+Where hab is na copy across Predominant_habitat and Use_intensity
 ```{r}
 NENP <- NENP %>%
   mutate(
@@ -276,30 +193,29 @@ NENP <- NENP %>%
   )
 ```
 
-Where hab_group is na copy across Predominant_habitat 
-```{r}
-NENP <- NENP %>%
-  mutate(
-    hab_group = if_else(
-      is.na(hab_group),
-      paste(Predominant_habitat, Use_intensity),
-      hab_group
-    )
-  )
-```
-
 Group the Primary together
 ```{r}
 NENP <- NENP %>%
   mutate(hab = ifelse(grepl("Primary", hab, ignore.case = TRUE),
                       "Primary",
-                      hab))
+                      hab))                 
 
+```
+
+Group Intermediate secondary together
+```{r}
 NENP <- NENP %>%
-  mutate(hab_group = ifelse(grepl("Primary", hab_group, ignore.case = TRUE),
-                      "Primary",
-                      hab_group))                      
+  mutate(hab = ifelse(grepl("Intermediate", hab, ignore.case = TRUE),
+                      "Intermediate secondary vegetation",
+                      hab))
+```
 
+Group cropland together
+```{r}
+NENP <- NENP %>%
+  mutate(hab = ifelse(grepl("Cropland", hab, ignore.case = TRUE),
+                      "Cropland",
+                      hab))
 ```
 
 ```{r}
@@ -308,12 +224,8 @@ table(NENP$hab, useNA = "always")
 ```
 
 ```{r}
-table(NENP$hab_group, useNA = "always")
-```
-
-
-```{r}
 unique(NENP$hab)
+
 ```
 
 Save
