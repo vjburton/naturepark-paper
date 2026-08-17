@@ -71,7 +71,7 @@ num_sites <- length(unique(PREDICTS$SS))
 num_samples <- nrow(PREDICTS)
 
 # read in NENP data
-NENP_data <- readRDS(file.path(OUTPUTS, "site_biodiv_URN.rds"))
+NENP_data <- readRDS(file.path(OUTPUTS, "site_biodiv.rds"))
 NENP_data <- NENP_data %>% filter(percentage_mapped >= 80)
 unique_URNs <- NENP_data %>% distinct(URN) %>% nrow()
 ```
@@ -146,7 +146,7 @@ The PREDICTS database [@hudsonPREDICTSDatabaseGlobal2014] is a collection of pub
 #| fig-cap: "Locations of PREDICTS sites used to derive biodiversity coefficients"
 
 # Convert to sf object
-PREDICTS_sf <- st_as_sf(PREDICTS_TR,
+PREDICTS_sf <- st_as_sf(PREDICTS,
                         coords = c("Longitude", "Latitude"),
                         crs = 4326)
 
@@ -236,24 +236,22 @@ See separate PDF for PREDICTS - NENP habitats crosswalk as it is landscape orien
 tab_source <- read.csv(file.path(OUTPUTS, "PREDICTS_source_summary.csv"))
 
 tab_source <- tab_source %>%
-  select(reference, num_studies, num_sites, num_samples, distinct_taxa, taxonomic_orders) %>%
+  select(num_studies, num_sites, major_taxonomic_groups) %>%
   rename(
-    "Reference" = reference,
+   # "Reference" = reference,
     "Number of studies" = num_studies,
     "Number of sites" = num_sites,
-    "Number of samples" = num_samples,
-    "Distinct taxa" = distinct_taxa,
-    "Orders sampled" = taxonomic_orders
-  ) %>%
-  arrange(Reference)
+    "Major taxonomic groups sampled" = major_taxonomic_groups
+  ) 
 
-tab_coeffs <- read.csv(file.path(OUTPUTS, "predicts_coeffs_TR.csv"))
+tab_coeffs <- read.csv(file.path(OUTPUTS, "predicts_richness_vals.csv"))
 tab_coeffs <- tab_coeffs %>%
-  select(hab, coeff, predicted_TR, Notes) %>%
+  select(hab, richness, model_cat, Notes, UI) %>%
   rename(
     Habitat = hab,
-    Coefficient = coeff,
-    "Predicted taxon richness" = predicted_TR,
+    "Predicted taxon richness" = richness,
+    "PREDICTS land use category" = model_cat,
+    "PREDICTS use intensity" = UI,
     Source = Notes
   )
 
