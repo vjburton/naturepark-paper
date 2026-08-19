@@ -322,12 +322,11 @@ point_footprint_m2 = 1
 ```
 
 # Calculate species richness per patch, adjusted for area of patch
-take SD to be the species richness estimate for each habitat type (richness_final) 
+take SD to be the species richness estimate for each habitat type
 log SD = log c + 0.1 log A
 
-log(richness_final) = log(patch_richness) + 0.1 log(effective_area)
+logSD = log(patch_richness) + 0.1 log(effective_area)
 
-NEEDS CHECKING
 ```{r}
 site_data <- site_data %>%
   mutate(
@@ -338,10 +337,13 @@ site_data <- site_data %>%
     ),
 
     # calculate patch richness by the area of each patch
-    patch_richness = exp(log(richness_final) - 0.1 * log(effective_area))
+    log_patch_richness = log(richness_final) + 0.1 * log(effective_area),
+
+    patch_richness = exp(log_patch_richness)
+
   )
 
-saveRDS(site_data, file.path(OUTPUTS, "site_data_with_richness.rds"))
+saveRDS(site_data, file.path(OUTPUTS, "site_data_with_patch_richness.rds"))
 
 ```
 

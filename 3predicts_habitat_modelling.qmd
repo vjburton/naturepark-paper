@@ -305,9 +305,9 @@ crosswalk <- crosswalk %>%
 
 # Derived values
 ```{r}
-# calculate the other tree habitats as mean of secondary vegetation and evergreen woodland
+# calculate the other tree habitats as mean of secondary vegetation and plantation
 mean_SVG_timb <- hab_richness %>%
-  filter(category %in% c("Secondary vegetation", "Evergreen woodland")) %>%
+  filter(category %in% c("MSV", "Secondary vegetation", "Plantation")) %>%
   summarise(
     richness = mean(richness, na.rm = TRUE),
     .groups = "drop")

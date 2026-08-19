@@ -4,12 +4,20 @@ format: html
 ---
 
 ```{r}
+#install.packages(c("tidyverse", "readxl"))
+```
+
+```{r}
 library(tidyverse)
 library(car)
 library(lme4)
 library(emmeans)
 library(ggrepel)
 library(scales)
+library(readxl)
+library(FSA)
+library(ggeffects)
+
 source("paths.R") # file paths from Sharepoint
 ```
 
@@ -25,7 +33,7 @@ dir.create(fig_dir, showWarnings = FALSE, recursive = TRUE)
 ```{r}
 NENP  <- readRDS(file.path(OUTPUTS, "site_biodiv.rds"))
 site_data <- read_excel(file.path(OUTPUTS, "NENP_data_clean.xlsx"))
-habitats <- readRDS(file.path(file.path(OUTPUTS, "site_data_with_richness.rds")))
+habitats <- readRDS(file.path(file.path(OUTPUTS, "site_data_with_patch_richness.rds")))
 ```
 
 # Do some exploratory analysis
@@ -116,6 +124,8 @@ Counts to make a label for legend
 ```{r}
 sample_sizes <- maps80 %>%
   count(school_type_lumped, name = "n")
+
+sample_sizes
 
 labels_map <- sample_sizes %>%
   mutate(label = paste0(as.character(school_type_lumped), " (n=", n, ")")) %>%
@@ -355,7 +365,6 @@ wilcox.test(wt_mean_patch_richness ~ school_type_lumped, data = ps_data)
 wilcox.test(shannon_habitat ~ school_type_lumped, data = ps_data)
 ```
 
-
 # Are secondary schools bigger
 # yes - Secondary schools ~5.3× more (median) outside space than primary schools
 ```{r}
@@ -409,7 +418,7 @@ vif(m2)
 # less than 2 for all variables, so no concerning collinearity
 ```
 
-Interaction - no evidence of interaction between site size and habitat diversity
+Interaction - significant, but not very strong
 
 ```{r}
 m3 <- lm(
@@ -445,9 +454,13 @@ Effect plot
 pred_area <- ggpredict(m2, terms = "log_outside_area")
 plot(pred_area)
 
+```
+
+```{r}
 pred_hab <- ggpredict(m2, terms = "shannon_habitat")
 plot(pred_hab)
 ```
+
 
 Richness and habitat
 ```{r}
@@ -459,10 +472,21 @@ ggplot(ps_data,
   geom_smooth(method = "lm", se = FALSE)
 ```
 
-Which habitats contribute to 
-TO DO
+Richness and size
 ```{r}
-site_data <- site_data %>%
+ggplot(ps_data,
+       aes(log_outside_area,
+           wt_mean_patch_richness,
+           colour = school_type_lumped)) +
+  geom_point(alpha = 0.5) +
+  geom_smooth(method = "lm", se = FALSE)
+```
+
+
+Which habitats contribute to diversity
+
+```{r}
+habitats <- habitats %>%
   mutate(
     hab = as.character(hab),
     hab = ifelse(hab %in% c("N/A", "NA", ""), NA, hab)
@@ -470,14 +494,14 @@ site_data <- site_data %>%
 ```
 
 ```{r}
-site_data <- site_data %>%
+habitats <- habitats %>%
   filter(percentage_mapped >=80)
 
-site_data$URN <- as.factor(site_data$URN)
+habitats$URN <- as.factor(habitats$URN)
 
 m_hab <- lmer(
   patch_richness ~ hab + (1 | URN),
-  data = site_data
+  data = habitats
 )
 
 anova(m_hab)
@@ -508,7 +532,7 @@ ggplot(hab_means_df,
 
 Relative contributions
 ```{r}
-hab_contrib_site <- site_data %>%
+hab_contrib_site <- habitats %>%
   filter(!is.na(hab)) %>%
   group_by(URN, hab) %>%
   summarise(
@@ -530,4 +554,17 @@ hab_contrib_site <- site_data %>%
 ```
 
 
+```{r}
+ggplot(hab_contrib_site,
+       aes(x = reorder(hab, mean_contribution),
+           y = mean_contribution)) +
+  geom_col() +
+  coord_flip() +
+  labs(
+    x = "Habitat",
+    y = "Mean contribution to site patch richness"
+  ) +
+  theme_minimal()
+
+```
 
