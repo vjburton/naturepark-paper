@@ -4,7 +4,8 @@ format: html
 ---
 
 ```{r}
-#install.packages(c("tidyverse", "readxl"))
+#install.packages(c("tidyverse", "readxl", "vegan", "interactions"))
+
 ```
 
 ```{r}
@@ -16,7 +17,8 @@ library(ggrepel)
 library(scales)
 library(readxl)
 library(FSA)
-library(ggeffects)
+library(vegan)
+library(interactions)
 
 source("paths.R") # file paths from Sharepoint
 ```
@@ -133,36 +135,8 @@ labels_map <- sample_sizes %>%
 
 ```
 
-Habitats mapped
-
-
-Which habitats contribute most to site patch richness?
-```{r}
-
-hab_contrib_site <- habitats %>%
-  filter(!is.na(hab)) %>%
-  group_by(URN, hab) %>%
-  summarise(
-    contribution = sum(
-      patch_richness * effective_area,
-      na.rm = TRUE
-    ),
-    .groups = "drop"
-  ) %>%
-  group_by(hab) %>%
-  summarise(
-    mean_contribution = mean(contribution, na.rm = TRUE),
-    median_contribution = median(contribution, na.rm = TRUE),
-    n_schools = n(),
-    .groups = "drop"
-  ) %>%
-  arrange(desc(mean_contribution))
-
-
-```
-
-
 Green percentage by site type
+TO DO - check those all green have not just mapped the grounds, but also the buildings and hard surfaces
 ```{r}
 greenness <- ggplot(maps80, aes(x = school_type_lumped, y = green_pch, fill = school_type_lumped)) +
   geom_violin(trim = TRUE, adjust = 0.6, color = NA, width = 0.9) + # bounded % data
@@ -187,35 +161,226 @@ greenness
 
 ```
 
-Biodiversity by size of site
+
+# Types of habitats in school grounds
+Recode school types
 ```{r}
-size <- ggplot(maps80, aes(x = log_outside_area, y = wt_mean_patch_richness)) +
-  geom_point(alpha = 0.6, size = 2) +
-  labs(
-    title = "Weighted Mean Patch Richness",
-    x = "log(Site Size (Outside Area, m²))",
-    y = "Weighted Mean Patch Richness",
-  ) +
-  theme_minimal(base_size = 14) +
-  theme(
-    plot.title = element_text(size = 20, face = "bold"),
-    axis.title.x = element_text(size = 16),
-    axis.title.y = element_text(size = 16),
-    axis.text.x = element_text(size = 14),
-    axis.text.y = element_text(size = 14),
-    legend.position = "right"
+
+habitats <- habitats %>%
+  mutate(school_type_lumped = case_when(
+    phase_of_education == "Nursery" ~ "Nursery",
+    phase_of_education == "Primary" ~ "Primary",
+    phase_of_education %in% c("Secondary", "Middle deemed secondary") ~ "Secondary",
+    TRUE ~ "Other"
+  )) %>%
+  mutate(school_type_lumped = factor(school_type_lumped,
+                                     levels = c("Nursery", "Primary", "Secondary", "Other")))
+
+```
+
+# Mean habitats in school grounds
+```{r}
+habitats <- habitats %>%
+  group_by(URN) %>%
+  mutate(n_habs = n_distinct(hab)) %>%
+  ungroup()
+
+habitats_unique <- habitats %>%
+  distinct(URN, school_type_lumped, n_habs)
+```
+
+```{r}
+hab_type_means <- habitats %>%
+  distinct(URN, school_type_lumped, n_habs) %>%
+  group_by(school_type_lumped) %>%
+  summarise(
+    n = n(),
+    mean = mean(n_habs, na.rm = TRUE),
+    sd = sd(n_habs, na.rm = TRUE),
+    min = min(n_habs, na.rm = TRUE),
+    max = max(n_habs, na.rm = TRUE),
+    .groups = "drop"
   )
 
-size
+hab_type_means
 
+```
+
+Differences between types?
+
+```{r}
+
+habitats %>%
+  distinct(URN, school_type_lumped, n_habs) %>%
+  ggplot(aes(school_type_lumped, n_habs)) +
+  geom_boxplot() +
+  geom_jitter(width = 0.2, alpha = 0.3)
+
+```
+
+Doesn't look like it, but let's check with a non-parametric test (unequal sample sizes and not normally distributed)
+Kruskal-Wallis test - non-parametric test for differences between groups, since unequal in size (nursery and other are small sample sizes) and not normally distributed
+```{r}
+kruskal.test(n_habs ~ school_type_lumped,
+             data = habitats_unique)
+```
+Kruskal-Wallis chi-squared = 0.10726, df = 3, p-value = 0.991
+
+Habitats in school grounds by type of school - which are most common
+```{r}
+habitats %>%
+  filter(!is.na(hab)) %>%
+  distinct(URN, hab) %>% 
+  count(hab) %>%
+  ggplot(aes(x = reorder(hab, n), y = n)) +
+  geom_col() +
+  coord_flip() +
+  labs(
+    x = "Habitat type",
+    y = "Number of schools"
+  )
+```
+
+Across school types - too many habitats to make a clear plot, hab_group is better, but still rather busy
+
+```{r}
+habitats %>%
+  filter(!is.na(hab_group)) %>%
+  distinct(URN, school_type_lumped, hab_group) %>%
+  count(school_type_lumped, hab_group) %>%
+  ggplot(aes(school_type_lumped, n, fill = hab_group)) +
+  geom_col()
+```
+
+Proportion better?
+```{r}
+habitats %>%
+  filter(!is.na(hab_group)) %>%
+  distinct(URN, school_type_lumped, hab_group) %>%
+  count(school_type_lumped, hab_group) %>%
+  ggplot(aes(school_type_lumped, n, fill = hab_group)) +
+  geom_col(position = "fill") +
+  ylab("Proportion")
+```
+
+% presence
+```{r}
+habitats %>%
+  filter(!is.na(hab)) %>%
+  distinct(URN, hab) %>%
+  count(hab) %>%
+  mutate(
+    pct_schools = 100 * n / n_distinct(habitats$URN)
+  ) %>%
+  ggplot(aes(reorder(hab, pct_schools), pct_schools)) +
+  geom_col() +
+  coord_flip() +
+  labs(y = "% of schools")
+```
+
+Habitat types split into the habitat types points area line
+```{r}
+
+plot_data <- habitats %>%
+  filter(!is.na(hab)) %>%
+  distinct(URN, hab, type) %>%
+  count(type, hab) %>%
+  group_by(type) %>%
+  mutate(
+    percent = 100 * n / n_distinct(habitats$URN)
+  )
+
+ggplot(plot_data,
+       aes(reorder(hab, percent), percent)) +
+  geom_col() +
+  coord_flip() +
+  facet_wrap(~type, scales = "free_y") +
+  labs(
+    x = NULL,
+    y = "% of schools"
+  )
+
+
+```
+
+
+Visually doesn't look to be much difference in composition, but let's check statistically
+PERMANOVA
+```{r}
+# site x habitat matrix
+comm <- habitats %>%
+  filter(!is.na(hab)) %>%
+  distinct(URN, school_type_lumped, hab) %>%
+  mutate(value = 1) %>%
+  pivot_wider(
+    names_from = hab,
+    values_from = value,
+    values_fill = 0
+  )
+
+# separate from metadata
+
+meta <- comm %>%
+  select(URN, school_type_lumped)
+
+hab_mat <- comm %>%
+  select(-URN, -school_type_lumped)
+
+```
+
+PERMANOVA with Jaccard distance
+```{r}
+dist_mat <- vegdist(hab_mat, method = "jaccard")
+
+adonis2(
+  dist_mat ~ school_type_lumped,
+  data = meta
+)
+```
+
+Contrary to my expectation it was sig p = 0.001 but R2 was only 0.0153 c. only 1.5% of the variation
+
+Check dispersion
+```{r}
+permutest(disp)
+```
+
+
+NMDS ordination - yes no separation here really
+```{r}
+nmds <- metaMDS(hab_mat, distance = "jaccard")
+
+site_scores <- as.data.frame(scores(nmds, display = "sites"))
+site_scores$school_type_lumped <- meta$school_type_lumped
+
+hab_scores <- as.data.frame(scores(nmds, display = "species"))
+hab_scores$hab <- rownames(hab_scores)
+
+```
+
+```{r}
+ggplot() +
+  geom_point(
+    data = site_scores,
+    aes(NMDS1, NMDS2, colour = school_type_lumped),
+    alpha = 0.5
+  ) +
+  stat_ellipse(
+    data = site_scores,
+    aes(NMDS1, NMDS2, colour = school_type_lumped),
+    linewidth = 1
+  ) +
+  geom_text(
+    data = hab_scores,
+    aes(NMDS1, NMDS2, label = hab),
+    size = 3
+  )
 ```
 
 Biodiversity by size of site
 ```{r}
 size_by_type <- ggplot(maps80, aes(x = log_outside_area, y = wt_mean_patch_richness, color = school_type_lumped)) +
   geom_point(alpha = 0.6, size = 2) +
-  geom_smooth(method = "loess", se = TRUE, alpha = 0.1) +  # separate trend per school type
-  scale_x_log10() +
   scale_color_manual(values = fill_cols, labels = labels_map, name = "Phase of education") +  # custom colors + legend labels
   labs(
     title = "Weighted Mean Patch Richness vs Site Size",
@@ -234,10 +399,6 @@ size_by_type <- ggplot(maps80, aes(x = log_outside_area, y = wt_mean_patch_richn
   )
 
 size_by_type
-
-# Save
-ggsave(file.path(fig_dir, "biodiv_by_size.png"), size_by_type,
-       width = 9, height = 6, dpi = 300, bg = "white")
 
 ```
 
@@ -268,25 +429,6 @@ ggplot(cleaned, aes(x = outside_area, y = wt_mean_patch_richness, label = URN)) 
 
 # export the outliers for checking
 writexl::write_xlsx(outliers, file.path(OUTPUTS, "outliers.xlsx"))
-
-```
-
-Biodiversity by school type
-
-Labels and palette
-```{r}
-sample_sizes <- maps80 %>%
-  count(school_type_lumped, name = "n")
-labels_map <- sample_sizes %>%
-  mutate(label = paste0(as.character(school_type_lumped), " (n=", n, ")")) %>%
-  { setNames(.$label, as.character(.$school_type_lumped)) }
-
-fill_cols <- c(
-  "Nursery"   = "#BE4D19",
-  "Primary"   = "#AABCBC",
-  "Secondary" = "#849A32",
-  "Other"     = "#132F1E"
-)
 
 ```
 
@@ -341,15 +483,28 @@ maps80 %>%
   ) %>%
   arrange(desc(median_SD))
 ```
+
+Test if mean patch richness sig between school types
 ```{r}
 kruskal.test(wt_mean_patch_richness ~ school_type_lumped, data = maps80)
 
+```
+
+Driven by secondary schools
+```{r}
+pairwise.wilcox.test(
+  maps80$wt_mean_patch_richness,
+  maps80$school_type_lumped,
+  p.adjust.method = "BH"
+)
+```
+
+```{r}
 dunnTest(
   wt_mean_patch_richness ~ school_type_lumped,
   data = maps80,
   method = "bh"   # Benjamini–Hochberg (more appropriate here)
 )
-
 ```
 
 # Just look at primary and secondary, since nursery and other are small sample sizes
@@ -431,8 +586,29 @@ anova(m2, m3)
 
 ```
 
+```{r}
+summary(m3)
+```
+
+Adjusted R² = 0.574
+Outside area - strong positive relationship
+Shannon - more habitats = more biodiversity
+School type - secondary have lower biodiversity (when size and habitats controlled for)
+Negative interaction between habitats and area - positive effect of habitat diversity becomes weaker as site area increases
+
+Interactive plot
+```{r}
+interact_plot(
+  m3,
+  pred = log_outside_area,
+  modx = shannon_habitat
+)
+```
+
+
 Habitat relationship
 ```{r}
+
 ggplot(ps_data,
        aes(shannon_habitat, wt_mean_patch_richness)) +
   geom_point(alpha = 0.5) +
@@ -451,39 +627,17 @@ Effect plot
 
 ```{r}
 
-pred_area <- ggpredict(m2, terms = "log_outside_area")
+pred_area <- ggpredict(m3, terms = "log_outside_area")
 plot(pred_area)
 
 ```
 
 ```{r}
-pred_hab <- ggpredict(m2, terms = "shannon_habitat")
+pred_hab <- ggpredict(m3, terms = "shannon_habitat")
 plot(pred_hab)
 ```
 
-
-Richness and habitat
-```{r}
-ggplot(ps_data,
-       aes(shannon_habitat,
-           wt_mean_patch_richness,
-           colour = school_type_lumped)) +
-  geom_point(alpha = 0.5) +
-  geom_smooth(method = "lm", se = FALSE)
-```
-
-Richness and size
-```{r}
-ggplot(ps_data,
-       aes(log_outside_area,
-           wt_mean_patch_richness,
-           colour = school_type_lumped)) +
-  geom_point(alpha = 0.5) +
-  geom_smooth(method = "lm", se = FALSE)
-```
-
-
-Which habitats contribute to diversity
+# Which habitats contribute most to site patch richness?
 
 ```{r}
 habitats <- habitats %>%
