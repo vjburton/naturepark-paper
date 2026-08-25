@@ -19,6 +19,7 @@ library(readxl)
 library(FSA)
 library(vegan)
 library(interactions)
+library(ggeffects)
 
 source("paths.R") # file paths from Sharepoint
 ```
@@ -338,13 +339,12 @@ adonis2(
 )
 ```
 
-Contrary to my expectation it was sig p = 0.001 but R2 was only 0.0153 c. only 1.5% of the variation
+Contrary to my expectation it was sig p = 0.001 but R2 was only 0.0153 c. only 1.5% of the variation, so habitat composition is not looking very important difference between types.
 
 Check dispersion
 ```{r}
-permutest(disp)
+#permutest(hab_mat)
 ```
-
 
 NMDS ordination - yes no separation here really
 ```{r}
@@ -401,7 +401,6 @@ size_by_type <- ggplot(maps80, aes(x = log_outside_area, y = wt_mean_patch_richn
 size_by_type
 
 ```
-
 
 Some interesting outliers, let's see who they are and also remove to make general pattern easier to see
 ```{r}
@@ -636,6 +635,12 @@ plot(pred_area)
 pred_hab <- ggpredict(m3, terms = "shannon_habitat")
 plot(pred_hab)
 ```
+
+```{r}
+pred_hab <- ggpredict(m3, terms = "school_type_lumped")
+plot(pred_hab)
+```
+
 
 # Which habitats contribute most to site patch richness?
 

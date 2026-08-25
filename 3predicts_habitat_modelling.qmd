@@ -303,6 +303,115 @@ crosswalk <- crosswalk %>%
   select(-richness_new)
 ```
 
+# Figures from Phillips et al. 2017
+```{r}
+Phillips <- read.csv(file.path(INPUTS, "Phillips2017.csv"))
+```
+
+Combining and scaling Phillips and PREDICTS 
+```{r}
+Phillips <- Phillips %>%
+  rename(Phillips_richness = Richness)
+
+# calculate meadow richness from the grassland means
+meadow <- Phillips %>%
+  filter(Habitat %in% c("neutral grassland", "chalk grassland")) %>%
+  summarise(
+Habitat = "Meadow",
+    Phillips_richness = mean(Phillips_richness, na.rm = TRUE),
+    PREDICTS = "Range_Min_Light"
+  )
+Phillips <- bind_rows(Phillips, meadow)
+
+# Join Phillips to PREDICTS habitat estimates
+
+to_scale <- Phillips %>%
+  left_join(hab_richness, by = c("PREDICTS" = "category"))
+
+# drop those without comparisons
+to_scale <- to_scale %>%
+  filter(!is.na(PREDICTS))
+
+# drop neutral and chalk grassland
+to_scale <- to_scale %>%
+  filter(!Habitat %in% c("neutral grassland", "chalk grassland")) 
+
+# rename richness to PREDICTS richness so it is really clear
+to_scale <- to_scale %>%
+  rename(PREDICTS_richness = richness)
+
+to_scale %>%
+  select(Habitat, PREDICTS, Phillips_richness, PREDICTS_richness)
+```
+
+```{r}
+plot(to_scale$Phillips_richness,
+     to_scale$PREDICTS_richness)
+
+abline(lm(PREDICTS_richness ~ 0 + Phillips_richness,
+          data = to_scale),
+       col = "red")
+```
+
+
+Need scaling to PREDICTS figures - can use the four that we have figures for both
+Different scaling factors - can use for a sensitivity analysis
+```{r}
+# mean ratio
+mean_ratio <- mean(to_scale$PREDICTS_richness / to_scale$Phillips_richness)
+
+# pooled ratio
+pooled_ratio <- sum(to_scale$PREDICTS_richness) /
+  sum(to_scale$Phillips_richness)
+
+# regression through the origin
+regression_ratio <- coef(
+  lm(PREDICTS_richness ~ 0 + Phillips_richness, data = to_scale)
+)[1]
+
+# add scaled versions
+to_scale <- to_scale %>%
+  mutate(
+    Phillips_scaled_mean_ratio = Phillips_richness * mean_ratio,
+    Phillips_scaled_pooled_ratio = Phillips_richness * pooled_ratio,
+    Phillips_scaled_regression = Phillips_richness * regression_ratio
+  )
+
+# save the scales
+scales <- tibble(
+  method = c("mean_ratio", "pooled_ratio", "regression"),
+  factor = c(mean_ratio, pooled_ratio, regression_ratio)
+)
+
+```
+
+# Apply scales to the Phillips data
+```{r}
+Phillips <- Phillips %>%
+  mutate(
+    scaled_mean_ratio = Phillips_richness * mean_ratio,
+    scaled_pooled_ratio = Phillips_richness * pooled_ratio,
+    scaled_regression = Phillips_richness * regression_ratio
+  )
+```
+
+Update the crosswalk - keep the other scales for sensitivity analysis later
+```{r}
+crosswalk <- crosswalk %>%
+  left_join(
+    Phillips %>%
+      select(Habitat,
+             scaled_regression,
+             scaled_mean_ratio,
+             scaled_pooled_ratio),
+    by = c("model_cat" = "Habitat")
+  ) %>%
+  mutate(
+    richness = coalesce(scaled_regression, richness)
+  ) %>%
+select(-scaled_regression)
+```
+
 # Derived values
 ```{r}
 # calculate the other tree habitats as mean of secondary vegetation and plantation
@@ -326,6 +435,9 @@ crosswalk <- crosswalk %>%
   )
 
 ```
+
+
+
 
 # Habitat groups
 # Trees
