@@ -125,15 +125,6 @@ NENP <- NENP %>%
   ))
 ```
 
-Mature secondary
-```{r}
-NENP <- NENP %>%
-  mutate(hab = case_when(is.na(hab) &
-	Predominant_habitat == "Mature secondary vegetation" ~ "MSV",
-  TRUE ~ hab
-  ))
-```
-
 Copy across everything else left Predominant_habitat and Use_intensity
 ```{r}
 NENP <- NENP %>%
@@ -144,6 +135,10 @@ NENP <- NENP %>%
       hab
     )
   )
+```
+
+```{r}
+table(NENP$hab)
 ```
 
 Group the Primary together
@@ -163,21 +158,18 @@ NENP <- NENP %>%
                       hab))
 ```
 
-Group mature secondary together
-```{r}
-NENP <- NENP %>%
-  mutate(hab = ifelse(grepl("Mature", hab, ignore.case = TRUE),
-                      "Mature secondary vegetation",
-                      hab))
-```
-
-All the other secondary together
+All secondary together
 ```{r}
 NENP <- NENP %>%
   mutate(hab = ifelse(grepl("secondary", hab, ignore.case = TRUE),
                       "Secondary vegetation",
                       hab))
 ```
+
+```{r}
+table(NENP$hab)
+```
+
 
 Group cropland together
 ```{r}

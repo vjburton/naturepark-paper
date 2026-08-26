@@ -42,22 +42,6 @@ PREDICTS <- readRDS(file.path(OUTPUTS, "NENP_PREDICTS_Europe.rds"))
 summary(PREDICTS$Taxon_richness)
 ```
 
-```{r}
-  nRows <- nrow(PREDICTS)
-  nSites <- length(unique(PREDICTS$SSBS))
-  nStudies <- length(unique(PREDICTS$SS))
-  nSources <- length(unique(PREDICTS$Source_ID))
-
-cat(
-  paste0(
-    "The PREDICTS dataset contains ", nRows, " rows, representing ",
-    nSites, " sites from ",
-    nStudies, " studies and ",
-    nSources, " unique data sources."
-  )
-)
-```
-
 # Taxon richness
 ```{r}
 summary(PREDICTS$Taxon_richness)
@@ -84,6 +68,24 @@ PREDICTS <- PREDICTS %>%
   filter(!all(Taxon_richness == 1)) %>%
   ungroup()
 ```
+
+
+```{r}
+  nRows <- nrow(PREDICTS)
+  nSites <- length(unique(PREDICTS$SSBS))
+  nStudies <- length(unique(PREDICTS$SS))
+  nSources <- length(unique(PREDICTS$Source_ID))
+
+cat(
+  paste0(
+    "The PREDICTS dataset contains ", nRows, " rows, representing ",
+    nSites, " sites from ",
+    nStudies, " studies and ",
+    nSources, " unique data sources."
+  )
+)
+```
+
 
 Tabulate for one small study for sense checking
 ```{r}
@@ -416,7 +418,7 @@ select(-scaled_regression)
 ```{r}
 # calculate the other tree habitats as mean of secondary vegetation and plantation
 mean_SVG_timb <- hab_richness %>%
-  filter(category %in% c("MSV", "Secondary vegetation", "Plantation")) %>%
+  filter(category %in% c("Secondary vegetation", "Plantation")) %>%
   summarise(
     richness = mean(richness, na.rm = TRUE),
     .groups = "drop")

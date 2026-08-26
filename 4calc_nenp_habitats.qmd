@@ -339,6 +339,9 @@ site_data <- site_data %>%
   )
 ```
 
+```{r}
+View(site_data)
+```
 
 # Set line and point sizes
 Do some sensitivity analysis on these later, but for now just set to 1m width for lines and 1m² for points (i.e. 1m x 1m)
@@ -491,7 +494,7 @@ summary(site_biodiv_URN)
 saveRDS(site_biodiv_URN, file.path(OUTPUTS, "site_biodiv.rds"))
 ```
 
-Compare the three scaling methods - looks like not making any difference, but continue later
+Compare the three scaling methods - very little difference between them
 ```{r}
 site_biodiv_URN %>%
   select(
@@ -534,8 +537,6 @@ site_biodiv_URN <- site_biodiv_URN %>%
 summary(site_biodiv_URN$mean_ratio_change)
 summary(site_biodiv_URN$pooled_ratio_change)
 ```
-
-Check the models too
 
 ```{r}
 ggplot(site_biodiv_URN,
