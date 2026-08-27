@@ -61,69 +61,16 @@ NENP <- NENP %>%
   droplevels()
 ```
 
+Check the land use categories
+```{r}
+table(NENP$Predominant_habitat)
+```
+
 Create NENP habitat and habitat group columns
 ```{r}
 NENP <- NENP %>%
-  add_column(hab = NA_character_)
-```
-
-# Tree habitats
-```{r}
-NENP <- NENP %>%
-  mutate(
-    hab = case_when(
-      is.na(hab) &
-        Predominant_habitat %in% c("Mature secondary vegetation", "Secondary vegetation (indeterminate age)") ~ "Secondary woodland",
-      TRUE ~ hab
-    )
-  )
-```
-
-
-```{r}
-NENP <- NENP %>%
-  mutate(hab = case_when(is.na(hab) &
-	LUH2 == "Timber" ~ "Evergreen woodland",
-  TRUE ~ hab
-  ))
-
-NENP <- NENP %>%
-  mutate(hab = case_when(is.na(hab) &
-	Predominant_habitat == "Plantation forest" ~ "Evergreen woodland",
-  TRUE ~ hab
-  ))
-
-```
-
-# Grass and wildflowers
-Playing field or lawn = intense pasture
-Meadow = rangelands minimal, light
-```{r}
-NENP <- NENP %>%
-  mutate(
-    hab = case_when(
-      is.na(hab) &
-        Predominant_habitat == "Pasture" &
-        Use_intensity == "Intense" ~ "Playing field or lawn",
-
-      is.na(hab) &
-        LUH2 == "Rangelands" &
-        LUH2_UI %in% c("Minimal", "Light") ~ "Meadow",
-
-      TRUE ~ hab
-    )
-  )
-
-NENP <- NENP %>%
-  mutate(
-    hab = case_when(
-      is.na(hab) &
-        Predominant_habitat == "Pasture" &
-        Use_intensity == "Minimal" ~ "Meadow",
-            TRUE ~ hab
-    )
-  )
-
+  add_column(hab = NA_character_) %>%
+  add_column(hab_group = NA_character_) 
 ```
 
 # Orchards
@@ -147,41 +94,38 @@ NENP <- NENP %>%
   ))
 ```
 
-# Flower gardens and wildflower patch are light urban
-Keep this called light urban
+Group young secondary veg minimal light together
 ```{r}
 NENP <- NENP %>%
-  mutate(
-    hab = case_when(
-      is.na(hab) &
-        Predominant_habitat == "Urban" & Use_intensity == "Light" ~ "Urban_light",
-      TRUE ~ hab
-    )) 
+  mutate(hab = case_when(is.na(hab) &
+	Predominant_habitat == "Young secondary vegetation" &
+  Use_intensity %in% c("Minimal", "Light") ~ "YSV_Min_Light",
+  TRUE ~ hab
+  ))
 ```
 
-# Young secondary
-Heath, scrub and tall wild patches are young secondary vegetation (minimal, light)
-Keep this called YSV_min_light
+Intermediate secondary veg minimal light
 ```{r}
 NENP <- NENP %>%
-  mutate(
-    hab = case_when(
-      is.na(hab) &
-        Predominant_habitat == "Young secondary vegetation" 
-        & Use_intensity %in% c("Light", "Minimal") ~ "YSV_min_light",
-      TRUE ~ hab
-    )) 
+  mutate(hab = case_when(is.na(hab) &
+	Predominant_habitat == "Intermediate secondary vegetation" &
+  Use_intensity %in% c("Minimal", "Light") ~ "ISV_Min_Light",
+  TRUE ~ hab
+  ))
 ```
 
-# Take a look at what is left
+
+Rangeland minimal and light
 ```{r}
-NENP %>%
-  filter(is.na(hab)) %>%
-  count(Predominant_habitat, Use_intensity, sort = TRUE) %>%
-  print(n = "inf")
+NENP <- NENP %>%
+  mutate(hab = case_when(is.na(hab) &
+	LUH2 == "Rangelands" &
+  LUH2_use_intensity %in% c("Minimal", "Light") ~ "Range_Min_Light",
+  TRUE ~ hab
+  ))
 ```
 
-Where hab is na copy across Predominant_habitat and Use_intensity
+Copy across everything else left Predominant_habitat and Use_intensity
 ```{r}
 NENP <- NENP %>%
   mutate(
@@ -191,6 +135,10 @@ NENP <- NENP %>%
       hab
     )
   )
+```
+
+```{r}
+table(NENP$hab)
 ```
 
 Group the Primary together
@@ -210,6 +158,19 @@ NENP <- NENP %>%
                       hab))
 ```
 
+All secondary together
+```{r}
+NENP <- NENP %>%
+  mutate(hab = ifelse(grepl("secondary", hab, ignore.case = TRUE),
+                      "Secondary vegetation",
+                      hab))
+```
+
+```{r}
+table(NENP$hab)
+```
+
+
 Group cropland together
 ```{r}
 NENP <- NENP %>%
@@ -218,13 +179,17 @@ NENP <- NENP %>%
                       hab))
 ```
 
+Group plantation together
 ```{r}
-table(NENP$hab, useNA = "always")
-
+NENP <- NENP %>%
+  mutate(hab = ifelse(grepl("Plantation", hab, ignore.case = TRUE),
+                      "Plantation",
+                      hab))
 ```
 
+
 ```{r}
-unique(NENP$hab)
+table(NENP$hab, useNA = "always")
 
 ```
 

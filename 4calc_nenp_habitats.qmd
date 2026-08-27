@@ -1,5 +1,5 @@
 ```{r}
-#install.packages(c("tidyverse", "sf", "DT", "writexl", "FSA"))
+#install.packages(c("tidyverse", "sf", "DT", "writexl", "FSA", "GGally"))
 ```
 
 Using coefficients from PREDICTS models, and Phillips et al. 2017 * NENP habitat maps to estimate biodiversity on the sites. 
@@ -12,6 +12,7 @@ library(stringr)
 library(ragg)
 library(writexl)
 library(FSA)
+library(GGally)
 source("paths.R") # file paths from Sharepoint
 ```
 
@@ -284,21 +285,29 @@ coeffs <-read.csv(file.path(OUTPUTS, "predicts_richness_vals.csv"))
 ```
 
 ```{r}
-
 #normalise
 coeffs <- coeffs %>%
   mutate(hab = str_to_lower(str_squish(hab)))
 
 # split into habitat
 coeffs_hab <- coeffs %>%
-  filter(!is.na(hab)) %>%
-  filter(type == "hab") %>%
-  select(hab, richness)
+  filter(!is.na(hab), type == "hab") %>%
+  select(
+    hab,
+    richness,
+    scaled_mean_ratio,
+    scaled_pooled_ratio
+  )
 
 # split into habitat group
 coeffs_group <- coeffs %>%
   filter(type == "hab_group") %>%
-  select(hab, richness) %>%
+  select(
+    hab,
+    richness,
+    scaled_mean_ratio,
+    scaled_pooled_ratio
+  ) %>%
   distinct()
 ```
 
@@ -306,13 +315,33 @@ coeffs_group <- coeffs %>%
 ```{r}
 site_data <- site_data %>%
   left_join(coeffs_hab, by = "hab") %>%
-  left_join(coeffs_group,
-            by = c("hab_group" = "hab"),
-            suffix = c("_hab", "_group")) %>%
-  mutate(richness_final = coalesce(richness_hab, richness_group))  # Use hab coeff if available, else group coeff
+  left_join(
+    coeffs_group,
+    by = c("hab_group" = "hab"),
+    suffix = c("_hab", "_group")
+  ) %>%
+  mutate(
+    richness_final = coalesce(richness_hab, richness_group),
 
+    richness_mean_ratio = coalesce(
+      scaled_mean_ratio_hab,
+      richness_hab,
+      scaled_mean_ratio_group,
+      richness_group
+    ),
+
+    richness_pooled_ratio = coalesce(
+      scaled_pooled_ratio_hab,
+      richness_hab,
+      scaled_pooled_ratio_group,
+      richness_group
+    )
+  )
 ```
 
+```{r}
+View(site_data)
+```
 
 # Set line and point sizes
 Do some sensitivity analysis on these later, but for now just set to 1m width for lines and 1m² for points (i.e. 1m x 1m)
@@ -322,14 +351,11 @@ point_footprint_m2 = 1
 ```
 
 # Calculate species richness per patch, adjusted for area of patch
-take SD to be the species richness estimate for each habitat type (richness_final) 
+take SD to be the species richness estimate for each habitat type
 log SD = log c + 0.1 log A
 
-Rearrange
+logSD = log(patch_richness) + 0.1 log(effective_area)
 
-log(richness_final) = log(patch_richness) + 0.1 log(effective_area)
-
-NEEDS CHECKING - I am terrible at algebra
 ```{r}
 site_data <- site_data %>%
   mutate(
@@ -339,19 +365,22 @@ site_data <- site_data %>%
       type == "point" ~ point_footprint_m2
     ),
 
-    # calculate patch richness by the area of each patch
-    patch_richness = exp(log(richness_final) - 0.1 * log(effective_area))
+    patch_richness =
+      richness_final * effective_area^0.1,
+
+    patch_richness_mean_ratio =
+      richness_mean_ratio * effective_area^0.1,
+
+    patch_richness_pooled_ratio =
+      richness_pooled_ratio * effective_area^0.1
   )
 
-saveRDS(site_data, file.path(OUTPUTS, "site_data_with_richness.rds"))
+saveRDS(site_data, file.path(OUTPUTS, "site_data_with_patch_richness.rds"))
 
 ```
 
 # Aggregate by URN
 Patch-size-adjusted mean species richness is then given by the weighted mean species density across patches, where the weights are the patch sizes.
-
-This means it is weighting twice - is this right?
-
 ```{r}
 site_biodiv_URN <- site_data %>%
   group_by(URN) %>%
@@ -361,6 +390,19 @@ site_biodiv_URN <- site_data %>%
       w = effective_area,
       na.rm = TRUE
     ),
+
+    wt_mean_patch_richness_mean_ratio = weighted.mean(
+      patch_richness_mean_ratio,
+      w = effective_area,
+      na.rm = TRUE
+    ),
+
+    wt_mean_patch_richness_pooled_ratio = weighted.mean(
+      patch_richness_pooled_ratio,
+      w = effective_area,
+      na.rm = TRUE
+    ),
+
     total_green = sum(ifelse(grey_green == "green", total_area, 0), na.rm = TRUE),
     total_grey  = sum(ifelse(grey_green == "grey",  total_area, 0), na.rm = TRUE),
 
@@ -450,4 +492,82 @@ summary(site_biodiv_URN)
 
 # save
 saveRDS(site_biodiv_URN, file.path(OUTPUTS, "site_biodiv.rds"))
+```
+
+Compare the three scaling methods - very little difference between them
+```{r}
+site_biodiv_URN %>%
+  select(
+    wt_mean_patch_richness,
+    wt_mean_patch_richness_mean_ratio,
+    wt_mean_patch_richness_pooled_ratio
+  ) %>%
+  ggpairs()
+```
+
+
+```{r}
+site_biodiv_URN %>%
+  select(
+    wt_mean_patch_richness,
+    wt_mean_patch_richness_mean_ratio,
+    wt_mean_patch_richness_pooled_ratio
+  ) %>%
+  cor(use = "complete.obs")
+```
+
+
+```{r}
+site_biodiv_URN <- site_biodiv_URN %>%
+  mutate(
+    mean_ratio_change =
+      100 * (wt_mean_patch_richness_mean_ratio -
+             wt_mean_patch_richness) /
+      wt_mean_patch_richness,
+
+    pooled_ratio_change =
+      100 * (wt_mean_patch_richness_pooled_ratio -
+             wt_mean_patch_richness) /
+      wt_mean_patch_richness
+  )
+```
+
+
+```{r}
+summary(site_biodiv_URN$mean_ratio_change)
+summary(site_biodiv_URN$pooled_ratio_change)
+```
+
+```{r}
+ggplot(site_biodiv_URN,
+       aes(x = mean_ratio_change)) +
+  geom_histogram(bins = 30)
+```
+
+
+```{r}
+ggplot(site_biodiv_URN,
+       aes(wt_mean_patch_richness,
+           wt_mean_patch_richness_mean_ratio)) +
+  geom_point(alpha = 0.4) +
+  geom_abline(
+    slope = 1,
+    intercept = 0,
+    colour = "red"
+  ) +
+  coord_equal()
+```
+
+
+```{r}
+ggplot(site_biodiv_URN,
+       aes(wt_mean_patch_richness,
+           wt_mean_patch_richness_pooled_ratio)) +
+  geom_point(alpha = 0.4) +
+  geom_abline(
+    slope = 1,
+    intercept = 0,
+    colour = "red"
+  ) +
+  coord_equal()
 ```

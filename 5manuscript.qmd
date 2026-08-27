@@ -190,7 +190,11 @@ We fitted a zero inflatted negative binomal generalised linear mixed models usin
 Richness estimates were adjusted for habitat extent using the species density–area relationship [@phillipsEffectFragmentArea2018]
 
 $$
-R_{\text{adj}} = R_{\text{predicted}} \times A^{0.1}
+\text{patch richness}
+=
+\text{richness estimate}
+\times
+\text{effective area}^{0.1}
 $$
 
 Where $R_{\text{adj}}$ is the area-adjusted taxon richness, $R_{\text{predicted}}$ is the model-predicted mean taxon richness, and $A$ is the effective habitat area. A site level biodiversity index was then calculated as the mean of the area-adjusted taxon richness across all habitat polygons within a site.
