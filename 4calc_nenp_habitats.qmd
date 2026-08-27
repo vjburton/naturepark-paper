@@ -325,9 +325,11 @@ point_footprint_m2 = 1
 take SD to be the species richness estimate for each habitat type (richness_final) 
 log SD = log c + 0.1 log A
 
+Rearrange
+
 log(richness_final) = log(patch_richness) + 0.1 log(effective_area)
 
-NEEDS CHECKING
+NEEDS CHECKING - I am terrible at algebra
 ```{r}
 site_data <- site_data %>%
   mutate(
@@ -347,6 +349,9 @@ saveRDS(site_data, file.path(OUTPUTS, "site_data_with_richness.rds"))
 
 # Aggregate by URN
 Patch-size-adjusted mean species richness is then given by the weighted mean species density across patches, where the weights are the patch sizes.
+
+This means it is weighting twice - is this right?
+
 ```{r}
 site_biodiv_URN <- site_data %>%
   group_by(URN) %>%

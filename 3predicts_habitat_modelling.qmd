@@ -197,14 +197,6 @@ ggplot() +
 ```
 
 ```{r}
-ggsave(
-  file.path(OUTPUTS, "figs", "PREDICTS_map.png"),
-  plot = last_plot(),   
-  width = 180, height = 120, units = "mm", dpi = 300
-)
-```
-
-```{r}
 table(PREDICTS$hab)
 ```
 
@@ -254,15 +246,15 @@ ggplot(emm_df,
 
 
 ```{r}
-#simres <- simulateResiduals(model_TR_hab)
+simres <- simulateResiduals(model_TR_hab)
 ```
 
 ```{r}
-#plot(simres)
+plot(simres)
 
-#testUniformity(simres)   # checks distribution
-#testDispersion(simres)   # checks overdispersion
-#testZeroInflation(simres)
+testUniformity(simres)   # checks distribution
+testDispersion(simres)   # checks overdispersion
+testZeroInflation(simres)
 ```
 
 # Extract coefficients and predicted values for each habitat type
@@ -305,7 +297,7 @@ crosswalk <- crosswalk %>%
 
 # Derived values
 ```{r}
-# calculate the other tree habitats as mean of secondary vegetation and evergreen woodland
+# calculate the other tree habitats as mean of secondary vegetation and evergreen woodland (nb this ended up being timber as the splitting by species didn't work while)
 mean_SVG_timb <- hab_richness %>%
   filter(category %in% c("Secondary vegetation", "Evergreen woodland")) %>%
   summarise(
