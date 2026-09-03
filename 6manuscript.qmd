@@ -31,7 +31,8 @@ format: docx
 ```{r load libraries}
 # load required packages
 source("paths.R") # set paths to data and outputs
-library(dplyr)
+library(tidyverse)
+library(readxl)
 library(knitr)
 library(kableExtra)
 library(sf)
@@ -71,9 +72,32 @@ num_sites <- length(unique(PREDICTS$SS))
 num_samples <- nrow(PREDICTS)
 
 # read in NENP data
-NENP_data <- readRDS(file.path(OUTPUTS, "site_biodiv.rds"))
-NENP_data <- NENP_data %>% filter(percentage_mapped >= 80)
-unique_URNs <- NENP_data %>% distinct(URN) %>% nrow()
+NENP_data  <- readRDS(file.path(OUTPUTS, "site_biodiv.rds"))
+site_data <- read_excel(file.path(OUTPUTS, "NENP_data_clean.xlsx"))
+habitats <- readRDS(file.path(file.path(OUTPUTS, "site_data_with_patch_richness.rds")))
+
+```
+
+Get latest mapping date
+```{r}
+
+read_layer <- function(layer) {
+  st_read(file.path(OUTPUTS, "Site_Data.gpkg"), layer = layer, quiet = TRUE)
+}
+
+areas  <- read_layer("Mapper_Areas")
+lines  <- read_layer("Mapper_Lines")
+points <- read_layer("Mapper_Microhabitats")
+
+data_date <- max(
+  c(
+    as.POSIXct(areas$CreationDate),
+    as.POSIXct(lines$CreationDate),
+    as.POSIXct(points$CreationDate)
+  ),
+  na.rm = TRUE
+)
+
 ```
 
 \*Corresponding author: v.burton@nhm.ac.uk*
@@ -118,7 +142,7 @@ The first step for registered sites is to define and map their boundary, within 
 Newly added site boundaries were assessed weekly for spatial accuracy by comparison with high-resolution satellite imagery. Boundaries were considered acceptable if they aligned within approximately 10 m of the visible site perimeter. Common issues included overlapping boundaries, incomplete site coverage, and misalignment with visible site features. Where feasible, boundaries were corrected manually; otherwise, participants were contacted and asked to revise their submissions. All spatial data underwent routine quality control. Invalid geometries, including empty geometries, self-intersections, and holes, were identified on a weekly basis and corrected automatically where possible. Remaining issues were resolved through manual editing.
 
 ## Estimation of mapped habitat coverage
-Mapped data on the outline of buildings were obtained from Ordnance Survey [@ordnance_survey_2026] released under the Open Government Licence v3.0 [@ogl_2026]. Building areas were subtracted from total site area to estimate the area available for habitat mapping. Mapping completeness was quantified as the proportion of this available area covered by mapped habitat features. Only sites with ≥80% mapping completeness were included in subsequent analyses.
+Mapped data on the outline of buildings were obtained from Ordnance Survey [@ordnance_survey_2026] released under the Open Government Licence v3.0 [@ogl_2026]. Building areas were subtracted from total site area to estimate the area available for habitat mapping. Mapping completeness was quantified as the proportion of this available area covered by mapped habitat features. Only sites with more than 80% mapping completeness were included in subsequent analyses.
 
 ## Calculation of habitat areas
 Habitat polygons were flattened to remove overlaps by intersecting and dissolving overlapping geometries into a mutually exclusive set of polygons (using st_union in the *sf* package [@pebesmaSimpleFeaturesStandardized2018;@sds]). For linear and point features, areas were approximated by assigning a standard width of 1 m to line features and an area of 1 m² to point features. These assumptions were intended to provide conservative estimates of spatial extent while avoiding overestimation. Sensitivity analyses were conducted to assess the influence of these assumptions on overall results (TO DO).
@@ -205,12 +229,33 @@ Where $R_{\text{adj}}$ is the area-adjusted taxon richness, $R_{\text{predicted}
 Sensitivity analyses were conducted to evaluate the robustness of biodiversity estimates to assumptions regarding the area of linear and point features. Alternative values for line width (e.g. 0.5 m, 2 m) and point area (e.g. 0.5 m², 2 m²) were tested to assess their influence on overall biodiversity estimates and the relative contributions of different habitat types. [SILL TO DO!]
 
 # Results
+```{r}
 
+
+n_sites <- NENP_data %>%
+  distinct(URN) %>%
+  nrow()
+
+n_sites_100 <- NENP_data %>%
+  filter(percentage_mapped == 100) %>%
+  distinct(URN) %>%
+  nrow()
+
+n_sites_80 <- NENP_data %>%
+  filter(percentage_mapped >= 80) %>%
+  distinct(URN) %>%
+  nrow()
+
+
+```
 
 @tbl-PREDICTS-sources summarises the PREDICTS sources used to derive biodiversity coefficients, including the number of studies, sites, samples, distinct taxa, and taxonomic groups represented. QUESTION - is this the right level of detail? Will reviewers want more information on the sources, e.g. geographic distribution, habitat types covered, etc? QUESTION - I have not yet included the reference of each source in the table - presumably this is required?
 
 
 @tbl-biodiversity-coefficients summarises the habitat types, associated coefficients, predicted taxon richness, and data sources used to estimate biodiversity potential across the mapped habitats.
+
+As of `r format(data_date, "%d %B %Y")` a total of `r scales::comma(n_sites)` sites had started habitat mapping, `r n_sites_100` of which had mapped their entire site, and `r n_sites_80` of which had mapped more than 80%.
+
 
 THOUGHTS ON WHAT TO PRESENT
 
@@ -300,4 +345,4 @@ for (role in names(credit)) {
 ```
 
 # Acknowledgements
-The National Education Nature Park has been developed by a partnership led by the Natural History Museum London working with the Royal Horticultural Society and others and commissioned by the UK Government’s Department for Education. We thank Esri UK for their support in developing digital tools. We thank the `r unique_URNs` National Education Nature Park participants for their who contributed data to this analysis, for a full list of participants see ADD DOI WHEN COMPLETE.
+The National Education Nature Park has been developed by a partnership led by the Natural History Museum London working with the Royal Horticultural Society and others and commissioned by the UK Government’s Department for Education. We thank Esri UK for their support in developing digital tools. We thank the `r n_sites` National Education Nature Park participants for their who contributed data to this analysis, for a full list of participants see ADD DOI WHEN COMPLETE.

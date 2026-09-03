@@ -71,7 +71,7 @@ habitats <- habitats %>%
 
 Nature Park colours
 ```{r}
-fill_cols <- c(
+edu_cols <- c(
   "Nursery"   = "#BE4D19",
   "Primary"   = "#AABCBC",
   "Secondary" = "#849A32",
@@ -92,9 +92,8 @@ hab_group_cols <- c(
   "green roofs and walls" = unname(nenp_all["ivy"])
 )
 
-unique(habitats80$hab_group)
-
 ```
+
 
 # Green percentage by site type
 Some sites have just not mapped their grey surfaces, so this is not that useful unless all habitat mapped
@@ -131,13 +130,15 @@ labels_map <- sample_sizes %>%
   mutate(label = paste0(as.character(school_type_lumped), " (n=", n, ")")) %>%
   { setNames(.$label, as.character(.$school_type_lumped)) }
 
+labels_map
+
 ```
 
 ```{r}
 greenness <- ggplot(maps100, aes(x = school_type_lumped, y = green_pch, fill = school_type_lumped)) +
   geom_violin(trim = TRUE, adjust = 0.6, color = NA, width = 0.9) + # bounded % data
   geom_boxplot(fill = "white", width = 0.06, outlier.shape = NA, color = "black", linewidth = 0.35, median.linewidth = 0.6) +
-  scale_fill_manual(values = fill_cols, drop = FALSE, name = "Phase of education") +
+  scale_fill_manual(values = c("#849A32","#AABCBC"), drop = FALSE, name = "Phase of education") +
   scale_x_discrete(labels = labels_map) +
   labs(
     x = "",
