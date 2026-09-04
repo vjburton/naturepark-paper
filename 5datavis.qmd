@@ -135,6 +135,24 @@ labels_map
 ```
 
 ```{r}
+maps100 %>%
+  group_by(school_type_lumped) %>%
+  summarise(
+    n = n(),
+    mean = round(mean(green_pch, na.rm = TRUE), 1),
+    sd = round(sd(green_pch, na.rm = TRUE), 1)
+  )
+
+```
+
+Wilcoxon rank-sum test
+
+```{r}
+wilcox.test(green_pch ~ school_type_lumped, data = maps100)
+```
+
+
+```{r}
 greenness <- ggplot(maps100, aes(x = school_type_lumped, y = green_pch, fill = school_type_lumped)) +
   geom_violin(trim = TRUE, adjust = 0.6, color = NA, width = 0.9) + # bounded % data
   geom_boxplot(fill = "white", width = 0.06, outlier.shape = NA, color = "black", linewidth = 0.35, median.linewidth = 0.6) +
@@ -246,11 +264,36 @@ hab_type_means
 
 ```
 
+Shannon diversity
+```{r}
+maps80 %>%
+  distinct(URN, school_type_lumped, shannon_habitat) %>%
+  ggplot(aes(school_type_lumped, shannon_habitat)) +
+  geom_boxplot()
+```
+
+Significant differences in Shannon diversity between school types, but not habitat richness
+```{r}
+kruskal.test(shannon_habitat ~ school_type_lumped,
+             data = maps80)
+```
+
+But there are small sample sizes
+Do Dunn test
+```{r}
+dunnTest(
+  shannon_habitat ~ school_type_lumped,
+  data = maps80,
+  method = "holm" 
+)
+```
+
+
 Differences between types?
 
 ```{r}
 
-habitats %>%
+habitats_unique %>%
   distinct(URN, school_type_lumped, n_habs) %>%
   ggplot(aes(school_type_lumped, n_habs)) +
   geom_boxplot() +
@@ -264,7 +307,7 @@ Kruskal-Wallis test - non-parametric test for differences between groups, since 
 kruskal.test(n_habs ~ school_type_lumped,
              data = habitats_unique)
 ```
-Kruskal-Wallis chi-squared = 0.10726, df = 3, p-value = 0.991
+
 
 Habitats in school grounds by type of school - which are most common
 ```{r}
