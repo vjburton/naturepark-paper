@@ -40,6 +40,7 @@ library(kableExtra)
 library(sf)
 library(ggplot2)
 library(ggspatial)
+library(ggeffects)
 library(rnaturalearth)
 library(rnaturalearthdata)
 library(FSA)
@@ -193,16 +194,19 @@ The National Education Nature Park programme launched in October 2023 and follow
 ![The National Education Nature Park Five-Step Cycle.](_manuscript/figures/5stepcycle.png){#fig-cycle width=80%}
 
 ## Habitat mapping and classification
-The first step for registered sites is to define and map their boundary, within this boundary, habitats were mapped by participants using a digital habitat mapper tool, which allows polygons, lines, and points to be drawn and classified, guided by resources available on the Nature Park website [@HabitatMappingNature2026]. Habitats are nested within habitat groups and are based on a schema derived from the UKHab classification system [@ukhabltdUKHabitatClassification2023] and the Urban Greening Factor framework [@greaterlondonauthorityLondonPlanGuidance2023], providing a standardised approach to classifying habitats in urban and peri-urban contexts (@tbl-PREDICTS-crosswalk).
+The first step for registered sites is to define and map their boundary, within this boundary, habitats were mapped by participants using a the Nature Park Habitat Mapper tool, developed by EsriUK [@esriinc.ArcGISOnline2026], which allows polygons, lines, and points to be drawn and classified, guided by resources available on the Nature Park website [@HabitatMappingNature2026]. Habitats are nested within habitat groups and are based on a schema derived from the UKHab classification system [@ukhabltdUKHabitatClassification2023] and the Urban Greening Factor framework [@greaterlondonauthorityLondonPlanGuidance2023], providing a standardised approach to classifying habitats in urban and peri-urban contexts (@tbl-PREDICTS-crosswalk).
 
 ## Quality assurance
 Newly added site boundaries were assessed weekly for spatial accuracy by comparison with high-resolution satellite imagery. Boundaries were considered acceptable if they aligned within approximately 10 m of the visible site perimeter. Common issues included overlapping boundaries, incomplete site coverage, and misalignment with visible site features. Where feasible, boundaries were corrected manually; otherwise, participants were contacted and asked to revise their submissions. All spatial data underwent routine quality control. Invalid geometries, including empty geometries, self-intersections, and holes, were identified on a weekly basis and corrected automatically where possible. Remaining issues were resolved through manual editing.
 
+## Spatial data processing
+Spatial datasets, including site boundaries and habitat mapping data were stored in ArcGIS Online [@esriinc.ArcGISOnline2026], and extracted and downloaded for analysis using Python [@pythonsoftwarefoundationPythonLanguageReference]. Data were cleaned prior to processing, following quality assurance produces. Spatial metrics, including habitat areas and site-level summary statistics, were then derived from the cleaned datasets and linked to associated site metadata for subsequent analyses.
+
 ## Estimation of mapped habitat coverage
-Mapped data on the outline of buildings were obtained from Ordnance Survey [@ordnance_survey_2026] released under the Open Government Licence v3.0 [@ogl_2026]. Building areas were subtracted from total site area to estimate the area available for habitat mapping. Mapping completeness was quantified as the proportion of this available area covered by mapped habitat features. Only sites with more than 80% mapping completeness were included in subsequent analyses.
+Mapped data on the outline of buildings were obtained from Ordnance Survey [@ordnance_survey_2026] released under the Open Government Licence v3.0 [@ogl_2026]. Building areas were subtracted from total site area to estimate the area available for habitat mapping. Mapping completeness was quantified as the proportion of this available area covered by mapped habitat features.
 
 ## Calculation of habitat areas
-Habitat polygons were flattened to remove overlaps by intersecting and dissolving overlapping geometries into a mutually exclusive set of polygons (using st_union in the sf package [@pebesmaSimpleFeaturesStandardized2018; @sds]). Effective habitat area was calculated from the resulting geometries and used in subsequent biodiversity analyses. For polygon features, effective habitat area was equal to the mapped habitat area. For linear features, effective habitat area was estimated as feature length multiplied by an assumed width of 1 m, while point features were assigned a nominal area of 1 m². Because true widths and areas were unavailable for these feature types, assumed values were used and their influence on biodiversity estimates was evaluated through sensitivity analyses (TO DO).
+Habitat polygons were flattened to remove overlaps by intersecting and dissolving overlapping geometries into a mutually exclusive set of polygons (using st_union in the *sf* package [@pebesmaSimpleFeaturesStandardized2018; @sds] in R [@rcoreteamLanguageEnvironmentStatistical2025]). Effective habitat area was calculated from the resulting geometries and used in subsequent biodiversity analyses. For polygon features, effective habitat area was equal to the mapped habitat area. For linear features, effective habitat area was estimated as feature length multiplied by an assumed width of 1 m, while point features were assigned a nominal area of 1 m². Because true widths and areas were unavailable for these feature types, assumed values were used and their influence on biodiversity estimates was evaluated through sensitivity analyses (TO DO).
 
 ## Habitat diversity
 Habitat richness was calculated as the number of distinct habitat types present within each site. Habitat diversity was quantified using the Shannon diversity index based on the proportional area of each habitat type. The proportion of the site occupied by habitat type $i$ was calculated as:
@@ -222,7 +226,7 @@ $$
 where $H'$ is the Shannon habitat diversity index. Higher values indicate greater habitat diversity and a more even distribution of habitat types within a site. Differences in habitat richness and habitat diversity among phases of education were assessed using Kruskal-Wallis rank-sum tests. Where significant differences were detected, post hoc pairwise comparisons were conducted using Dunn's tests with Holm correction for multiple comparisons.
 
 ## Estimating biodiversity
-The PREDICTS (Projecting Responses of Ecological Diversity In Changing Terrestrial Systems) database [@hudsonPREDICTSDatabaseGlobal2014] is a collection of published studies that have sampled biodiversity across multiple sites with different land uses and intensities. It provides a global dataset of species richness and abundance across a range of taxa, enabling the estimation of biodiversity responses to land-use change. Data from a single published paper is collated as a source, which may have multiple studies that used different sampling methods. Each study contains a number of sites, which are the locations where biodiversity was sampled. An extract of the PREDICTS database obtained on (ADD DATE) was filtered to Western Europe so that only taxa appropriate to England were included, as there was insufficent data from the United Kingdom alone. To minimise pseudoreplication, sites within a study having the same coordinates, land-use class and sampling dates were merged. Studies that sampled only a single taxon were removed as these are not informative for species richness. For each site, taxon richness was calculated as the number of named taxa recorded during sampling. PREDICTS classified each site as being in one of 11 land-use classes (primary vegetation, mature secondary vegetation, intermediate secondary vegetation, young secondary vegetation, timber, perennial cropland, nitrogen-fixing cropland, annual cropland, rangeland, managed pasture, urban), with three land use intensity classes (minimal, light, intense). Additional data on the crops grown at cropland sites were obtained from ADD THIS and used to identify sites growing fruit and vegetables. Habitat types recorded in the Nature Park dataset were matched to PREDICTS land-use classes using a crosswalk between classification systems (@tbl-biodiversity-coefficients). Land-use classes in PREDICTS without a match were retained to allow the estimation of biodiversity coefficients. Cropland sites were pooled into a single "Cropland" land use due to insufficient data for Nitrogen-fixing Cropland. The final dataset included `r format(num_samples, big.mark = ",")` samples from `r num_sites` sites across `r num_sources` sources (@fig-PREDICTS-locations). 
+The PREDICTS (Projecting Responses of Ecological Diversity In Changing Terrestrial Systems) database [@hudsonPREDICTSDatabaseGlobal2014] is a collection of published studies that have sampled biodiversity across multiple sites with different land uses and intensities. It provides a global dataset of species richness and abundance across a range of taxa, enabling the estimation of biodiversity responses to land-use change. Data from a single published paper is collated as a source, which may have multiple studies that used different sampling methods. Each study contains a number of sites, which are the locations where biodiversity was sampled. An extract of the PREDICTS database obtained on (ADD DATE) was filtered to Western Europe so that only taxa appropriate to England were included, as there was insufficent data from the United Kingdom alone. To minimise pseudoreplication, sites within a study having the same coordinates, land-use class and sampling dates were merged. Studies that sampled only a single taxon were removed as these are not informative for species richness. For each site, taxon richness was calculated as the number of named taxa recorded during sampling. PREDICTS classified each site as being in one of 11 land-use classes (primary vegetation, mature secondary vegetation, intermediate secondary vegetation, young secondary vegetation, timber, perennial cropland, nitrogen-fixing cropland, annual cropland, rangeland, managed pasture, urban), with three land use intensity classes (minimal, light, intense). Additional data on the crops grown at cropland sites were obtained from (ADD THIS) and used to identify sites growing fruit and vegetables. Habitat types recorded in the Nature Park dataset were matched to PREDICTS land-use classes using a crosswalk between classification systems (@tbl-biodiversity-coefficients). Land-use classes in PREDICTS without a match were retained to allow the estimation of biodiversity coefficients. Cropland sites were pooled into a single "Cropland" land use due to insufficient data for Nitrogen-fixing Cropland. The final dataset included `r format(num_samples, big.mark = ",")` samples from `r num_sites` sites across `r num_sources` sources (@fig-PREDICTS-locations). 
 
 ```{r}
 #| label: fig-PREDICTS-locations
@@ -289,6 +293,11 @@ $$
 $$
 
 A site-level biodiversity index was calculated as the area-weighted mean of area-adjusted taxon richness across all habitat features within a site.
+
+## Statistical analyses
+Analyses were restricted to schools with ≥80% of their outside area mapped. Habitat richness, habitat diversity and weighted mean patch richness were compared among phases of education using Kruskal-Wallis rank-sum tests. Where significant differences were detected, post hoc pairwise comparisons were conducted using Dunn's tests with Holm correction for multiple comparisons. Metrics are reported as medians and interquartile ranges (IQRs).
+
+Owing to small sample sizes, Nursery and Other settings were excluded from subsequent analyses, restricting modelling to Primary and Secondary schools. Log-transformed outside area and Shannon habitat diversity were mean-centred prior to analysis. Multicollinearity was assessed using variance inflation factors and was low (all VIFs < 2). Weighted mean patch richness was modelled as a function of outside area, Shannon habitat diversity, their interaction, and phase of education using a Gaussian linear model.
 
 # Results
 
@@ -494,6 +503,129 @@ dunn_res <- dunnTest(
 The median number of habitat types recorded was ten across all phases of education, although variability differed among phases(@tbl-habitat-summary). Habitat richness did not differ significantly among phases of education (Kruskal-Wallis test: χ² = `r round(habitat_richness_kruskal$statistic, 2)`, df = `r habitat_richness_kruskal$parameter`, *p* = `r signif(habitat_richness_kruskal$p.value, 3)`), whereas habitat diversity differed significantly (Kruskal-Wallis test: χ² = `r round(habitat_diversity_kruskal$statistic, 2)`, df = `r habitat_diversity_kruskal$parameter`, *p* = `r signif(habitat_diversity_kruskal$p.value, 3)`). However, post hoc Dunn's tests with Holm correction did not identify significant pairwise differences between phases (all adjusted *p* > 0.05).
 
 ## Biodiversity bit
+Weighted mean patch richness differed significantly among phases of education (@tbl-diversity-summary; Kruskal-Wallis test: `r round(biodiversity_kruskal$statistic, 2)`, df = `r biodiversity_kruskal$parameter`, *p* = `r signif(biodiversity_kruskal$p.value, 3)`). Post hoc Dunn's tests with Holm correction indicated that Secondary schools had significantly higher patch richness than Nursery, Primary and Other schools (all adjusted p ≤ 0.020). However, Secondary schools also tended to have larger outside areas (@tbl-diversity-summary), and weighted mean patch richness increased with site size (@fig-rich-by-size), suggesting that differences among phases may be partly explained by variation in site area.
+
+```{r}
+diversity_summary <- NENP_data %>%
+  filter(percentage_mapped >= 80) %>%
+  distinct(
+    URN,
+    school_type_lumped,
+    wt_mean_patch_richness,
+    outside_area
+  ) %>%
+  group_by(school_type_lumped) %>%
+  summarise(
+    n = n(),
+    `Patch richness, median (IQR)` = sprintf(
+      "%.2f (%.2f-%.2f)",
+      median(wt_mean_patch_richness, na.rm = TRUE),
+      quantile(wt_mean_patch_richness, 0.25, na.rm = TRUE),
+      quantile(wt_mean_patch_richness, 0.75, na.rm = TRUE)
+    ),
+    `Outside area (m²), median (IQR)` = sprintf(
+      "%s (%s-%s)",
+      format(round(median(outside_area, na.rm = TRUE), 0),
+            big.mark = ",", scientific = FALSE),
+      format(round(quantile(outside_area, 0.25, na.rm = TRUE), 0),
+            big.mark = ",", scientific = FALSE),
+      format(round(quantile(outside_area, 0.75, na.rm = TRUE), 0),
+            big.mark = ",", scientific = FALSE)
+    )
+  ) %>%
+  rename(`Phase of education` = school_type_lumped)
+
+biodiversity_kruskal <- kruskal.test(wt_mean_patch_richness ~ school_type_lumped, data = maps80)
+
+biodiversity_dunn <- dunnTest(
+  wt_mean_patch_richness ~ school_type_lumped,
+  data = maps80,
+  method = "holm"
+)
+```
+
+```{r}
+#| label: tbl-diversity-summary
+
+knitr::kable(
+  diversity_summary,
+  caption = "Weighted mean patch richness on Nature Park sites by phase of education for Nature Parks sites that mapped at least 80% of their site. n = number of sites, IQR = interquartile range."
+)
+
+```
+
+```{r}
+#| label: fig-rich-by-size
+#| fig-cap: "Relationship between weighted mean patch richness and outside area across Nature Parks sites that mapped at least 80% of their site. Points are coloured by phase of education. Outside area is shown on a log scale."
+
+size_by_type <- ggplot(maps80, aes(x = log_outside_area, y = wt_mean_patch_richness, color = school_type_lumped)) +
+  geom_point(alpha = 0.6, size = 2) +
+  scale_color_manual(values = edu_cols, labels = labels_map, name = "Phase of education") +  # custom colors + legend labels
+  labs(
+    title = "",
+    x = "Outside area (m², log scale)",
+    y = "Weighted Mean Patch Richness",
+    color = "School Type"
+  ) +
+  theme_minimal(base_size = 14) +
+  theme(
+    plot.title = element_text(size = 20, face = "bold"),
+    axis.title.x = element_text(size = 16),
+    axis.title.y = element_text(size = 16),
+    axis.text.x = element_text(size = 14),
+    axis.text.y = element_text(size = 14),
+    legend.position = "right"
+  )
+
+size_by_type
+```
+
+```{r}
+# primary and secondary only
+ps_data <- maps80 %>%
+  filter(school_type_lumped %in% c("Primary", "Secondary"))
+
+#centre variables
+ps_data$log_outside_area_c <-
+  ps_data$log_outside_area - mean(ps_data$log_outside_area, na.rm = TRUE)
+
+ps_data$shannon_habitat_c <-
+  ps_data$shannon_habitat - mean(ps_data$shannon_habitat, na.rm = TRUE)
+
+
+# model
+m3 <- lm(
+  wt_mean_patch_richness ~ log_outside_area_c * shannon_habitat_c +
+    school_type_lumped,
+  data = ps_data
+)
+```
+
+
+```{r}
+# predictions
+preds <- ggpredict(
+  m3,
+  terms = c("shannon_habitat_c", "log_outside_area_c [-1,0,1]")
+)
+
+#plot
+interact_plot(
+  m3,
+  pred = shannon_habitat_c,
+  modx = log_outside_area_c,
+  modx.values = quantile(
+    ps_data$log_outside_area_c,
+    c(0.25, 0.5, 0.75),
+    na.rm = TRUE
+  ),
+  modx.labels = c("Small", "Medium", "Large")
+)
+
+```
+
+
+
 
 @tbl-PREDICTS-sources summarises the PREDICTS sources used to derive biodiversity coefficients, including the number of studies, sites, samples, distinct taxa, and taxonomic groups represented. QUESTION - is this the right level of detail? Will reviewers want more information on the sources, e.g. geographic distribution, habitat types covered, etc? QUESTION - I have not yet included the reference of each source in the table - presumably this is required?
 

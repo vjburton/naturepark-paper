@@ -459,7 +459,7 @@ labels_map <- sample_sizes %>%
 ```{r}
 size_by_type <- ggplot(maps80, aes(x = log_outside_area, y = wt_mean_patch_richness, color = school_type_lumped)) +
   geom_point(alpha = 0.6, size = 2) +
-  scale_color_manual(values = fill_cols, labels = labels_map, name = "Phase of education") +  # custom colors + legend labels
+  scale_color_manual(values = edu_cols, labels = labels_map, name = "Phase of education") +  # custom colors + legend labels
   labs(
     title = "Weighted Mean Patch Richness vs Site Size",
     x = "Outside area (m², log scale)",
@@ -554,20 +554,11 @@ kruskal.test(wt_mean_patch_richness ~ school_type_lumped, data = maps80)
 
 ```
 
-Driven by secondary schools
-```{r}
-pairwise.wilcox.test(
-  maps80$wt_mean_patch_richness,
-  maps80$school_type_lumped,
-  p.adjust.method = "BH"
-)
-```
-
 ```{r}
 dunnTest(
   wt_mean_patch_richness ~ school_type_lumped,
   data = maps80,
-  method = "bh"   # Benjamini–Hochberg (more appropriate here)
+  method = "holm" 
 )
 ```
 
