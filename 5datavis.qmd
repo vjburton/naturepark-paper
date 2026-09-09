@@ -739,18 +739,21 @@ habitats <- habitats %>%
 habitats$URN <- as.factor(habitats$URN)
 
 m_hab <- lmer(
-  patch_richness ~ hab + (1 | URN),
+  patch_richness ~ hab + log(total_area) + (1 | URN),
   data = habitats
 )
 
-anova(m_hab)
-summary(m_hab)
+# singular - including URN does not improve model fit, so removed
 
+m_hab2 <- lm(
+  patch_richness ~ hab + log(total_area),
+  data = habitats
+)
 
-emmeans(m_hab, "hab")
-
-hab_means <- emmeans(m_hab, "hab")
+s_m_hab2 <- summary(m_hab2)
+hab_means <- emmeans(m_hab2, "hab")
 hab_means_df <- as.data.frame(hab_means)
+
 
 ```
 
