@@ -29,7 +29,7 @@ format: docx
 ---
 
 ```{r load libraries}
-#| echo: false
+#| include: false
 # load required packages
 source("paths.R") # set paths to data and outputs
 source("nenp_col.R") # load Nature Park colour palette
@@ -51,6 +51,7 @@ library(report)
 library(lme4)
 library(emmeans)
 library(stringr)
+library(tidytext)
 ```
 
 ```{r set up author contributions}
@@ -73,6 +74,7 @@ credit <- list(
 ```
 
 ```{r read data}
+#| include: false
 # read in PREDICTS data
 PREDICTS <- readRDS(file.path(OUTPUTS, "NENP_PREDICTS_Europe.rds"))
 
@@ -86,13 +88,21 @@ NENP_data  <- readRDS(file.path(OUTPUTS, "site_biodiv.rds"))
 site_data <- read_excel(file.path(OUTPUTS, "NENP_data_clean.xlsx"))
 habitats <- readRDS(file.path(file.path(OUTPUTS, "site_data_with_patch_richness.rds")))
 
-hab_lookup <- read_csv(file.path(INPUTS, "NENP_habitats.csv"))
-hab_lookup <- NENP_habitats %>%
+hab_lookup <- read_csv(file.path(INPUTS, "NENP_habitats.csv")) %>%
   select(`Habitat group`, Habitat) %>%
-  rename(hab_group = `Habitat group`, hab = Habitat)
+  rename(
+    hab_group = `Habitat group`,
+    hab = Habitat
+  ) %>%
+  mutate(
+    hab_group = str_to_lower(hab_group),
+    hab = str_to_lower(hab)
+  )
+
 ```
 
 ```{r}
+#| include: false
 # Recode school types
 habitats <- habitats %>%
   mutate(school_type_lumped = case_when(
@@ -103,7 +113,6 @@ habitats <- habitats %>%
   )) %>%
   mutate(school_type_lumped = factor(school_type_lumped,
                                      levels = c("Nursery", "Primary", "Secondary", "Other")))
-
 
 
 NENP_data <- NENP_data %>%
@@ -118,8 +127,8 @@ NENP_data <- NENP_data %>%
 
 ```
 
-
 ```{r}
+#| include: false
 # Get latest mapping date
 read_layer <- function(layer) {
   st_read(file.path(OUTPUTS, "Site_Data.gpkg"), layer = layer, quiet = TRUE)
@@ -142,7 +151,7 @@ data_date <- max(
 
 
 ```{r}
-#| echo: false
+#| include: false
 # Nature Park colours
 edu_cols <- c(
   "Nursery"   = "#BE4D19",
@@ -152,17 +161,17 @@ edu_cols <- c(
 )
 
 hab_group_cols <- c(
-  "Trees" = unname(nenp_all["holly"]),
-  "Tall wild patches" = unname(nenp_all["grass"]),
-  "Hedges and bushes" = unname(nenp_all["conifer"]),
-  "Wet places" = unname(nenp_all["cornflower"]),
-  "Ground without plants" = unname(nenp_all["stone"]),
-  "Grass and wildflowers" = unname(nenp_all["daffodil"]),
-  "Flower gardens" = unname(nenp_all["poppy"]),
-  "Fences and walls" = unname(nenp_all["bark"]),
-  "Microhabitat" = "black",
-  "Vegetables and fruit trees" = unname(nenp_all["butterfly"]),
-  "Green roofs and walls" = unname(nenp_all["ivy"])
+  "trees" = unname(nenp_all["holly"]),
+  "tall wild patches" = unname(nenp_all["grass"]),
+  "hedges and bushes" = unname(nenp_all["conifer"]),
+  "wet places" = unname(nenp_all["cornflower"]),
+  "ground without plants" = unname(nenp_all["stone"]),
+  "grass and wildflowers" = unname(nenp_all["daffodil"]),
+  "flower gardens" = unname(nenp_all["poppy"]),
+  "fences and walls" = unname(nenp_all["bark"]),
+  "microhabitat" = "black",
+  "vegetables and fruit trees" = unname(nenp_all["butterfly"]),
+  "green roofs and walls" = unname(nenp_all["ivy"])
 )
 
 ```
@@ -238,6 +247,7 @@ where $H'$ is the Shannon habitat diversity index. Higher values indicate greate
 The PREDICTS (Projecting Responses of Ecological Diversity In Changing Terrestrial Systems) database [@hudsonPREDICTSDatabaseGlobal2014] is a collection of published studies that have sampled biodiversity across multiple sites with different land uses and intensities. It provides a global dataset of species richness and abundance across a range of taxa, enabling the estimation of biodiversity responses to land-use change. Data from a single published paper is collated as a source, which may have multiple studies that used different sampling methods. Each study contains a number of sites, which are the locations where biodiversity was sampled. An extract of the PREDICTS database obtained on (ADD DATE) was filtered to Western Europe so that only taxa appropriate to England were included, as there was insufficent data from the United Kingdom alone. To minimise pseudoreplication, sites within a study having the same coordinates, land-use class and sampling dates were merged. Studies that sampled only a single taxon were removed as these are not informative for species richness. For each site, taxon richness was calculated as the number of named taxa recorded during sampling. PREDICTS classified each site as being in one of 11 land-use classes (primary vegetation, mature secondary vegetation, intermediate secondary vegetation, young secondary vegetation, timber, perennial cropland, nitrogen-fixing cropland, annual cropland, rangeland, managed pasture, urban), with three land use intensity classes (minimal, light, intense). Additional data on the crops grown at cropland sites were obtained from (ADD THIS) and used to identify sites growing fruit and vegetables. Habitat types recorded in the Nature Park dataset were matched to PREDICTS land-use classes using a crosswalk between classification systems (@tbl-biodiversity-coefficients). Land-use classes in PREDICTS without a match were retained to allow the estimation of biodiversity coefficients. Cropland sites were pooled into a single "Cropland" land use due to insufficient data for Nitrogen-fixing Cropland. The final dataset included `r format(num_samples, big.mark = ",")` samples from `r num_sites` sites across `r num_sources` sources (@fig-PREDICTS-locations, @tbl-PREDICTS-sources). 
 
 ```{r}
+#| echo: false
 #| label: fig-PREDICTS-locations
 #| fig-cap: "Locations of PREDICTS sites used to derive biodiversity coefficients"
 
@@ -281,13 +291,8 @@ PREDICTS_map <- ggplot() +
 PREDICTS_map
 ```
 
-
-```{r}
-#| label: tbl-PREDICTS-crosswalk
-
-```
-
 ```{r get table data and prep}
+#| label: tbl-PREDICTS-crosswalk
 
 tab_source <- read.csv(file.path(OUTPUTS, "PREDICTS_source_summary.csv"))
 
@@ -301,7 +306,6 @@ tab_source <- tab_source %>%
   ) 
 
 ```
-
 
 ```{r}
 #| label: tbl-PREDICTS-sources
@@ -335,6 +339,7 @@ $$
 A site-level biodiversity index was calculated as the area-weighted mean of area-adjusted taxon richness across all habitat features within a site. @tbl-biodiversity-coefficients summarises the habitat types, associated coefficients, predicted taxon richness, and data source used for each habitat type (SHOULD THIS BE IN RESULTS RATHER THAN METHODS?).
 
 ```{r}
+#| include: false
 tab_coeffs <- read.csv(file.path(OUTPUTS, "predicts_richness_vals.csv"))
 tab_coeffs <- tab_coeffs %>%
   select(hab, richness, model_cat, Notes, UI) %>%
@@ -366,7 +371,7 @@ Owing to small sample sizes, Nursery and Other settings were excluded from subse
 
 ## What habitats are present on educational sites?
 ```{r}
-
+#| include: false
 n_sites <- NENP_data %>%
   distinct(URN) %>%
   nrow()
@@ -386,6 +391,7 @@ n_sites_80 <- NENP_data %>%
 
 
 ```{r}
+#| include: false
 maps100 <- NENP_data %>%
   filter(percentage_mapped ==100)
 
@@ -425,11 +431,10 @@ greenness <- ggplot(maps100, aes(x = school_type_lumped, y = green_pch, fill = s
     x = "",
     y = "Percentage of green space"
   ) +
-  theme_minimal(base_size = 14) +
+  theme_minimal(base_size = 12) +
   theme(
-    plot.title = element_text(size = 20, face = "bold"),
-    axis.title.x = element_text(size = 16),
-    axis.title.y = element_text(size = 16),
+    axis.title.x = element_text(size = 12),
+    axis.title.y = element_text(size = 12),
     axis.text.x = element_text(size = 12, angle = 45, hjust = 1),
     axis.text.y = element_text(size = 12),
    legend.position = "right"
@@ -442,6 +447,7 @@ greenness
 For the `r n_sites_80` which had mapped more than 80% of their site, trees, grassland and non-permeable surfaces were the most commonly mapped habitats, while mixed woodland, lakes and ancient grazing woodland were the least common (@fig-hab). The distribution of habitat groups was similar across phases of education (@fig-hab-group), with grass and wildflowers and ground without plants being the most common habitat groups across all phases.
 
 ```{r}
+#| include: false
 plot_data <- habitats %>%
   filter(!is.na(hab)) %>%
   distinct(URN, hab, hab_group, type) %>%
@@ -456,27 +462,46 @@ plot_data <- habitats %>%
 
 ```
 
-NEED TO ADJUST SIZE ETC.
 ```{r}
+#| fig-width: 12
+#| fig-height: 6
 #| label: fig-hab
-#| fig-cap: "Distribution of mapped habitats across educational sites with more than 80% site coverage. The bar plot shows the percentage of Nature Park sites containing each habitat group, with separate bars for each object type. Habitats are colour-coded according to the legend."
+#| fig-cap: "Distribution of mapped habitats across educational sites with more than 80% site coverage. The plot shows the percentage of Nature Park sites containing each habitat group, with separate bars for each object type. Habitats are colour-coded according to the legend."
 
-hab_plot <- ggplot(plot_data, aes(reorder(hab, desc(percent)), percent, fill = hab_group)) +
+hab_plot <- ggplot(
+  plot_data,
+  aes(
+    reorder_within(hab, -percent, type),
+    percent,
+    fill = hab_group
+  )
+) +
   geom_col() +
   coord_flip() +
   facet_wrap(~type, scales = "free_y") +
+  tidytext::scale_x_reordered(labels = \(x) gsub("___.*$", "", x)) +
+  scale_y_continuous(expand = expansion(mult = c(0, 0.05))) +
   scale_fill_manual(values = hab_group_cols) +
   labs(
     x = NULL,
     y = "Percentage of sites containing each mapped habitat",
     fill = "Habitat group"
+  ) +
+    theme_minimal(base_size = 12) +
+  theme(
+    axis.title.x = element_text(size = 12),
+    axis.title.y = element_text(size = 12),
+    axis.text.x = element_text(size = 10),
+    axis.text.y = element_text(size = 10),
+   legend.position = "bottom"
   )
 
-hab_plot 
+ hab_plot 
 ```
 
-NEED TO ADJUST FONT SIZE
 ```{r}
+#| fig-width: 12
+#| fig-height: 6
 #| label: fig-hab-group
 #| fig-cap: "Distribution of mapped habitat groups across educational sites with more than 80% site coverage. The bar plot shows percentage of sites containing each habitat group, with separate bars for each phase of education. Habitat groups are colour-coded according to the legend."
 
@@ -491,7 +516,15 @@ habgroup_plot <- habitats %>%
   scale_y_continuous(labels = scales::percent) +
   ylab("Percentage of sites containing each mapped habitat group") +
   xlab("Phase of education") +
-  labs(fill = "Habitat group")
+  labs(fill = "Habitat group") +
+      theme_minimal(base_size = 12) +
+  theme(
+    axis.title.x = element_text(size = 12),
+    axis.title.y = element_text(size = 12),
+    axis.text.x = element_text(size = 10),
+    axis.text.y = element_text(size = 10),
+   legend.position = "bottom"
+  )
 
 habgroup_plot
 
@@ -533,7 +566,6 @@ habitat_summary <- NENP_data %>%
 
 ```
 
-NEED TO ADJUST COL SIZE
 ```{r}
 #| label: tbl-habitat-summary
 
@@ -544,7 +576,7 @@ knitr::kable(
 ```
 
 ```{r}
-#| echo: false
+#| include: false
 # stats
 NENP_data80 <- NENP_data %>%
   filter(percentage_mapped >= 80)
@@ -566,6 +598,7 @@ dunn_res <- dunnTest(
 The median number of habitat types recorded was ten across all phases of education, although variability differed among phases(@tbl-habitat-summary). Habitat richness did not differ significantly among phases of education (Kruskal-Wallis test: χ² = `r round(habitat_richness_kruskal$statistic, 2)`, df = `r habitat_richness_kruskal$parameter`, *p* = `r signif(habitat_richness_kruskal$p.value, 3)`), whereas habitat diversity differed significantly (Kruskal-Wallis test: χ² = `r round(habitat_diversity_kruskal$statistic, 2)`, df = `r habitat_diversity_kruskal$parameter`, *p* = `r signif(habitat_diversity_kruskal$p.value, 3)`). However, post hoc Dunn's tests with Holm correction did not identify significant pairwise differences between phases (all adjusted *p* > 0.05).
 
 ```{r}
+#| include: false
 diversity_summary <- NENP_data80 %>%
   distinct(
     URN,
@@ -597,6 +630,7 @@ diversity_summary <- NENP_data80 %>%
 ```
 
 ```{r}
+#| include: false
 biodiversity_kruskal <- kruskal.test(wt_mean_patch_richness ~ school_type_lumped, data = NENP_data80)
 
 biodiversity_dunn <- dunnTest(
@@ -619,6 +653,8 @@ knitr::kable(
 ```
 
 ```{r}
+#| fig-width: 12
+#| fig-height: 6
 #| label: fig-rich-by-size
 #| fig-cap: "Relationship between weighted mean patch richness and outside area across Nature Parks sites that mapped at least 80% of their site. Points are coloured by phase of education. Outside area is shown on a log scale."
 
@@ -633,18 +669,18 @@ size_by_type <- ggplot(NENP_data80, aes(x = log_outside_area, y = wt_mean_patch_
   ) +
   theme_minimal(base_size = 14) +
   theme(
-    plot.title = element_text(size = 20, face = "bold"),
-    axis.title.x = element_text(size = 16),
-    axis.title.y = element_text(size = 16),
-    axis.text.x = element_text(size = 14),
-    axis.text.y = element_text(size = 14),
-    legend.position = "right"
+    axis.title.x = element_text(size = 12),
+    axis.title.y = element_text(size = 12),
+    axis.text.x = element_text(size = 10),
+    axis.text.y = element_text(size = 10),
+    legend.position = "bottom"
   )
 
 size_by_type
 ```
 
 ```{r}
+#| include: false
 # primary and secondary only
 ps_data <- NENP_data80 %>%
   filter(school_type_lumped %in% c("Primary", "Secondary"))
@@ -656,6 +692,9 @@ ps_data$log_outside_area_c <-
 ps_data$shannon_habitat_c <-
   ps_data$shannon_habitat - mean(ps_data$shannon_habitat, na.rm = TRUE)
 
+```
+
+```{r}
 
 # model
 m3 <- lm(
@@ -669,8 +708,6 @@ s <- summary(m3)
 # f statistic
 f <- s$fstatistic
 ```
-
-Weighted mean patch richness was significantly explained by site area, habitat diversity and phase of education (@tbl-model), (F(`r f[2]`, `r f[3]`) = `r round(f[1], 1)`, p < 0.001), with the model explaining `r round(s$adj.r.squared * 100, 1)`% of the variation in patch richness (adjusted R² = `r round(s$adj.r.squared, 2)`). Patch richness increased with site area but decreased with habitat diversity and secondary schools had lower patch richness than primary schools. The interaction between site area and habitat diversity was significant (@fig-interaction), indicating that the negative relationship between habitat diversity and patch richness became stronger as site area increased.
 
 ```{r}
 #| label: tbl-model
@@ -712,6 +749,7 @@ knitr::kable(
 ```
 
 ```{r}
+#| include: false
 # predictions
 preds <- ggpredict(
   m3,
@@ -724,8 +762,12 @@ preds <- ggpredict(
 
 ```
 
+Weighted mean patch richness was significantly explained by site area, habitat diversity and phase of education (@tbl-model), (F(`r f[2]`, `r f[3]`) = `r round(f[1], 1)`, p < 0.001), with the model explaining `r round(s$adj.r.squared * 100, 1)`% of the variation in patch richness (adjusted R² = `r round(s$adj.r.squared, 2)`). Patch richness increased with site area but decreased with habitat diversity and secondary schools had lower patch richness than primary schools. The interaction between site area and habitat diversity was significant (@fig-interaction), indicating that the negative relationship between habitat diversity and patch richness became stronger as site area increased.
+
 ```{r}
-#| label: fig-interation
+#| fig-width: 12
+#| fig-height: 6
+#| label: fig-interaction
 #| fig-cap: "Model-predicted relationships between habitat diversity (Shannon index) and weighted mean patch richness in primary and secondary schools. Lines show model predictions for site areas at low (−1 SD, dashed), mean (solid), and high (+1 SD, dotted) values of log-transformed site area"
 
 ggplot(
@@ -766,42 +808,45 @@ ggplot(
   theme_classic()
 ```
 
-## Which habitats contribute the most to biodiversity?
-
 ```{r}
+#| include: false
 # just 80% mapped sites
-habitats <- habitats %>%
+habitats80 <- habitats %>%
   filter(percentage_mapped >=80)
 
-habitats <- habitats %>%
+habitats80 <- habitats80 %>%
   mutate(
     hab = as.character(hab),
     hab = ifelse(hab %in% c("N/A", "NA", ""), NA, hab)
   )
 
-habitats$URN <- as.factor(habitats$URN)
+habitats80$URN <- as.factor(habitats80$URN)
 
+```
+
+```{r}
+#| include: false
+# modelling patch richness as a function of habitat type and total area, with URN as a random effect to account for non-independence of patches within sites
 m_hab <- lmer(
   patch_richness ~ hab + log(total_area) + (1 | URN),
-  data = habitats
+  data = habitats80
 )
 
 # singular - including URN does not improve model fit, so removed
 
 m_hab2 <- lm(
   patch_richness ~ hab + log(total_area),
-  data = habitats
+  data = habitats80
 )
 
 s_m_hab2 <- summary(m_hab2)
+s_m_hab2
 hab_means <- emmeans(m_hab2, "hab")
 hab_means_df <- as.data.frame(hab_means)
-
-
 ```
 
 ```{r}
-
+#| include: false
 # match to the habitat lookup table to get the habitat group and colour for plotting
 hab_lookup2 <- hab_lookup %>%
   mutate(hab_key = str_to_lower(hab))
@@ -819,9 +864,12 @@ hab_means_df <- hab_means_df %>%
 
 ```
 
+## Which habitats contribute the most to biodiversity?
+After accounting for patch area, predicted mean patch richness varied substantially among habitat types (@fig-hab-contribution). The highest predicted mean patch richness was exhibited by playing fields and lawns the highest estimated patch richness, followed by bushes, orchards and ancient grazing woodland. Woodland habitats generally ranked highly, whereas ground without plants supported lower patch richness.
+
 ```{r}
 #| label: fig-hab-contribution
-#| fig-cap: "Estimated mean patch richness for habitat types in Nature Park sites mapping more than 80% of their site. Values represent model-predicted richness after accounting for variation in patch area. Bar colours indicate broad habitat groups and error bars represent 95% confidence intervals."
+#| fig-cap: "Estimated mean patch richness for habitat types in Nature Park sites mapping more than 80% of their site. Values represent model-predicted mean patch richness after accounting for variation in patch area. Bar colours indicate broad habitat groups and error bars represent 95% confidence intervals."
 
 ggplot(
   hab_means_df,
@@ -852,23 +900,16 @@ ggplot(
 
 ```
 
-
 ```{r}
-habitats <- habitats %>%
-  mutate(hab_key = tolower(hab)) %>%
-  left_join(
-    hab_lookup %>%
-      mutate(hab_key = tolower(hab)) %>%
-      select(hab_key, hab_group),
-    by = "hab_key"
-  ) %>%
-  select(-hab_key)
-
-hab_summary <- habitats %>%
+#| include: false
+hab_summary_plot <- habitats80 %>%
+  filter(!is.na(total_area)) %>%
+  filter(!is.na(patch_richness)) %>%
+  filter(!is.na(hab)) %>%
   group_by(hab, hab_group) %>%
   summarise(
-    mean_area = mean(total_area, na.rm = TRUE),
-    mean_richness = mean(patch_richness, na.rm = TRUE),
+    mean_area = mean(total_area),
+    mean_richness = mean(patch_richness),
     n = n(),
     .groups = "drop"
   )
@@ -876,14 +917,28 @@ hab_summary <- habitats %>%
 ```
 
 ```{r}
-hab_summary_plot <- hab_summary %>%
-  filter(
-    !is.na(mean_area),
-    mean_area > 0
+#| include: false
+# match to get nice formatted names for colours
+hab_summary_plot <- hab_summary_plot %>%
+  mutate(hab_key = tolower(hab)) %>%
+  left_join(
+    hab_lookup2 %>%
+      select(hab_key, hab_label = hab, hab_group_label = hab_group),
+    by = "hab_key"
   )
+
+hab_summary_plot <- hab_summary_plot %>%
+  select(-hab_key, -hab_group, -hab) %>%
+  rename(hab = hab_label, hab_group = hab_group_label)
+
 ```
 
+Although playing fields and lawns supported the highest estimated patch richness, the area-richness relationship revealed that this habitat also tended to occupy large areas and occur frequently across schools (@fig-bubble-plot). By contrast, orchards and ancient grazing woodland supported disproportionately high richness relative to their average area, suggesting that these habitats may provide particularly high biodiversity value per unit area. Woodland habitats generally ranked among the most biodiverse habitat types, whereas non-natural surfaces supported lower richness.
+
 ```{r}
+#| label: fig-bubble-plot
+#| fig-cap: "Bubble plot of mean patch area and richness for habitat types in Nature Park sites mapping more than 80% of their site. Values represent model-predicted mean patch richness. Bubble sizes indicate the number of patches within each habitat type."
+
 # bubble plot - area and richness
 
 ggplot(
@@ -896,36 +951,51 @@ ggplot(
   )
 ) +
   geom_point(alpha = 0.8) +
+  geom_text_repel(
+    aes(label = hab),
+    size = 4,
+    point.padding = 0.2,
+    box.padding = 0.2,
+    min.segment.length = 0,
+    segment.size = 0.3,
+    segment.color = "grey50",
+    show.legend = FALSE
+  ) +
   geom_smooth(
     method = "lm",
     se = FALSE,
     colour = "black",
-    linewidth = 0.8
+    linewidth = 0.8,
+    show.legend = FALSE
   ) +
   scale_colour_manual(values = hab_group_cols) +
   scale_x_log10() +
-  scale_size(range = c(4, 15), breaks = c(10, 50, 100, 250), labels = scales::comma) +
+  scale_size(
+    range = c(4, 15),
+    breaks = c(10, 50, 100, 250),
+    labels = scales::comma
+  ) +
   labs(
-    x = "Mean patch area",
-    y = "Mean patch richness",
+    x = "Mean patch area in Nature Park sites mapped more than 80% of their site (m²)",
+    y = "Model-predicted mean patch richness",
     size = "Number of patches",
-    colour = "Habitat group") +
+    colour = "Habitat group"
+  ) +
   theme_classic()
-```
 
-```{r}
-hist(hab_summary_plot$n)
 ```
 
 
 # Discussion
-
 STILL TO DO ONCE RESULTS CHECKED AND FINALISED
 
-Limitations
-Not included where the sites is / surrounding area
-Modelled not actual – benefits of bring in biodiversity measurements to support / ground truth modelled estimates
-Further work - estimating gamma diversity, comparing to land use satellite maps / ground truthing of habitat classifications / potential of machine learning
+## Limitations to cover
+- Not included where the sites is / surrounding area
+- Limited assessment of accuracy of habitat mapping (e.g. ground truthing)
+- Uncertainty over size of point and line features
+- Some habitat estimates have been derived from other sources (Phillips et al. 2017) and may not be directly comparable to PREDICTS data, and others have no data (most of the microhabitats) or have been assigned a richness value of 0. This may lead to underestimation of biodiversity potential in some habitats.
+- Modelled not actual – benefits of bring in biodiversity measurements to support / ground truth modelled estimates
+- Further work - estimating gamma diversity, comparing to land use satellite maps / ground truthing of habitat classifications / potential of machine learning
 
 # References
 
