@@ -496,7 +496,6 @@ hab_plot <- ggplot(
    legend.position = "bottom"
   )
 
- hab_plot 
 ```
 
 ```{r}

@@ -342,6 +342,40 @@ habitats %>%
 
 ```
 
+```{r}
+plot_data <- habitats %>%
+  filter(!is.na(hab)) %>%
+  distinct(URN, hab, hab_group, type) %>%
+  count(type, hab, hab_group) %>%
+  left_join(
+    habitats %>%
+      distinct(URN, type) %>%
+      count(type, name = "n_schools"),
+    by = "type"
+  ) %>%
+  mutate(percent = 100 * n / n_schools)
+
+plot_data <- plot_data %>%
+  filter(type == "area")
+```
+
+```{r}
+ggplot(plot_data, aes(reorder(hab, desc(percent)), percent, fill = hab_group)) +
+  geom_col() +
+  coord_flip() +
+  scale_fill_manual(values = hab_group_cols) +
+  labs(
+    x = NULL,
+    y = "Percentage of sites containing each mapped habitat",
+    fill = "Habitat group"
+  )
+
+ggsave(
+  "habs.png",
+  plot = get_last_plot())
+
+```
+
 Habitat types split into the habitat types points area line
 ```{r}
 plot_data <- habitats %>%
