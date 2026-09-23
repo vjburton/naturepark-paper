@@ -40,6 +40,10 @@ site_data <- read_excel(file.path(OUTPUTS, "NENP_data_clean.xlsx"))
 habitats <- readRDS(file.path(file.path(OUTPUTS, "site_data_with_patch_richness.rds")))
 ```
 
+```{r}
+table(NENP$phase_of_education)
+```
+
 Recode school types
 ```{r}
 
@@ -53,6 +57,10 @@ NENP <- NENP %>%
   mutate(school_type_lumped = factor(school_type_lumped,
                                      levels = c("Nursery", "Primary", "Secondary", "Other")))
 
+```
+
+```{r}
+table(NENP$school_type_lumped, NENP$phase_of_education)
 ```
 
 ```{r}
