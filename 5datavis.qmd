@@ -41,7 +41,18 @@ habitats <- readRDS(file.path(file.path(OUTPUTS, "site_data_with_patch_richness.
 ```
 
 ```{r}
-table(NENP$phase_of_education)
+# copy across the urban rural flag
+NENP <- NENP %>%
+  left_join(
+    site_data %>% select(URN, Urban_rural_flag),
+    by = "URN"
+  )
+
+habitats <- habitats %>%
+  left_join(
+    site_data %>% select(URN, Urban_rural_flag),
+    by = "URN"
+  )
 ```
 
 Recode school types
@@ -57,10 +68,6 @@ NENP <- NENP %>%
   mutate(school_type_lumped = factor(school_type_lumped,
                                      levels = c("Nursery", "Primary", "Secondary", "Other")))
 
-```
-
-```{r}
-table(NENP$school_type_lumped, NENP$phase_of_education)
 ```
 
 ```{r}
@@ -98,6 +105,11 @@ hab_group_cols <- c(
   "microhabitat" = "black",
   "vegetable and fruit trees" = unname(nenp_all["butterfly"]),
   "green roofs and walls" = unname(nenp_all["ivy"])
+)
+
+urb_cols <-c(
+  "Urban" = "#AABCBC",
+  "Rural" = "#849A32"
 )
 
 ```
@@ -184,6 +196,33 @@ greenness
 
 ```
 
+# Urban vs rural schools
+
+```{r}
+# only 8 rural schools have fully mapped habitats
+table(maps100$Urban_rural_flag)
+```
+
+```{r}
+ggplot(maps100, aes(x = Urban_rural_flag, y = green_pch, fill = Urban_rural_flag)) +
+  geom_violin(trim = TRUE, adjust = 0.6, color = NA, width = 0.9) + # bounded % data
+  geom_boxplot(fill = "white", width = 0.06, outlier.shape = NA, color = "black", linewidth = 0.35, median.linewidth = 0.6) +
+  scale_fill_manual(values = c("#849A32","#AABCBC"), drop = FALSE, name = "Urban or rural") +
+  scale_x_discrete(labels = labels_map) +
+  labs(
+    x = "",
+    y = "Percentage green space"
+  ) +
+  theme_minimal(base_size = 14) +
+  theme(
+    plot.title = element_text(size = 20, face = "bold"),
+    axis.title.x = element_text(size = 16),
+    axis.title.y = element_text(size = 16),
+    axis.text.x = element_text(size = 12),
+    axis.text.y = element_text(size = 12),
+   legend.position = "right"
+  )
+```
 
 # Do some exploratory analysis
 Just include those who have mapped at least 80% of the site
@@ -204,6 +243,7 @@ Check URNs match between the datasets
 ```{r}
 setdiff(maps80$URN, site_data80$URN)
 setdiff(maps80$URN, habitats80$URN)
+
 ```
 
 Stats for manuscript
@@ -316,6 +356,67 @@ kruskal.test(n_habs ~ school_type_lumped,
              data = habitats_unique)
 ```
 
+
+## Urban and rural
+
+```{r}
+hab_type_means2 <- habitats80 %>%
+  distinct(URN, Urban_rural_flag, n_habs) %>%
+  group_by(Urban_rural_flag) %>%
+  summarise(
+    n = n(),
+    mean = mean(n_habs, na.rm = TRUE),
+    sd = sd(n_habs, na.rm = TRUE),
+    min = min(n_habs, na.rm = TRUE),
+    max = max(n_habs, na.rm = TRUE),
+    .groups = "drop"
+  )
+
+hab_type_means2
+```
+
+```{r}
+maps80 %>%
+  distinct(URN, Urban_rural_flag, shannon_habitat) %>%
+  ggplot(aes(Urban_rural_flag, shannon_habitat)) +
+  geom_boxplot()
+```
+
+```{r}
+maps80 %>%
+  distinct(URN, Urban_rural_flag, wt_mean_patch_richness) %>%
+  ggplot(aes(Urban_rural_flag, wt_mean_patch_richness)) +
+  geom_boxplot()
+```
+
+Sig wt mean patch richness but not habitats
+```{r}
+kruskal.test(shannon_habitat ~ Urban_rural_flag,
+             data = maps80)
+```
+
+```{r}
+kruskal.test(wt_mean_patch_richness ~ Urban_rural_flag,
+             data = maps80)
+```
+
+```{r}
+
+habitats_unique <- habitats80 %>%
+  distinct(URN, Urban_rural_flag, n_habs)
+
+habitats_unique %>%
+  distinct(URN, Urban_rural_flag, n_habs) %>%
+  ggplot(aes(Urban_rural_flag, n_habs)) +
+  geom_boxplot() +
+  geom_jitter(width = 0.2, alpha = 0.3)
+
+```
+
+```{r}
+kruskal.test(n_habs ~ Urban_rural_flag,
+             data = habitats_unique)
+```
 
 Habitats in school grounds by type of school - which are most common
 ```{r}
@@ -483,6 +584,68 @@ ggplot() +
   )
 ```
 
+How about between urban and rural schools? - no
+
+```{r}
+# site x habitat matrix
+comm <- habitats %>%
+  filter(!is.na(hab),
+  !is.na(Urban_rural_flag)  
+  ) %>%
+  distinct(URN, Urban_rural_flag, hab) %>%
+  mutate(value = 1) %>%
+  pivot_wider(
+    names_from = hab,
+    values_from = value,
+    values_fill = 0
+  )
+
+# separate from metadata
+
+meta <- comm %>%
+  select(URN, Urban_rural_flag)
+
+hab_mat <- comm %>%
+  select(-URN, -Urban_rural_flag)
+
+dist_mat <- vegdist(hab_mat, method = "jaccard")
+
+adonis2(
+  dist_mat ~ Urban_rural_flag,
+  data = meta
+)
+
+```
+
+```{r}
+nmds <- metaMDS(hab_mat, distance = "jaccard")
+
+site_scores <- as.data.frame(scores(nmds, display = "sites"))
+site_scores$Urban_rural_flag <- meta$Urban_rural_flag
+
+hab_scores <- as.data.frame(scores(nmds, display = "species"))
+hab_scores$hab <- rownames(hab_scores)
+```
+
+```{r}
+ggplot() +
+  geom_point(
+    data = site_scores,
+    aes(NMDS1, NMDS2, colour = Urban_rural_flag),
+    alpha = 0.5
+  ) +
+  stat_ellipse(
+    data = site_scores,
+    aes(NMDS1, NMDS2, colour = Urban_rural_flag),
+    linewidth = 1
+  ) +
+  geom_text(
+    data = hab_scores,
+    aes(NMDS1, NMDS2, label = hab),
+    size = 3
+  )
+```
+
 Biodiversity by size of site
 
 Counts to make a label for legend
@@ -556,7 +719,7 @@ School type and biodiversity violin
 p <- ggplot(maps80, aes(x = school_type_lumped, y = wt_mean_patch_richness, fill = school_type_lumped)) +
   geom_violin(trim = FALSE, color = NA) +
   geom_boxplot(width = 0.1, fill = "white", outlier.shape = NA, color = "black", linewidth = 0.4) +
-  scale_fill_manual(values = fill_cols, drop = FALSE) +
+  scale_fill_manual(values = edu_cols, drop = FALSE) +
   scale_x_discrete(labels = labels_map) +   # <-- apply labels here
   labs(title = "Biodiversity by phase of education",
        x = "Phase of education",
@@ -573,6 +736,30 @@ p <- ggplot(maps80, aes(x = school_type_lumped, y = wt_mean_patch_richness, fill
 
 
 p
+
+
+```
+
+Biodiversity and urban rural
+```{r}
+ggplot(maps80, aes(x = Urban_rural_flag, y = wt_mean_patch_richness, fill = Urban_rural_flag)) +
+  geom_violin(trim = FALSE, color = NA) +
+  geom_boxplot(width = 0.1, fill = "white", outlier.shape = NA, color = "black", linewidth = 0.4) +
+  scale_fill_manual(values = urb_cols, drop = FALSE) +
+  scale_x_discrete(labels = labels_map) +   # <-- apply labels here
+  labs(title = "Biodiversity by urban or rural",
+       x = "Urban or rural",
+       y = "Weighted Mean Patch Richness") +
+  theme_minimal(base_size = 14) +
+  theme(
+    plot.title = element_text(size = 20, face = "bold"),
+    axis.title.x = element_text(size = 16, margin = margin(t = 10)),
+    axis.title.y = element_text(size = 16, margin = margin(r = 10)),
+    axis.text.x  = element_text(size = 13),
+    axis.text.y  = element_text(size = 14),
+    legend.position = "none"
+  )
+
 
 
 ```
@@ -631,9 +818,31 @@ ps_data %>%
 
 ```
 
+# Are rural schools bigger? no
+```{r}
+maps80 %>%
+  group_by(Urban_rural_flag) %>%
+  summarise(
+    n = n(),
+    median_area = median(outside_area, na.rm = TRUE),
+    Q25 = quantile(outside_area, 0.25, na.rm = TRUE),
+    Q75 = quantile(outside_area, 0.75, na.rm = TRUE)
+  )
+
+```
+
+# Make urban baseline
+
+```{r}
+ps_data$Urban_rural_flag <- relevel(
+  factor(ps_data$Urban_rural_flag),
+  ref = "Urban"
+)
+```
+
 # Model with size and habitats as covariate
 
-Scale and centre first
+Centre first
 
 ```{r}
 ps_data$log_outside_area_c <- scale(ps_data$log_outside_area,
@@ -645,6 +854,24 @@ ps_data$shannon_habitat_c <- scale(ps_data$shannon_habitat,
                                    scale = FALSE)
 
 ```
+
+Correlation
+```{r}
+cor(
+  ps_data$log_outside_area_c,
+  ps_data$shannon_habitat_c,
+  use = "complete.obs"
+)
+
+ggplot(ps_data, aes(log_outside_area_c, shannon_habitat_c)) +
+  geom_point() +
+  geom_smooth(method = "lm")
+
+vif(m2)
+
+# less than 2 for all variables, so no concerning collinearity
+```
+
 
 ```{r}
 m1 <- lm(wt_mean_patch_richness ~ log_outside_area_c + school_type_lumped, data = ps_data)
@@ -666,38 +893,37 @@ summary(m2)
 anova(m1, m2)
 ```
 
-Correlation
-```{r}
-cor(
-  ps_data$log_outside_area_c,
-  ps_data$shannon_habitat_c,
-  use = "complete.obs"
-)
-
-ggplot(ps_data, aes(log_outside_area_c, shannon_habitat_c)) +
-  geom_point() +
-  geom_smooth(method = "lm")
-
-vif(m2)
-
-# less than 2 for all variables, so no concerning collinearity
-```
-
-Interaction - significant, but not very strong
-
 ```{r}
 m3 <- lm(
-  wt_mean_patch_richness ~ log_outside_area_c * shannon_habitat_c +
-    school_type_lumped,
+  wt_mean_patch_richness ~ log_outside_area_c + shannon_habitat_c + school_type_lumped + Urban_rural_flag,
+  data = ps_data
+)
+summary(m3)
+```
+
+
+```{r}
+summary(m2)
+summary(m3)
+
+anova(m2, m3)
+```
+
+
+Interaction significant
+
+```{r}
+m4 <- lm(
+  wt_mean_patch_richness ~ + Urban_rural_flag + school_type_lumped + log_outside_area_c * shannon_habitat_c,
   data = ps_data
 )
 
-anova(m2, m3)
+anova(m3, m4)
 
 ```
 
 ```{r}
-summary(m3)
+summary(m4)
 ```
 
 Adjusted R² = 0.579
@@ -717,49 +943,36 @@ Mean patch richness may not
 Adding lots of habitats is not necessarily a way of increasing diversity, quality is important too
 In larger grounds, creating additional habitat types may not increase average richness within existing patches (negative habitat-diversity interaction)
 
+Adding in urban rural data so baseline is Urban Primary school
+Rural more mean patch richness
+Primary more mean patch richness
+Larger sites strongest predictor of mean patch richness
+Still have that interaction effect between area and habitat diversity
+
+
+type II ANOVA to look at variation each term explains
+library effectsize can can calculate these
+relative importance % R like I did in my thesis
+calc.relimp library library(relaimpo) - take care with continuous and category though - have a read on the package
+
 Interactive plot
 ```{r}
 interact_plot(
-  m3,
+  m4,
   pred = shannon_habitat_c,
   modx = log_outside_area_c
 )
 ```
 
-
-Habitat relationship
-```{r}
-
-ggplot(ps_data,
-       aes(shannon_habitat, wt_mean_patch_richness)) +
-  geom_point(alpha = 0.5) +
-  geom_smooth(method = "lm")
-```
-
-Size relationship
-```{r}
-ggplot(ps_data,
-       aes(log_outside_area, wt_mean_patch_richness)) +
-  geom_point(alpha = 0.5) +
-  geom_smooth(method = "lm")
-```
-
 Effect plot
-
 ```{r}
-
-pred_area <- ggpredict(m3, terms = "log_outside_area")
+pred_area <- ggpredict(m4, terms = "school_type_lumped")
 plot(pred_area)
 
 ```
 
 ```{r}
-pred_hab <- ggpredict(m3, terms = "shannon_habitat")
-plot(pred_hab)
-```
-
-```{r}
-pred_hab <- ggpredict(m3, terms = "school_type_lumped")
+pred_hab <- ggpredict(m4, terms = "shannon_habitat_c")
 plot(pred_hab)
 ```
 
