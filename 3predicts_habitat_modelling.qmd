@@ -472,9 +472,6 @@ crosswalk <- crosswalk %>%
 
 ```
 
-
-
-
 # Habitat groups
 # Trees
 ```{r}

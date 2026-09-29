@@ -13,6 +13,10 @@ author:
     affiliations:
       - id: nhm
 
+  - name: Alexa Varah
+    affiliations:
+      - id: nhm
+
   - name: Lucy D. Robinson
     affiliations:
       - id: nhm
@@ -54,6 +58,15 @@ library(stringr)
 library(tidytext)
 ```
 
+
+```{r}
+# Figure directory
+fig_dir <- file.path(OUTPUTS, "figs")
+dir.create(fig_dir, showWarnings = FALSE, recursive = TRUE)
+
+```
+
+
 ```{r set up author contributions}
 credit <- list(
   Conceptualization = "V.J.B., L.D.R.",
@@ -69,7 +82,7 @@ credit <- list(
   Validation = "V.J.B.",
   Visualization = "V.J.B.",
   "Writing – Original Draft Preparation" = "V.J.B.",
-  "Writing – Review & Editing" = "V.J.B., L.D.R., A.P."
+  "Writing – Review & Editing" = "V.J.B., L.D.R., A.P., A.V."
 )
 ```
 
@@ -291,6 +304,17 @@ PREDICTS_map <- ggplot() +
   theme_minimal()
 
 PREDICTS_map
+
+ggsave(
+  "PREDICTS_map.png",
+  plot = get_last_plot(),
+  path = "fig_dir"
+  scale = 1,
+  width = 12,
+  height = 6,
+  units = c("in"),
+  dpi = 700
+)
 ```
 
 
@@ -384,44 +408,7 @@ greeness_wilcox_test <- wilcox.test(
 )
 ```
 
-As of `r format(data_date, "%e %B %Y")` a total of `r scales::comma(n_sites)` sites had started habitat mapping, `r n_sites_100` of which had mapped their entire site. For sites that had completed mapping of their entire site, the median proportion of green space was `r round(median(maps100$green_pch), 1)`% (interquartile range: `r round(quantile(maps100$green_pch, 0.25), 1)`-`r round(quantile(maps100$green_pch, 0.75), 1)`%). Non-primary education sites had a higher median proportion of green space than primary sites (`r round(median(filter(maps100, school_type_lumped != "Primary")$green_pch), 1)`% vs. `r round(median(filter(maps100, school_type_lumped == "Primary")$green_pch), 1)`%, respectively; @fig-greenness). A Wilcoxon rank-sum test indicated a significant difference between groups (*W* = `r round(greeness_wilcox_test$statistic, 1)`, *p* = `r signif(greeness_wilcox_test$p.value, 3)`).
-
-NOTE - I'M NOT SURE THIS IS PARTICULARY INTERESTING - THOUGHTS ON WHETHER TO KEEP? I will need to add into methods if yes.
-
-```{r}
-#| label: fig-greenness
-#| fig-cap: "Distribution of the percentage of green space within educational grounds by phase of education, including only sites that completed mapping of their entire site (100% site coverage). Violin plots show the density of values for primary and non-primary education sites, with embedded boxplots indicating the median and interquartile range. Width of the violin plots reflects the relative frequency of observations at different levels of green space."
-
-sample_sizes <- maps100 %>%
-  count(school_type_lumped, name = "n")
-
-labels_map <- sample_sizes %>%
-  mutate(label = paste0(as.character(school_type_lumped), " (n=", n, ")")) %>%
-  { setNames(.$label, as.character(.$school_type_lumped)) }
-
-greenness <- ggplot(maps100, aes(x = school_type_lumped, y = green_pch, fill = school_type_lumped)) +
-  geom_violin(trim = TRUE, adjust = 0.6, color = NA, width = 0.9) + # bounded % data
-  geom_boxplot(fill = "white", width = 0.06, outlier.shape = NA, color = "black", linewidth = 0.35, median.linewidth = 0.6) +
-  scale_fill_manual(values = c("#849A32","#AABCBC"), drop = FALSE, name = "Phase of education") +
-  scale_x_discrete(labels = labels_map) +
-  labs(
-    x = "",
-    y = "Percentage of green space"
-  ) +
-  theme_minimal(base_size = 12) +
-  theme(
-    axis.title.x = element_text(size = 12),
-    axis.title.y = element_text(size = 12),
-    axis.text.x = element_text(size = 12, angle = 45, hjust = 1),
-    axis.text.y = element_text(size = 12),
-   legend.position = "right"
-  )
-
-greenness
-
-```
-
-For the `r n_sites_80` which had mapped more than 80% of their site, trees, grassland and non-permeable surfaces were the most commonly mapped habitats, while mixed woodland, lakes and ancient grazing woodland were the least common (@fig-hab). The distribution of habitat groups was similar across phases of education (@fig-hab-group), with grass and wildflowers and ground without plants being the most common habitat groups across all phases.
+As of `r format(data_date, "%e %B %Y")` a total of `r scales::comma(n_sites)` sites had started habitat mapping, `r n_sites_100` of which had mapped their entire site. For the `r n_sites_80` which had mapped more than 80% of their site, trees, grassland and non-permeable surfaces were the most commonly mapped habitats, while mixed woodland, lakes and ancient grazing woodland were the least common (@fig-hab). The distribution of habitat groups was similar across phases of education (@fig-hab-group), with grass and wildflowers and ground without plants being the most common habitat groups across all phases.
 
 ```{r}
 #| include: false
@@ -440,7 +427,6 @@ plot_data <- habitats %>%
 ```
 
 ```{r}
-t
 #| label: fig-hab
 #| fig-cap: "Distribution of mapped habitats across educational sites with more than 80% site coverage. The plot shows the percentage of Nature Park sites containing each habitat group, with separate bars for each object type. Habitats are colour-coded according to the legend."
 
@@ -472,6 +458,19 @@ hab_plot <- ggplot(
    legend.position = "bottom"
   )
 
+hab_plot
+
+ggsave(
+  "hab_plot.png",
+  plot = get_last_plot(),
+  path = "fig_dir"
+  scale = 1,
+  width = 12,
+  height = 6,
+  units = c("in"),
+  dpi = 700
+)
+
 ```
 
 ```{r}
@@ -502,6 +501,18 @@ habgroup_plot <- habitats %>%
   )
 
 habgroup_plot
+
+ggsave(
+  "habgroup_plot.png",
+  plot = get_last_plot(),
+  path = "fig_dir"
+  scale = 1,
+  width = 12,
+  height = 6,
+  units = c("in"),
+  dpi = 700
+)
+
 
 ```
 
@@ -652,6 +663,17 @@ size_by_type <- ggplot(NENP_data80, aes(x = log_outside_area, y = wt_mean_patch_
   )
 
 size_by_type
+
+ggsave(
+  "size_by_type.png",
+  plot = get_last_plot(),
+  path = "fig_dir"
+  scale = 1,
+  width = 12,
+  height = 6,
+  units = c("in"),
+  dpi = 700
+)
 ```
 
 ```{r}
@@ -781,6 +803,17 @@ ggplot(
     linetype = "Site area"
   ) +
   theme_classic()
+
+ggsave(
+  "fig-interaction.png",
+  plot = get_last_plot(),
+  path = "fig_dir"
+  scale = 1,
+  width = 12,
+  height = 6,
+  units = c("in"),
+  dpi = 700
+)
 ```
 
 ```{r}
@@ -872,7 +905,16 @@ ggplot(
   ) +
   theme_minimal()
 
-
+ggsave(
+  "fig-hab-contribution.png",
+  plot = get_last_plot(),
+  path = "fig_dir"
+  scale = 1,
+  width = 12,
+  height = 6,
+  units = c("in"),
+  dpi = 700
+)
 ```
 
 ```{r}
@@ -958,6 +1000,17 @@ ggplot(
   ) +
   theme_classic()
 
+ggsave(
+  "fig-bubble-plot.png",
+  plot = get_last_plot(),
+  path = "fig_dir"
+  scale = 1,
+  width = 12,
+  height = 6,
+  units = c("in"),
+  dpi = 700
+)
+
 ```
 
 
@@ -1003,9 +1056,9 @@ The National Education Nature Park has been developed by a partnership led by th
 tab_source <- read.csv(file.path(OUTPUTS, "PREDICTS_source_summary.csv"))
 
 tab_source <- tab_source %>%
-  select(num_studies, num_sites, major_taxonomic_groups) %>%
+  select(Reference, num_studies, num_sites, major_taxonomic_groups) %>%
   rename(
-   # "Reference" = reference,
+    "Reference" = Reference,
     "Number of studies" = num_studies,
     "Number of sites" = num_sites,
     "Major taxonomic groups sampled" = major_taxonomic_groups
