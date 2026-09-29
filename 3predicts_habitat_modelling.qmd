@@ -144,6 +144,21 @@ nrow(PREDICTS)
 
 ```
 
+Get and update the bib data
+
+```{r}
+bib <- readRDS(file.path(OUTPUTS, "PREDICTS_NENP_bib.rds"))
+```
+
+```{r}
+IDS <- unique(PREDICTS$Source_ID)
+
+bib <- bib %>%
+  filter(Source_ID %in% IDS)
+
+```
+
+
 Table of the number of Studies and Sites for each Source_ID, plus taxonomic group, to include in the manuscript
 ```{r}
 PREDICTS_tab <- PREDICTS %>%
@@ -157,6 +172,25 @@ PREDICTS_tab <- PREDICTS %>%
     )
   )
 
+```
+
+Add bib data
+```{r}
+PREDICTS_tab <- PREDICTS_tab %>%
+  left_join(
+    bib %>% select(Source_ID, Reference),
+    by = "Source_ID"
+  )
+
+```
+
+```{r}
+
+PREDICTS_tab <- PREDICTS_tab %>%
+  select(Reference, -Source_ID, everything())  
+```
+
+```{r}
 write.csv(PREDICTS_tab, file.path(OUTPUTS, "PREDICTS_source_summary.csv"), row.names = FALSE)
 ```
 
