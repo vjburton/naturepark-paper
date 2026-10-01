@@ -221,13 +221,6 @@ habitat_summary <- site_data %>%
 habitat_summary
 ```
 
- # Drop sites that haven't mapped at least 5% of the site
-```{r}
-site_data <- site_data %>%
-  filter(!is.na(percentage_mapped),
-         percentage_mapped > 5)
-```
-
 # Summary for export
 ```{r}
 habitat_summary_export <- site_data %>%
