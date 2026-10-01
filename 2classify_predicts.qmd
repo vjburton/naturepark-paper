@@ -114,16 +114,16 @@ NENP <- NENP %>%
   ))
 ```
 
-
-Rangeland minimal and light
+Pasture minimal and light
 ```{r}
 NENP <- NENP %>%
   mutate(hab = case_when(is.na(hab) &
-	LUH2 == "Rangelands" &
-  LUH2_use_intensity %in% c("Minimal", "Light") ~ "Range_Min_Light",
+	Predominant_habitat == "Pasture" &
+  Use_intensity %in% c("Minimal", "Light") ~ "Pasture_Min_Light",
   TRUE ~ hab
   ))
 ```
+
 
 Copy across everything else left Predominant_habitat and Use_intensity
 ```{r}
@@ -195,7 +195,7 @@ table(NENP$hab, useNA = "always")
 
 # get bibliographic info
 ```{r}
-PREDICTS_bib <- read.csv(file.path(INPUTS, "PREDICTS_bib.csv"))
+PREDICTS_bib <- readRDS(file.path(INPUTS, "PREDICTS_bib2023.rds"))
 ```
 
 ```{r}

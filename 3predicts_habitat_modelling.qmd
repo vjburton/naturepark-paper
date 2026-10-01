@@ -156,6 +156,12 @@ IDS <- unique(PREDICTS$Source_ID)
 bib <- bib %>%
   filter(Source_ID %in% IDS)
 
+# make new column for reference by concating first author and year
+bib <- bib %>%
+  mutate(
+    Reference = paste(First_author_surname, "et al.", Year_of_publication, sep = ", ")
+  )
+
 ```
 
 
@@ -233,14 +239,6 @@ ggplot() +
 ```
 
 ```{r}
-ggsave(
-  file.path(OUTPUTS, "figs", "PREDICTS_map.png"),
-  plot = last_plot(),   
-  width = 180, height = 120, units = "mm", dpi = 300
-)
-```
-
-```{r}
 table(PREDICTS$hab)
 ```
 
@@ -257,7 +255,7 @@ max(PREDICTS$Taxon_richness)
 
 # Taxon richness model - habitat
 ```{r}
-model_TR_hab <- glmmTMB(Taxon_richness ~ hab + (1|SS) + (1|SSB),
+model_TR_hab <- glmmTMB::glmmTMB(Taxon_richness ~ hab + (1|SS) + (1|SSB),
                  nbinom2(link = "log"), ziformula = ~ 1,
                  data = PREDICTS)
 
@@ -267,6 +265,7 @@ model_TR_hab <- glmmTMB(Taxon_richness ~ hab + (1|SS) + (1|SSB),
 summary(model_TR_hab)
 ```
 
+# plot
 ```{r}
 emm <- emmeans(model_TR_hab, ~ hab, type = "response")
 emm_df <- as.data.frame(emm)
@@ -288,7 +287,7 @@ ggplot(emm_df,
 
 ```
 
-
+# checks - commented out for now as takes a while to run
 ```{r}
 #simres <- simulateResiduals(model_TR_hab)
 ```
@@ -301,7 +300,7 @@ ggplot(emm_df,
 #testZeroInflation(simres)
 ```
 
-# Extract coefficients and predicted values for each habitat type
+# Once happy, extract coefficients and predicted values for each habitat type
 ```{r}
 # Habitat model
 hab_richness <- data.frame(
@@ -355,7 +354,7 @@ meadow <- Phillips %>%
   summarise(
 Habitat = "Meadow",
     Phillips_richness = mean(Phillips_richness, na.rm = TRUE),
-    PREDICTS = "Range_Min_Light"
+    PREDICTS = "Pasture_Min_Light"
   )
 Phillips <- bind_rows(Phillips, meadow)
 
