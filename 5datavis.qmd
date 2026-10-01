@@ -44,13 +44,13 @@ habitats <- readRDS(file.path(file.path(OUTPUTS, "site_data_with_patch_richness.
 # copy across the urban rural flag
 NENP <- NENP %>%
   left_join(
-    site_data %>% select(URN, Urban_rural_flag),
+    site_data %>% select(URN, Urban_rural_flag, ruc_name),
     by = "URN"
   )
 
 habitats <- habitats %>%
   left_join(
-    site_data %>% select(URN, Urban_rural_flag),
+    site_data %>% select(URN, Urban_rural_flag, ruc_name),
     by = "URN"
   )
 ```
@@ -361,8 +361,8 @@ kruskal.test(n_habs ~ school_type_lumped,
 
 ```{r}
 hab_type_means2 <- habitats80 %>%
-  distinct(URN, Urban_rural_flag, n_habs) %>%
-  group_by(Urban_rural_flag) %>%
+  distinct(URN, Urban_rural_flag, ruc_name, n_habs) %>%
+  group_by(Urban_rural_flag, ruc_name) %>%
   summarise(
     n = n(),
     mean = mean(n_habs, na.rm = TRUE),
@@ -384,8 +384,23 @@ maps80 %>%
 
 ```{r}
 maps80 %>%
+  distinct(URN, ruc_name, shannon_habitat) %>%
+  ggplot(aes(ruc_name, shannon_habitat)) +
+  geom_boxplot()
+```
+
+
+```{r}
+maps80 %>%
   distinct(URN, Urban_rural_flag, wt_mean_patch_richness) %>%
   ggplot(aes(Urban_rural_flag, wt_mean_patch_richness)) +
+  geom_boxplot()
+```
+
+```{r}
+maps80 %>%
+  distinct(URN, ruc_name, wt_mean_patch_richness) %>%
+  ggplot(aes(ruc_name, wt_mean_patch_richness)) +
   geom_boxplot()
 ```
 
@@ -396,7 +411,17 @@ kruskal.test(shannon_habitat ~ Urban_rural_flag,
 ```
 
 ```{r}
+kruskal.test(shannon_habitat ~ ruc_name,
+             data = maps80)
+```
+
+```{r}
 kruskal.test(wt_mean_patch_richness ~ Urban_rural_flag,
+             data = maps80)
+```
+
+```{r}
+kruskal.test(wt_mean_patch_richness ~ ruc_name,
              data = maps80)
 ```
 
@@ -415,6 +440,26 @@ habitats_unique %>%
 
 ```{r}
 kruskal.test(n_habs ~ Urban_rural_flag,
+             data = habitats_unique)
+```
+
+So variable!
+```{r}
+
+habitats_unique <- habitats80 %>%
+  distinct(URN, ruc_name, n_habs)
+
+habitats_unique %>%
+  distinct(URN, ruc_name, n_habs) %>%
+  ggplot(aes(ruc_name, n_habs)) +
+  geom_boxplot() +
+  geom_jitter(width = 0.2, alpha = 0.3)
+
+```
+
+No sig differences
+```{r}
+kruskal.test(n_habs ~ ruc_name,
              data = habitats_unique)
 ```
 
@@ -761,8 +806,29 @@ ggplot(maps80, aes(x = Urban_rural_flag, y = wt_mean_patch_richness, fill = Urba
   )
 
 
+```
+
+```{r}
+ggplot(maps80, aes(x = ruc_name, y = wt_mean_patch_richness, fill = ruc_name)) +
+  geom_violin(trim = FALSE, color = NA) +
+  geom_boxplot(width = 0.1, fill = "white", outlier.shape = NA, color = "black", linewidth = 0.4) +
+  #scale_fill_manual(values = urb_cols, drop = FALSE) +
+  #scale_x_discrete(labels = labels_map) +   # <-- apply labels here
+  labs(title = "Biodiversity by urbanisation type",
+       x = "Urbanisation category",
+       y = "Weighted Mean Patch Richness") +
+  theme_minimal(base_size = 14) +
+  theme(
+    plot.title = element_text(size = 20, face = "bold"),
+    axis.title.x = element_text(size = 16, margin = margin(t = 10)),
+    axis.title.y = element_text(size = 16, margin = margin(r = 10)),
+    axis.text.x  = element_text(size = 13),
+    axis.text.y  = element_text(size = 14),
+    legend.position = "none"
+  )
 
 ```
+
 
 # Simple stats
 ```{r}
@@ -834,15 +900,68 @@ maps80 %>%
 # Make urban baseline
 
 ```{r}
-ps_data$Urban_rural_flag <- relevel(
-  factor(ps_data$Urban_rural_flag),
+maps80$ruc_name <- relevel(
+  factor(maps80$ruc_name), 
+  ref ="Urban: Nearer to a major town or city"
+  ) 
+
+maps80$Urban_rural_flag <- relevel(
+  factor(maps80$Urban_rural_flag),
   ref = "Urban"
 )
 ```
 
+
+# Centre
+```{r}
+maps80$log_outside_area_c <- scale(maps80$log_outside_area,
+                                    center = TRUE,
+                                    scale = FALSE)
+
+maps80$shannon_habitat_c <- scale(maps80$shannon_habitat,
+                                   center = TRUE,
+                                   scale = FALSE)
+```
+
+# Too few in some categories and school type is not as much interest
+```{r}
+table(maps80$school_type_lumped, maps80$ruc_name)
+```
+
+# Model with urbanisation only
+```{r}
+m1 <- lm(
+  wt_mean_patch_richness ~ + ruc_name + log_outside_area_c * shannon_habitat_c,
+  data = maps80
+)
+
+anova(m1)
+```
+
+# Check correlations
+```{r}
+cor(
+  maps80$log_outside_area_c,
+  maps80$shannon_habitat_c,
+  use = "complete.obs"
+)
+
+ggplot(maps80, aes(log_outside_area_c, shannon_habitat_c)) +
+  geom_point() +
+  geom_smooth(method = "lm")
+
+vif(m1)
+
+# less than 2 for all variables, so no concerning collinearity
+```
+
+```{r}
+
+```
+
 # Model with size and habitats as covariate
 
-Centre first
+Correlation
 
 ```{r}
 ps_data$log_outside_area_c <- scale(ps_data$log_outside_area,
@@ -855,7 +974,6 @@ ps_data$shannon_habitat_c <- scale(ps_data$shannon_habitat,
 
 ```
 
-Correlation
 ```{r}
 cor(
   ps_data$log_outside_area_c,

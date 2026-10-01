@@ -193,7 +193,21 @@ table(NENP$hab, useNA = "always")
 
 ```
 
+# get bibliographic info
+```{r}
+PREDICTS_bib <- read.csv(file.path(INPUTS, "PREDICTS_bib.csv"))
+```
+
+```{r}
+IDS <- unique(NENP$Source_ID)
+
+PREDICTS_NENP_bib <- PREDICTS_bib %>%
+  filter(Source_ID %in% IDS)
+
+```
+
 Save
 ```{r}
 saveRDS(NENP, file.path(OUTPUTS, "NENP_PREDICTS_Europe.rds"))
+saveRDS(PREDICTS_NENP_bib, file.path(OUTPUTS, "PREDICTS_NENP_bib.rds"))
 ```

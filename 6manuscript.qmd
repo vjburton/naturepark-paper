@@ -13,6 +13,10 @@ author:
     affiliations:
       - id: nhm
 
+  - name: Alexa Varah
+    affiliations:
+      - id: nhm
+
   - name: Lucy D. Robinson
     affiliations:
       - id: nhm
@@ -54,6 +58,15 @@ library(stringr)
 library(tidytext)
 ```
 
+
+```{r}
+# Figure directory
+fig_dir <- file.path(OUTPUTS, "figs")
+dir.create(fig_dir, showWarnings = FALSE, recursive = TRUE)
+
+```
+
+
 ```{r set up author contributions}
 credit <- list(
   Conceptualization = "V.J.B., L.D.R.",
@@ -69,7 +82,7 @@ credit <- list(
   Validation = "V.J.B.",
   Visualization = "V.J.B.",
   "Writing – Original Draft Preparation" = "V.J.B.",
-  "Writing – Review & Editing" = "V.J.B., L.D.R., A.P."
+  "Writing – Review & Editing" = "V.J.B., L.D.R., A.P., A.V."
 )
 ```
 
@@ -244,10 +257,12 @@ $$
 where $H'$ is the Shannon habitat diversity index. Higher values indicate greater habitat diversity and a more even distribution of habitat types within a site. Differences in habitat richness and habitat diversity among phases of education were assessed using Kruskal-Wallis rank-sum tests. Where significant differences were detected, post hoc pairwise comparisons were conducted using Dunn's tests with Holm correction for multiple comparisons.
 
 ## Estimating biodiversity
-The PREDICTS (Projecting Responses of Ecological Diversity In Changing Terrestrial Systems) database [@hudsonPREDICTSDatabaseGlobal2014] is a collection of published studies that have sampled biodiversity across multiple sites with different land uses and intensities. It provides a global dataset of species richness and abundance across a range of taxa, enabling the estimation of biodiversity responses to land-use change. Data from a single published paper is collated as a source, which may have multiple studies that used different sampling methods. Each study contains a number of sites, which are the locations where biodiversity was sampled. An extract of the PREDICTS database obtained on (ADD DATE) was filtered to Western Europe so that only taxa appropriate to England were included, as there was insufficent data from the United Kingdom alone. To minimise pseudoreplication, sites within a study having the same coordinates, land-use class and sampling dates were merged. Studies that sampled only a single taxon were removed as these are not informative for species richness. For each site, taxon richness was calculated as the number of named taxa recorded during sampling. PREDICTS classified each site as being in one of 11 land-use classes (primary vegetation, mature secondary vegetation, intermediate secondary vegetation, young secondary vegetation, timber, perennial cropland, nitrogen-fixing cropland, annual cropland, rangeland, managed pasture, urban), with three land use intensity classes (minimal, light, intense). Additional data on the crops grown at cropland sites were obtained from (ADD THIS) and used to identify sites growing fruit and vegetables. Habitat types recorded in the Nature Park dataset were matched to PREDICTS land-use classes using a crosswalk between classification systems (@tbl-biodiversity-coefficients). Land-use classes in PREDICTS without a match were retained to allow the estimation of biodiversity coefficients. Cropland sites were pooled into a single "Cropland" land use due to insufficient data for Nitrogen-fixing Cropland. The final dataset included `r format(num_samples, big.mark = ",")` samples from `r num_sites` sites across `r num_sources` sources (@fig-PREDICTS-locations, @tbl-PREDICTS-sources). 
+The PREDICTS (Projecting Responses of Ecological Diversity In Changing Terrestrial Systems) database [@hudsonPREDICTSDatabaseGlobal2014] is a collection of published studies that have sampled biodiversity across multiple sites with different land uses and intensities. It provides a global compendium of richness and abundance data across a range of taxa, enabling the estimation of biodiversity responses to land-use change. Data from a single published paper is collated as a source, which may have multiple studies that used different sampling methods. Each study contains a number of sites, which are the locations where biodiversity was sampled. An extract of the PREDICTS database obtained on [ADD DATE] was filtered to Western Europe so that only taxa appropriate to England were included, as there was insufficent data from the United Kingdom alone. To minimise pseudoreplication, sites within a study having the same coordinates, land-use class and sampling dates were merged. Studies that sampled only a single taxon were removed as these are not informative for richness. For each site, taxon richness was calculated as the number of named taxa recorded during sampling. PREDICTS classified each site as being in one of 11 land-use classes (primary vegetation, mature secondary vegetation, intermediate secondary vegetation, young secondary vegetation, timber, perennial cropland, nitrogen-fixing cropland, annual cropland, rangeland, managed pasture, urban), with three land use intensity classes (minimal, light, intense). Additional data on the crops grown at cropland sites were obtained from [ADD THIS] and used to identify sites growing fruit and vegetables. Habitat types recorded in the Nature Park dataset were matched to PREDICTS land-use classes using a crosswalk between classification systems (@tbl-biodiversity-coefficients). Land-use classes in PREDICTS without a match were retained to allow the estimation of biodiversity coefficients. Cropland sites were pooled into a single "Cropland" land use due to insufficient data for Nitrogen-fixing Cropland. The final dataset included `r format(num_samples, big.mark = ",")` samples from `r num_sites` sites across `r num_sources` sources (@fig-PREDICTS-locations, @tbl-PREDICTS-sources). 
 
 ```{r}
 #| echo: false
+#| fig-width: 12
+#| fig-height: 6
 #| label: fig-PREDICTS-locations
 #| fig-cap: "Locations of PREDICTS sites used to derive biodiversity coefficients"
 
@@ -289,37 +304,23 @@ PREDICTS_map <- ggplot() +
   theme_minimal()
 
 PREDICTS_map
+
+ggsave(
+  "PREDICTS_map.png",
+  plot = get_last_plot(),
+  path = fig_dir,
+  scale = 1,
+  width = 12,
+  height = 6,
+  units = c("in"),
+  dpi = 700
+)
 ```
 
-```{r get table data and prep}
-#| label: tbl-PREDICTS-crosswalk
-
-tab_source <- read.csv(file.path(OUTPUTS, "PREDICTS_source_summary.csv"))
-
-tab_source <- tab_source %>%
-  select(num_studies, num_sites, major_taxonomic_groups) %>%
-  rename(
-   # "Reference" = reference,
-    "Number of studies" = num_studies,
-    "Number of sites" = num_sites,
-    "Major taxonomic groups sampled" = major_taxonomic_groups
-  ) 
-
-```
-
-```{r}
-#| label: tbl-PREDICTS-sources
-
-kable(tab_source,
-    booktabs = TRUE,
-    caption = "The PREDICTS sources used to derive biodiversity coefficients, including the number of studies, sites, samples, distinct taxa, and orders represented."
-  )
-
-```
 
 We fitted a zero-inflated negative binomial generalised linear mixed model using *glmmTMB* [@brooksGlmmTMBBalancesSpeed2017] in R [@rcoreteamLanguageEnvironmentStatistical2025] to estimate habitat-specific taxon richness. Taxon richness was modelled as a function of habitat type, with study (SS) and spatial block nested within study (SSB) included as random intercepts to account for non-independence among observations. A zero-inflation term was included to accommodate excess zeros in the response variable. The resulting model-generated richness estimates were used to quantify biodiversity differences among habitat types while accounting for variation among studies and sampling locations within the PREDICTS database. We estimated habitat-specific mean taxon richness and 95% confidence intervals using the *emmeans* package [@lenthEmmeansEstimatedMarginal2026]. Estimated marginal means were obtained from the fitted model and back-transformed to the response scale (type = "response").
 
-Where PREDICTS data were unavailable for certain habitat types, estimates were obtained from [@phillipsEstimatingPotentialBiodiversity2017],because the data were not collected on the same scale as those in PREDICTS, mean species richness values for the four habitat types represented in both datasets were first compared. Habitat correspondences were: broadleaved woodland to secondary vegetation, acide grassland (heath) to young secondary vegetation minimal light intensity, neutral and chalk grassland (combined) to rangeland minimal light intensity, and amenity grass/turf to pasture intense use (and see @tbl-biodiversity-coefficients). On average, richness estimates from [@phillipsEstimatingPotentialBiodiversity2017] were higher than those from PREDICTS, indicating a systematic difference in scale between the two datasets. To calibrate the estimates, habitat mean richness values from @phillipsEstimatingPotentialBiodiversity2017 were converted to the PREDICTS scale using a linear regression constrained through the origin:
+Where PREDICTS data were unavailable for certain habitat types, estimates were obtained from [@phillipsEstimatingPotentialBiodiversity2017],because the data were not collected on the same scale as those in PREDICTS, mean richness values for the four habitat types represented in both datasets were first compared. Habitat correspondences were: broadleaved woodland to secondary vegetation, acide grassland (heath) to young secondary vegetation minimal light intensity, neutral and chalk grassland (combined) to rangeland minimal light intensity, and amenity grass/turf to pasture intense use (and see @tbl-biodiversity-coefficients). On average, richness estimates from [@phillipsEstimatingPotentialBiodiversity2017] were higher than those from PREDICTS, indicating a systematic difference in scale between the two datasets. To calibrate the estimates, habitat mean richness values from @phillipsEstimatingPotentialBiodiversity2017 were converted to the PREDICTS scale using a linear regression constrained through the origin:
 
 $$
 R_{\text{PREDICTS}} = b \times R_{\text{Phillips}}
@@ -407,44 +408,7 @@ greeness_wilcox_test <- wilcox.test(
 )
 ```
 
-As of `r format(data_date, "%e %B %Y")` a total of `r scales::comma(n_sites)` sites had started habitat mapping, `r n_sites_100` of which had mapped their entire site. For sites that had completed mapping of their entire site, the median proportion of green space was `r round(median(maps100$green_pch), 1)`% (interquartile range: `r round(quantile(maps100$green_pch, 0.25), 1)`-`r round(quantile(maps100$green_pch, 0.75), 1)`%). Non-primary education sites had a higher median proportion of green space than primary sites (`r round(median(filter(maps100, school_type_lumped != "Primary")$green_pch), 1)`% vs. `r round(median(filter(maps100, school_type_lumped == "Primary")$green_pch), 1)`%, respectively; @fig-greenness). A Wilcoxon rank-sum test indicated a significant difference between groups (*W* = `r round(greeness_wilcox_test$statistic, 1)`, *p* = `r signif(greeness_wilcox_test$p.value, 3)`).
-
-NOTE - I'M NOT SURE THIS IS PARTICULARY INTERESTING - THOUGHTS ON WHETHER TO KEEP? I will need to add into methods if yes.
-
-```{r}
-#| label: fig-greenness
-#| fig-cap: "Distribution of the percentage of green space within educational grounds by phase of education, including only sites that completed mapping of their entire site (100% site coverage). Violin plots show the density of values for primary and non-primary education sites, with embedded boxplots indicating the median and interquartile range. Width of the violin plots reflects the relative frequency of observations at different levels of green space."
-
-sample_sizes <- maps100 %>%
-  count(school_type_lumped, name = "n")
-
-labels_map <- sample_sizes %>%
-  mutate(label = paste0(as.character(school_type_lumped), " (n=", n, ")")) %>%
-  { setNames(.$label, as.character(.$school_type_lumped)) }
-
-greenness <- ggplot(maps100, aes(x = school_type_lumped, y = green_pch, fill = school_type_lumped)) +
-  geom_violin(trim = TRUE, adjust = 0.6, color = NA, width = 0.9) + # bounded % data
-  geom_boxplot(fill = "white", width = 0.06, outlier.shape = NA, color = "black", linewidth = 0.35, median.linewidth = 0.6) +
-  scale_fill_manual(values = c("#849A32","#AABCBC"), drop = FALSE, name = "Phase of education") +
-  scale_x_discrete(labels = labels_map) +
-  labs(
-    x = "",
-    y = "Percentage of green space"
-  ) +
-  theme_minimal(base_size = 12) +
-  theme(
-    axis.title.x = element_text(size = 12),
-    axis.title.y = element_text(size = 12),
-    axis.text.x = element_text(size = 12, angle = 45, hjust = 1),
-    axis.text.y = element_text(size = 12),
-   legend.position = "right"
-  )
-
-greenness
-
-```
-
-For the `r n_sites_80` which had mapped more than 80% of their site, trees, grassland and non-permeable surfaces were the most commonly mapped habitats, while mixed woodland, lakes and ancient grazing woodland were the least common (@fig-hab). The distribution of habitat groups was similar across phases of education (@fig-hab-group), with grass and wildflowers and ground without plants being the most common habitat groups across all phases.
+As of `r format(data_date, "%e %B %Y")` a total of `r scales::comma(n_sites)` sites had started habitat mapping, `r n_sites_100` of which had mapped their entire site. For the `r n_sites_80` which had mapped more than 80% of their site, trees, grassland and non-permeable surfaces were the most commonly mapped habitats, while mixed woodland, lakes and ancient grazing woodland were the least common (@fig-hab). The distribution of habitat groups was similar across phases of education (@fig-hab-group), with grass and wildflowers and ground without plants being the most common habitat groups across all phases.
 
 ```{r}
 #| include: false
@@ -463,8 +427,6 @@ plot_data <- habitats %>%
 ```
 
 ```{r}
-#| fig-width: 12
-#| fig-height: 6
 #| label: fig-hab
 #| fig-cap: "Distribution of mapped habitats across educational sites with more than 80% site coverage. The plot shows the percentage of Nature Park sites containing each habitat group, with separate bars for each object type. Habitats are colour-coded according to the legend."
 
@@ -496,6 +458,19 @@ hab_plot <- ggplot(
    legend.position = "bottom"
   )
 
+hab_plot
+
+ggsave(
+  "hab_plot.png",
+  plot = get_last_plot(),
+  path = fig_dir,
+  scale = 1,
+  width = 12,
+  height = 6,
+  units = c("in"),
+  dpi = 700
+)
+
 ```
 
 ```{r}
@@ -526,6 +501,18 @@ habgroup_plot <- habitats %>%
   )
 
 habgroup_plot
+
+ggsave(
+  "habgroup_plot.png",
+  plot = get_last_plot(),
+  path = fig_dir,
+  scale = 1,
+  width = 12,
+  height = 6,
+  units = c("in"),
+  dpi = 700
+)
+
 
 ```
 
@@ -652,6 +639,17 @@ knitr::kable(
 ```
 
 ```{r}
+#| include: false
+sample_sizes <- NENP_data80 %>%
+  count(school_type_lumped, name = "n")
+
+labels_map <- sample_sizes %>%
+  mutate(label = paste0(as.character(school_type_lumped), " (n=", n, ")")) %>%
+  { setNames(.$label, as.character(.$school_type_lumped)) }
+
+```
+
+```{r}
 #| fig-width: 12
 #| fig-height: 6
 #| label: fig-rich-by-size
@@ -676,6 +674,17 @@ size_by_type <- ggplot(NENP_data80, aes(x = log_outside_area, y = wt_mean_patch_
   )
 
 size_by_type
+
+ggsave(
+  "size_by_type.png",
+  plot = get_last_plot(),
+  path = fig_dir,
+  scale = 1,
+  width = 12,
+  height = 6,
+  units = c("in"),
+  dpi = 700
+)
 ```
 
 ```{r}
@@ -805,6 +814,17 @@ ggplot(
     linetype = "Site area"
   ) +
   theme_classic()
+
+ggsave(
+  "fig-interaction.png",
+  plot = get_last_plot(),
+  path = fig_dir,
+  scale = 1,
+  width = 12,
+  height = 6,
+  units = c("in"),
+  dpi = 700
+)
 ```
 
 ```{r}
@@ -896,7 +916,16 @@ ggplot(
   ) +
   theme_minimal()
 
-
+ggsave(
+  "fig-hab-contribution.png",
+  plot = get_last_plot(),
+  path = fig_dir,
+  scale = 1,
+  width = 12,
+  height = 6,
+  units = c("in"),
+  dpi = 700
+)
 ```
 
 ```{r}
@@ -982,6 +1011,17 @@ ggplot(
   ) +
   theme_classic()
 
+ggsave(
+  "fig-bubble-plot.png",
+  plot = get_last_plot(),
+  path = fig_dir,
+  scale = 1,
+  width = 12,
+  height = 6,
+  units = c("in"),
+  dpi = 700
+)
+
 ```
 
 
@@ -1018,3 +1058,31 @@ for (role in names(credit)) {
 
 # Acknowledgements
 The National Education Nature Park has been developed by a partnership led by the Natural History Museum London working with the Royal Horticultural Society and others and commissioned by the UK Government’s Department for Education. We thank Esri UK for their support in developing digital tools. We thank the `r n_sites` National Education Nature Park participants for their who contributed data to this analysis, for a full list of participants see ADD DOI WHEN COMPLETE.
+
+# Appendix
+
+```{r get table data and prep}
+#| label: tbl-PREDICTS-crosswalk
+
+tab_source <- read.csv(file.path(OUTPUTS, "PREDICTS_source_summary.csv"))
+
+tab_source <- tab_source %>%
+  select(num_studies, num_sites, major_taxonomic_groups) %>%
+  rename(
+   # "Reference" = Reference,
+    "Number of studies" = num_studies,
+    "Number of sites" = num_sites,
+    "Major taxonomic groups sampled" = major_taxonomic_groups
+  ) 
+
+```
+
+```{r}
+#| label: tbl-PREDICTS-sources
+
+kable(tab_source,
+    booktabs = TRUE,
+    caption = "The PREDICTS sources used to derive biodiversity coefficients, including the number of studies, sites, samples, distinct taxa, and orders represented."
+  )
+
+```
