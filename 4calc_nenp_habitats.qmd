@@ -127,7 +127,7 @@ site_data <- combined %>%
 
 ```{r}
 site_data <- site_data %>%
-  left_join(sites %>% select(URN, total_building_area, area_mapped, outside_area, percentage_mapped, mapping_progress), by = "URN")
+  left_join(sites %>% select(URN, total_building_area, area_mapped, outside_area, percentage_mapped, mapping_progress, Urban_rural_flag, ruc_name), by = "URN")
 
 view(site_data)
 ```
@@ -414,6 +414,8 @@ site_biodiv_URN <- site_data %>%
     area_mapped = first(area_mapped),
     outside_area = first(outside_area),
     total_building_area = first(total_building_area),
+    Urban_rural_flag = first(Urban_rural_flag),
+    ruc_name = first(ruc_name),
 
     .groups = "drop"
   )

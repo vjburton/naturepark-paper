@@ -58,16 +58,28 @@ library(stringr)
 library(tidytext)
 ```
 
-
-```{r}
-# Figure directory
-fig_dir <- file.path(OUTPUTS, "figs")
+```{r figure directory}
+#| include: false
+# Create local figure directory - these are copied to Sharepoint on rendering
+fig_dir <- file.path("_manuscript/figs")
 dir.create(fig_dir, showWarnings = FALSE, recursive = TRUE)
 
 ```
 
+```{r plot theme}
+theme_paper <- theme_minimal(base_size = 14) +
+  theme(
+    axis.title = element_text(size = 16),
+    axis.text = element_text(size = 12),
+    legend.title = element_text(size = 14),
+    legend.text = element_text(size = 12),
+    plot.caption = element_text(size = 11)
+  )
+```
 
 ```{r set up author contributions}
+#| include: false
+# Author contributions
 credit <- list(
   Conceptualization = "V.J.B., L.D.R.",
   "Data Curation" = "V.J.B.",
@@ -222,7 +234,7 @@ Here, we address this gap by presenting the first national-scale analysis of hab
 ## Data collection and programme framework
 The National Education Nature Park programme launched in October 2023 and follows a structured but non-prescriptive five-step cycle (@fig-cycle) open to all nurseries, schools and colleges in England. The programme is designed to empower children and young people to make a positive difference to both their own and nature's future by improving their grounds for both people and nature [@burtonBoostingBiodiversitySchool2024]. Participants begin by mapping their site's boundaries and habitats, and recording biodiversity ("Getting to know your space") using bespoke digital tools developed by Esri UK and iNaturalist [@INaturalist2026].
 
-![The National Education Nature Park Five-Step Cycle.](_manuscript/figures/5stepcycle.png){#fig-cycle width=80%}
+![The National Education Nature Park Five-Step Cycle.](_manuscript/figs/5stepcycle.png){#fig-cycle width=80%}
 
 ## Habitat mapping and classification
 The first step for registered sites is to define and map their boundary, within this boundary, habitats were mapped by participants using a the Nature Park Habitat Mapper tool, developed by EsriUK [@esriinc.ArcGISOnline2026], which allows polygons, lines, and points to be drawn and classified, guided by resources available on the Nature Park website [@HabitatMappingNature2026]. Habitats are nested within habitat groups and are based on a schema derived from the UKHab classification system [@ukhabltdUKHabitatClassification2023] and the Urban Greening Factor framework [@greaterlondonauthorityLondonPlanGuidance2023], providing a standardised approach to classifying habitats in urban and peri-urban contexts (@tbl-PREDICTS-crosswalk).
@@ -261,11 +273,6 @@ The PREDICTS (Projecting Responses of Ecological Diversity In Changing Terrestri
 
 ```{r}
 #| echo: false
-#| fig-width: 12
-#| fig-height: 6
-#| label: fig-PREDICTS-locations
-#| fig-cap: "Locations of PREDICTS sites used to derive biodiversity coefficients"
-
 # Convert to sf object
 PREDICTS_sf <- st_as_sf(PREDICTS,
                         coords = c("Longitude", "Latitude"),
@@ -283,7 +290,7 @@ bbox <- st_bbox(PREDICTS_sf_proj)
 PREDICTS_map <- ggplot() +
   geom_sf(data = world_proj, fill = "grey95", color = "grey70") +
   geom_sf(data = PREDICTS_sf_proj, size = 0.7, alpha = 0.6) +
-  
+  theme_paper +
   coord_sf(
   xlim = c(bbox["xmin"] - 100000, bbox["xmax"] + 100000),
   ylim = c(bbox["ymin"] - 100000, bbox["ymax"] + 100000),
@@ -299,24 +306,26 @@ PREDICTS_map <- ggplot() +
   annotation_scale(
     location = "br",
     width_hint = 0.3
-  ) +
-
-  theme_minimal()
-
-PREDICTS_map
+  )
 
 ggsave(
   "PREDICTS_map.png",
   plot = get_last_plot(),
   path = fig_dir,
   scale = 1,
-  width = 12,
-  height = 6,
-  units = c("in"),
+  width = 8,
+  height = 6.5,
+  units = "in",
   dpi = 700
 )
+
 ```
 
+::: {#fig-PREDICTS-locations}
+![](_manuscript/figs/PREDICTS_map.png){width=100%}
+
+Locations of PREDICTS sites used to derive biodiversity estimates.
+:::
 
 We fitted a zero-inflated negative binomial generalised linear mixed model using *glmmTMB* [@brooksGlmmTMBBalancesSpeed2017] in R [@rcoreteamLanguageEnvironmentStatistical2025] to estimate habitat-specific taxon richness. Taxon richness was modelled as a function of habitat type, with study (SS) and spatial block nested within study (SSB) included as random intercepts to account for non-independence among observations. A zero-inflation term was included to accommodate excess zeros in the response variable. The resulting model-generated richness estimates were used to quantify biodiversity differences among habitat types while accounting for variation among studies and sampling locations within the PREDICTS database. We estimated habitat-specific mean taxon richness and 95% confidence intervals using the *emmeans* package [@lenthEmmeansEstimatedMarginal2026]. Estimated marginal means were obtained from the fitted model and back-transformed to the response scale (type = "response").
 
@@ -366,7 +375,7 @@ kable(tab_coeffs,
 ## Statistical analyses
 Analyses were restricted to schools with ≥80% of their outside area mapped. Habitat richness, habitat diversity and weighted mean patch richness were compared among phases of education using Kruskal-Wallis rank-sum tests. Where significant differences were detected, post hoc pairwise comparisons were conducted using Dunn's tests with Holm correction for multiple comparisons. Metrics are reported as medians and interquartile ranges (IQRs).
 
-Owing to small sample sizes, Nursery and Other settings were excluded from subsequent analyses, restricting modelling to Primary and Secondary schools. Log-transformed outside area and Shannon habitat diversity were mean-centred prior to analysis. Multicollinearity was assessed using variance inflation factors and was low (all VIFs < 2). Weighted mean patch richness was modelled as a function of outside area, Shannon habitat diversity, their interaction, and phase of education using a Gaussian linear model.
+Log-transformed outside area and Shannon habitat diversity were mean-centred prior to analysis. Multicollinearity was assessed using variance inflation factors and was low (all VIFs < 2). Weighted mean patch richness was modelled as a function of outside area, Shannon habitat diversity, their interaction, and urbanisation category [need to add method details] using a Gaussian linear model.
 
 # Results
 
@@ -390,25 +399,7 @@ n_sites_80 <- NENP_data %>%
 
 ```
 
-
-```{r}
-#| include: false
-maps100 <- NENP_data %>%
-  filter(percentage_mapped ==100)
-
-maps100 <- maps100 %>%
-  mutate(school_type_lumped = case_when(
-    phase_of_education == "Primary" ~ "Primary",
-    TRUE ~ "Non-primary"
-  ))
-
-greeness_wilcox_test <- wilcox.test(
-  green_pch ~ school_type_lumped,
-  data = maps100
-)
-```
-
-As of `r format(data_date, "%e %B %Y")` a total of `r scales::comma(n_sites)` sites had started habitat mapping, `r n_sites_100` of which had mapped their entire site. For the `r n_sites_80` which had mapped more than 80% of their site, trees, grassland and non-permeable surfaces were the most commonly mapped habitats, while mixed woodland, lakes and ancient grazing woodland were the least common (@fig-hab). The distribution of habitat groups was similar across phases of education (@fig-hab-group), with grass and wildflowers and ground without plants being the most common habitat groups across all phases.
+As of `r format(data_date, "%e %B %Y")` a total of `r scales::comma(n_sites)` sites had started habitat mapping, `r n_sites_100` of which had mapped their entire site. For the `r n_sites_80` which had mapped more than 80% of their site, trees, grassland and non-permeable surfaces were the most commonly mapped habitats, while mixed woodland, lakes and ancient grazing woodland were the least common (@fig-habs).
 
 ```{r}
 #| include: false
@@ -426,11 +417,9 @@ plot_data <- habitats %>%
 
 ```
 
-```{r}
-#| label: fig-hab
-#| fig-cap: "Distribution of mapped habitats across educational sites with more than 80% site coverage. The plot shows the percentage of Nature Park sites containing each habitat group, with separate bars for each object type. Habitats are colour-coded according to the legend."
+```{r fig-habs}
 
-hab_plot <- ggplot(
+fig_habs <- ggplot(
   plot_data,
   aes(
     reorder_within(hab, -percent, type),
@@ -458,52 +447,46 @@ hab_plot <- ggplot(
    legend.position = "bottom"
   )
 
-hab_plot
-
 ggsave(
-  "hab_plot.png",
+  "fig-habs.png",
   plot = get_last_plot(),
   path = fig_dir,
   scale = 1,
   width = 12,
   height = 6,
-  units = c("in"),
+  units = "in",
   dpi = 700
 )
 
+
 ```
 
-```{r}
-#| fig-width: 12
-#| fig-height: 6
-#| label: fig-hab-group
-#| fig-cap: "Distribution of mapped habitat groups across educational sites with more than 80% site coverage. The bar plot shows percentage of sites containing each habitat group, with separate bars for each phase of education. Habitat groups are colour-coded according to the legend."
+::: {#fig-habs}
+![](_manuscript/figs/fig-habs.png){width=100%}
 
-habgroup_plot <- habitats %>%
+Distribution of mapped habitats across educational sites with more than 80% site coverage. The plot shows the percentage of Nature Park sites containing each habitat group, with separate bars for each object type. Habitats are colour-coded according to the legend.
+:::
+
+```{r fig_hab_group}
+fig_hab_group <- habitats %>%
   filter(percentage_mapped >= 80) %>%
   filter(!is.na(hab_group)) %>%
-  distinct(URN, school_type_lumped, hab_group) %>%
-  count(school_type_lumped, hab_group) %>%
-  ggplot(aes(school_type_lumped, n, fill = hab_group)) +
+  distinct(URN, ruc_name, hab_group) %>%
+  count(ruc_name, hab_group) %>%
+  ggplot(aes(ruc_name, n, fill = hab_group)) +
   geom_col(position = "fill") +
   scale_fill_manual(values = hab_group_cols) +
   scale_y_continuous(labels = scales::percent) +
   ylab("Percentage of sites containing each mapped habitat group") +
-  xlab("Phase of education") +
+  xlab("Urbanisation category") +
   labs(fill = "Habitat group") +
-      theme_minimal(base_size = 12) +
-  theme(
-    axis.title.x = element_text(size = 12),
-    axis.title.y = element_text(size = 12),
-    axis.text.x = element_text(size = 10),
-    axis.text.y = element_text(size = 10),
-   legend.position = "bottom"
-  )
+  theme(theme_paper) +
+  theme(axis.text.x=element_text(angle = -45, hjust = 0))
 
-habgroup_plot
+fig_hab_group
 
 ggsave(
-  "habgroup_plot.png",
+  "fig-hab-group.png",
   plot = get_last_plot(),
   path = fig_dir,
   scale = 1,
@@ -516,117 +499,17 @@ ggsave(
 
 ```
 
-```{r}
-# make habitat summary for table
-habitat_summary <- NENP_data %>%
-  filter(percentage_mapped >= 80) %>%
-  distinct(URN, school_type_lumped, habitat_richness, shannon_habitat) %>%
-  group_by(school_type_lumped) %>%
-  summarise(
-    n = n(),
-    `Habitat richness, median (IQR)` = sprintf(
-      "%.1f (%.1f-%.1f)",
-      median(habitat_richness, na.rm = TRUE),
-      quantile(habitat_richness, 0.25, na.rm = TRUE),
-      quantile(habitat_richness, 0.75, na.rm = TRUE)
-    ),
-    `Habitat richness, range` = sprintf(
-      "%d-%d",
-      min(habitat_richness, na.rm = TRUE),
-      max(habitat_richness, na.rm = TRUE)
-    ),
-    `Shannon diversity, median (IQR)` = sprintf(
-      "%.2f (%.2f-%.2f)",
-      median(shannon_habitat, na.rm = TRUE),
-      quantile(shannon_habitat, 0.25, na.rm = TRUE),
-      quantile(shannon_habitat, 0.75, na.rm = TRUE)
-    ),
-    `Shannon diversity, range` = sprintf(
-  "%.2f-%.2f",
-  min(shannon_habitat, na.rm = TRUE),
-  max(shannon_habitat, na.rm = TRUE)
-),
-    .groups = "drop"
-  ) %>%
-  rename(`Phase of education` = school_type_lumped)
+::: {#fig-hab-groups}
+![](_manuscript/figs/fig-hab-groups.png){width=100%}
 
-```
+Distribution of mapped habitat groups across educational sites with more than 80% site coverage. The bar plot shows percentage of sites containing each habitat group, with separate bars for each urbanisation category. Habitat groups are colour-coded according to the legend.
+:::
 
-```{r}
-#| label: tbl-habitat-summary
 
-knitr::kable(
-  habitat_summary,
-  caption = "Habitat richness (number of habitat types) and habitat diversity (Shannon index) on Nature Park sites by phase of education for schools that mapped at least 80% of their site. IQR = interquartile range, n = number of sites."
-)
-```
 
-```{r}
-#| include: false
-# stats
-NENP_data80 <- NENP_data %>%
-  filter(percentage_mapped >= 80)
-
-habitat_richness_kruskal <- kruskal.test(habitat_richness ~ school_type_lumped,
-                                         data = NENP_data80)
-
-habitat_diversity_kruskal <- kruskal.test(shannon_habitat ~ school_type_lumped,
-                                         data = NENP_data80)
-
-dunn_res <- dunnTest(
-  shannon_habitat ~ school_type_lumped,
-  data = NENP_data80,
-  method = "holm"
-)
-
-```
-
-The median number of habitat types recorded was ten across all phases of education, although variability differed among phases(@tbl-habitat-summary). Habitat richness did not differ significantly among phases of education (Kruskal-Wallis test: χ² = `r round(habitat_richness_kruskal$statistic, 2)`, df = `r habitat_richness_kruskal$parameter`, *p* = `r signif(habitat_richness_kruskal$p.value, 3)`), whereas habitat diversity differed significantly (Kruskal-Wallis test: χ² = `r round(habitat_diversity_kruskal$statistic, 2)`, df = `r habitat_diversity_kruskal$parameter`, *p* = `r signif(habitat_diversity_kruskal$p.value, 3)`). However, post hoc Dunn's tests with Holm correction did not identify significant pairwise differences between phases (all adjusted *p* > 0.05).
-
-```{r}
-#| include: false
-diversity_summary <- NENP_data80 %>%
-  distinct(
-    URN,
-    school_type_lumped,
-    wt_mean_patch_richness,
-    outside_area
-  ) %>%
-  group_by(school_type_lumped) %>%
-  summarise(
-    n = n(),
-    `Patch richness, median (IQR)` = sprintf(
-      "%.2f (%.2f-%.2f)",
-      median(wt_mean_patch_richness, na.rm = TRUE),
-      quantile(wt_mean_patch_richness, 0.25, na.rm = TRUE),
-      quantile(wt_mean_patch_richness, 0.75, na.rm = TRUE)
-    ),
-    `Outside area (m²), median (IQR)` = sprintf(
-      "%s (%s-%s)",
-      format(round(median(outside_area, na.rm = TRUE), 0),
-            big.mark = ",", scientific = FALSE),
-      format(round(quantile(outside_area, 0.25, na.rm = TRUE), 0),
-            big.mark = ",", scientific = FALSE),
-      format(round(quantile(outside_area, 0.75, na.rm = TRUE), 0),
-            big.mark = ",", scientific = FALSE)
-    )
-  ) %>%
-  rename(`Phase of education` = school_type_lumped)
-
-```
-
-```{r}
-#| include: false
-biodiversity_kruskal <- kruskal.test(wt_mean_patch_richness ~ school_type_lumped, data = NENP_data80)
-
-biodiversity_dunn <- dunnTest(
-  wt_mean_patch_richness ~ school_type_lumped,
-  data = NENP_data80,
-  method = "holm")
-```
 
 ## Biodiversity estimates
-Weighted mean patch richness differed significantly among phases of education (@tbl-diversity-summary; Kruskal-Wallis test: `r round(biodiversity_kruskal$statistic, 2)`, df = `r biodiversity_kruskal$parameter`, *p* = `r signif(biodiversity_kruskal$p.value, 3)`). Post hoc Dunn's tests with Holm correction indicated that Secondary schools had significantly higher patch richness than Nursery, Primary and Other schools (all adjusted p ≤ 0.020). However, Secondary schools also tended to have larger outside areas (@tbl-diversity-summary), and weighted mean patch richness increased with site size (@fig-rich-by-size), suggesting that differences among phases may be partly explained by variation in site area. 
+Weighted mean patch richness differed significantly among phases of education (@tbl-diversity-summary; Kruskal-Wallis test: `r round(biodiversity_kruskal$statistic, 2)`, df = `r biodiversity_kruskal$parameter`, *p* = `r signif(biodiversity_kruskal$p.value, 3)`). Post hoc Dunn's tests with Holm correction indicated that Secondary schools had significantly higher patch richness than Nursery, Primary and Other schools (all adjusted p ≤ 0.020). However, Secondary schools also tended to have larger outside areas (@tbl-diversity-summary), and weighted mean patch richness increased with site size (@fig-rich-by-size), suggesting that differences among phases may be partly explained by variation in site area.
 
 ```{r}
 #| label: tbl-diversity-summary
@@ -887,6 +770,8 @@ hab_means_df <- hab_means_df %>%
 After accounting for patch area, predicted mean patch richness varied substantially among habitat types (@fig-hab-contribution). The highest predicted mean patch richness was exhibited by playing fields and lawns the highest estimated patch richness, followed by bushes, orchards and ancient grazing woodland. Woodland habitats generally ranked highly, whereas ground without plants supported lower patch richness.
 
 ```{r}
+#| fig-width: 12
+#| fig-height: 6
 #| label: fig-hab-contribution
 #| fig-cap: "Estimated mean patch richness for habitat types in Nature Park sites mapping more than 80% of their site. Values represent model-predicted mean patch richness after accounting for variation in patch area. Bar colours indicate broad habitat groups and error bars represent 95% confidence intervals."
 
@@ -964,6 +849,8 @@ hab_summary_plot <- hab_summary_plot %>%
 Although playing fields and lawns supported the highest estimated patch richness, the area-richness relationship revealed that this habitat also tended to occupy large areas and occur frequently across schools (@fig-bubble-plot). By contrast, orchards and ancient grazing woodland supported disproportionately high richness relative to their average area, suggesting that these habitats may provide particularly high biodiversity value per unit area. Woodland habitats generally ranked among the most biodiverse habitat types, whereas non-natural surfaces supported lower richness.
 
 ```{r}
+#| fig-width: 12
+#| fig-height: 6
 #| label: fig-bubble-plot
 #| fig-cap: "Bubble plot of mean patch area and richness for habitat types in Nature Park sites mapping more than 80% of their site. Values represent model-predicted mean patch richness. Bubble sizes indicate the number of patches within each habitat type."
 
@@ -981,6 +868,7 @@ ggplot(
   geom_point(alpha = 0.8) +
   geom_text_repel(
     aes(label = hab),
+    colour = "black",
     size = 4,
     point.padding = 0.2,
     box.padding = 0.2,
