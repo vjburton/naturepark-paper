@@ -33,7 +33,6 @@ boundaries <- read_layer("Site_Boundaries")
 sites  <- read_excel(file.path(OUTPUTS, "NENP_data_clean.xlsx"))
 ```
 
-
 Examine summary of habitat areas
 ```{r}
 area_summary <- areas %>%
@@ -60,7 +59,6 @@ flattened <- areas %>%
     )
 
 ```
-
 
 Combine the data
 ```{r}
@@ -127,7 +125,7 @@ site_data <- combined %>%
 
 ```{r}
 site_data <- site_data %>%
-  left_join(sites %>% select(URN, total_building_area, area_mapped, outside_area, percentage_mapped, mapping_progress, Urban_rural_flag, ruc_name), by = "URN")
+  left_join(sites %>% select(URN, total_building_area, area_mapped, outside_area, percentage_mapped, mapping_progress, urbanisation, ruc_name), by = "URN")
 
 view(site_data)
 ```
@@ -257,14 +255,14 @@ site_data <- site_data %>%
 ```
 
 
-# Categorise hab_groups as grey or green
+# Categorise hab_groups as grey or green or blue
 ```{r}
 site_data <- site_data %>%
   mutate(
-    grey_green = ifelse(
-      hab_group == "ground without plants",
-      "grey",
-      "green"
+    colour = case_when(
+      hab_group == "ground without plants" ~ "grey",
+      hab_group == "wet places" ~ "blue",
+      TRUE ~ "green"
     )
   )
 
@@ -343,6 +341,12 @@ line_width_m = 1
 point_footprint_m2 = 1
 ```
 
+# Drop blue habitats - coeffs are not suitable currently
+```{r}
+site_data <- site_data %>%
+  filter(!hab_group == "wet places")
+```
+
 # Calculate species richness per patch, adjusted for area of patch
 take SD to be the species richness estimate for each habitat type
 log SD = log c + 0.1 log A
@@ -365,7 +369,8 @@ site_data <- site_data %>%
       richness_mean_ratio * effective_area^0.1,
 
     patch_richness_pooled_ratio =
-      richness_pooled_ratio * effective_area^0.1
+      richness_pooled_ratio * effective_area^0.1,
+
   )
 
 saveRDS(site_data, file.path(OUTPUTS, "site_data_with_patch_richness.rds"))
@@ -396,8 +401,9 @@ site_biodiv_URN <- site_data %>%
       na.rm = TRUE
     ),
 
-    total_green = sum(ifelse(grey_green == "green", total_area, 0), na.rm = TRUE),
-    total_grey  = sum(ifelse(grey_green == "grey",  total_area, 0), na.rm = TRUE),
+    total_green = sum(ifelse(colour == "green", total_area, 0), na.rm = TRUE),
+    total_grey  = sum(ifelse(colour == "grey",  total_area, 0), na.rm = TRUE),
+    total_blue = sum(ifelse(colour == "blue", total_area, 0), na.rm= TRUE),
 
     green_pch = if_else(
       total_green + total_grey > 0,
@@ -414,9 +420,9 @@ site_biodiv_URN <- site_data %>%
     area_mapped = first(area_mapped),
     outside_area = first(outside_area),
     total_building_area = first(total_building_area),
-    Urban_rural_flag = first(Urban_rural_flag),
     ruc_name = first(ruc_name),
-
+    urbanisation = first(urbanisation),
+    
     .groups = "drop"
   )
   
