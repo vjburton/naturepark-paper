@@ -693,25 +693,50 @@ Model-predicted relationships between habitat diversity (Shannon index) and weig
 ## Which habitats contribute the most to biodiversity?
 After accounting for patch area, predicted mean patch richness varied substantially among habitat types (@fig-hab-contribution). The highest predicted mean patch richness was exhibited by bushes, playing fields or lawns, meadows and orchards. Tree habitats generally ranked highly, whereas ground without plants habitat groups supported lowest patch richness.
 
-```{r}
-hab_means_df %>%
-  filter(emmean < 0)
-```
-
 ```{r model habitat type}
 #| include: false
 
 # modelling patch richness as a function of habitat type and total area, with URN as a random effect to account for non-independence of patches within sites
-m_hab <- lmer(
-  patch_richness ~ hab + log(effective_area) + (1 | URN),
-  data = habitats80
+
+# filter na habitats
+habitat_richness <- habitats80 %>%
+  filter(!is.na(hab))
+
+# remove the habitats with zero richness because these were set to zero and not interesting
+habitat_richness <- habitats80 %>%
+  filter(patch_richness > 0)
+
+# remove the microhabitats which where not modelled
+to_remove <- c(
+  "bat box",
+  "beetle bucket",
+  "bucket pond",
+  "bird box",
+  "bee hive",
+  "bird bath",
+  "bird feeding station",
+  "compost area",
+  "insect hotel",
+  "log pile",
+  "hedgehog house",
+  "rain garden",
+  "water butt",
+  "wildlife stack"
 )
+
+habitat_richness <- habitats80 %>%
+  filter(!hab %in% to_remove)
+
+#m_hab <- lmer(
+#  patch_richness ~ hab + log(effective_area) + (1 | URN),
+#  data = habitat_richness
+#)
 
 # singular - including URN does not improve model fit, so removed
 
 m_hab2 <- lm(
   patch_richness ~ hab + log(effective_area),
-  data = habitats80
+  data = habitat_richness
 )
 
 s_m_hab2 <- summary(m_hab2)
@@ -743,10 +768,6 @@ hab_means_df <- hab_means_df %>%
 hab_means_df <- hab_means_df %>%
   distinct(hab, .keep_all = TRUE)
 
-# remove those with zero or negative predicted richness because these were set as zero and not interesting
-hab_means_df <- hab_means_df %>%
-  filter(emmean > 0)
-
 ```
 
 ```{r fig-hab-contribution}
@@ -776,8 +797,6 @@ fig_hab_contribution <- ggplot(
   ) +
   theme_paper
 
-fig_hab_contribution
-
 ggsave(
   "fig_hab_contribution.png",
   plot = get_last_plot(),
@@ -794,8 +813,10 @@ ggsave(
 ::: {#fig-hab-contribution}
 ![](_manuscript/figs/fig_hab_contribution.png){width=100%}
 
-Estimated mean patch richness for habitat types in Nature Park sites mapping more than 80% of their site. Values represent model-predicted mean patch richness after accounting for variation in patch area. Bar colours indicate habitat groups and error bars represent 95% confidence intervals, habitats set at zero richness (see Table A2) are not plotted for clarity.
+Estimated mean patch richness for habitat types in Nature Park sites mapping more than 80% of their site. Values represent model-predicted mean patch richness after accounting for variation in patch area. Bar colours indicate habitat groups and error bars represent 95% confidence intervals. Habitats which were not modelled, but set at zero, small or negligible richness values (see Table A2) are not plotted for clarity.
 :::
+
+Although playing fields and lawns supported the highest estimated patch richness, the area-richness relationship revealed that this habitat also tended to occupy large areas and occur frequently across educational sites (@fig-bubble-plot). By contrast, bushes, orchards, and meadows supported disproportionately high richness relative to their average area, suggesting that these habitats may provide particularly high biodiversity value per unit area. Woodland habitats generally ranked among the most biodiverse habitat types, whereas bare surfaces supported minimal richness.
 
 ```{r prep fig-hab-summary-plot}
 #| include: false
@@ -829,8 +850,6 @@ hab_summary_plot <- hab_summary_plot %>%
   rename(hab = hab_label, hab_group = hab_group_label)
 
 ```
-
-Although playing fields and lawns supported the highest estimated patch richness, the area-richness relationship revealed that this habitat also tended to occupy large areas and occur frequently across educational sites (@fig-bubble-plot). By contrast, bushes, orchards, and meadows supported disproportionately high richness relative to their average area, suggesting that these habitats may provide particularly high biodiversity value per unit area. Woodland habitats generally ranked among the most biodiverse habitat types, whereas bare surfaces supported minimal richness.
 
 ```{r fig-bubble-plot}
 # bubble plot - area and richness
@@ -979,7 +998,7 @@ kable(tab_source,
 #| include: false
 tab_coeffs <- read.csv(file.path(OUTPUTS, "predicts_richness_vals.csv"))
 tab_coeffs <- tab_coeffs %>%
-  dplyr::select(hab, richness, model_cat, Source, UI) %>%
+  dplyr::select(hab, richness, model_cat, Source, PREDICTS.land.use, PREDICTS.land.use.intensity) %>%
   rename(
     Habitat = hab,
     "Predicted taxon richness" = richness,
@@ -993,7 +1012,7 @@ tab_coeffs <- tab_coeffs %>%
 
 kable(tab_coeffs,
     booktabs = TRUE,
-    caption = "NEEDS TIDING UP Table A3 The habitat types, predicted taxon richness, and data source used to estimate biodiversity potential across the mapped habitats."
+    caption = "The habitat types, predicted taxon richness, and data source used to estimate biodiversity potential across the mapped habitats."
   )
 
 ```

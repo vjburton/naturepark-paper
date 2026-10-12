@@ -148,6 +148,7 @@ Get and update the bib data
 
 ```{r}
 bib <- readRDS(file.path(OUTPUTS, "PREDICTS_NENP_bib.rds"))
+
 ```
 
 ```{r}
@@ -188,12 +189,19 @@ PREDICTS_tab <- PREDICTS_tab %>%
     by = "Source_ID"
   )
 
+# remove odd Character in one reference
+PREDICTS_tab$Reference[116]
+dput(PREDICTS_tab$Reference[116])
 ```
 
 ```{r}
-
 PREDICTS_tab <- PREDICTS_tab %>%
   dplyr::select(Reference, -Source_ID, everything())  
+```
+
+```{r}
+unique(substr(PREDICTS_tab$Reference, 1, 1))
+dput(PREDICTS_tab$Reference[116])
 ```
 
 ```{r}
