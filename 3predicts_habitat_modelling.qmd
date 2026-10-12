@@ -184,7 +184,7 @@ Add bib data
 ```{r}
 PREDICTS_tab <- PREDICTS_tab %>%
   left_join(
-    bib %>% select(Source_ID, Reference),
+    bib %>% dplyr::select(Source_ID, Reference),
     by = "Source_ID"
   )
 
@@ -193,7 +193,7 @@ PREDICTS_tab <- PREDICTS_tab %>%
 ```{r}
 
 PREDICTS_tab <- PREDICTS_tab %>%
-  select(Reference, -Source_ID, everything())  
+  dplyr::select(Reference, -Source_ID, everything())  
 ```
 
 ```{r}
@@ -329,13 +329,13 @@ crosswalk <- read.csv(
 crosswalk <- crosswalk %>%
   left_join(
     hab_richness %>%
-      select(category, richness_new = richness),
+      dplyr::select(category, richness_new = richness),
     by = c("model_cat" = "category")
   ) %>%
   mutate(
     richness = coalesce(richness, richness_new)
   ) %>%
-  select(-richness_new)
+  dplyr::select(-richness_new)
 ```
 
 # Figures from Phillips et al. 2017
@@ -376,7 +376,7 @@ to_scale <- to_scale %>%
   rename(PREDICTS_richness = richness)
 
 to_scale %>%
-  select(Habitat, PREDICTS, Phillips_richness, PREDICTS_richness)
+  dplyr::select(Habitat, PREDICTS, Phillips_richness, PREDICTS_richness)
 ```
 
 ```{r}
@@ -435,7 +435,7 @@ Update the crosswalk - keep the other scales for sensitivity analysis later
 crosswalk <- crosswalk %>%
   left_join(
     Phillips %>%
-      select(Habitat,
+      dplyr::select(Habitat,
              scaled_regression,
              scaled_mean_ratio,
              scaled_pooled_ratio),
@@ -444,7 +444,7 @@ crosswalk <- crosswalk %>%
   mutate(
     richness = coalesce(scaled_regression, richness)
   ) %>%
-select(-scaled_regression)
+dplyr::select(-scaled_regression)
 ```
 
 # Derived values

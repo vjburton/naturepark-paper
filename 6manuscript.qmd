@@ -143,32 +143,6 @@ NENP_data$urbanisation <- relevel(
 
 ```
 
-```{r prep edu types}
-#| include: false
-# Recode school types
-habitats <- habitats %>%
-  mutate(school_type_lumped = case_when(
-    phase_of_education == "Nursery" ~ "Nursery",
-    phase_of_education == "Primary" ~ "Primary",
-    phase_of_education %in% c("Secondary", "Middle deemed secondary") ~ "Secondary",
-    TRUE ~ "Other"
-  )) %>%
-  mutate(school_type_lumped = factor(school_type_lumped,
-                                     levels = c("Nursery", "Primary", "Secondary", "Other")))
-
-
-NENP_data <- NENP_data %>%
-  mutate(school_type_lumped = case_when(
-    phase_of_education == "Nursery" ~ "Nursery",
-    phase_of_education == "Primary" ~ "Primary",
-    phase_of_education %in% c("Secondary", "Middle deemed secondary") ~ "Secondary",
-    TRUE ~ "Other"
-  )) %>%
-  mutate(school_type_lumped = factor(school_type_lumped,
-                                     levels = c("Nursery", "Primary", "Secondary", "Other")))
-
-```
-
 ```{r}
 #| include: false
 # Get latest mapping date
@@ -194,12 +168,6 @@ data_date <- max(
 ```{r}
 #| include: false
 # Nature Park colours
-edu_cols <- c(
-  "Nursery"   = "#BE4D19",
-  "Primary"   = "#AABCBC",
-  "Secondary" = "#849A32",
-  "Other"     = "#132F1E"
-)
 
 hab_group_cols <- c(
   "trees" = unname(nenp_all["holly"]),
@@ -210,7 +178,7 @@ hab_group_cols <- c(
   "grass and wildflowers" = unname(nenp_all["daffodil"]),
   "flower gardens" = unname(nenp_all["poppy"]),
   "fences and walls" = unname(nenp_all["bark"]),
-  "microhabitat" = "black",
+  "microhabitats" = "black",
   "vegetables and fruit trees" = unname(nenp_all["butterfly"]),
   "green roofs and walls" = unname(nenp_all["ivy"])
 )
@@ -333,7 +301,7 @@ PREDICTS_map <- ggplot() +
   )
 
 ggsave(
-  "PREDICTS_map.png",
+  "fig_PREDICTS_map.png",
   plot = get_last_plot(),
   path = fig_dir,
   bg = "white",
@@ -347,7 +315,7 @@ ggsave(
 ```
 
 ::: {#fig-PREDICTS-locations}
-![](_manuscript/figs/PREDICTS_map.png){width=100%}
+![](_manuscript/figs/fig_PREDICTS_map.png){width=100%}
 
 Locations of PREDICTS sites used to derive biodiversity estimates.
 :::
@@ -725,18 +693,24 @@ Model-predicted relationships between habitat diversity (Shannon index) and weig
 ## Which habitats contribute the most to biodiversity?
 After accounting for patch area, predicted mean patch richness varied substantially among habitat types (@fig-hab-contribution). The highest predicted mean patch richness was exhibited by bushes, playing fields or lawns, meadows and orchards. Tree habitats generally ranked highly, whereas ground without plants habitat groups supported lowest patch richness.
 
+```{r}
+hab_means_df %>%
+  filter(emmean < 0)
+```
+
 ```{r model habitat type}
 #| include: false
+
 # modelling patch richness as a function of habitat type and total area, with URN as a random effect to account for non-independence of patches within sites
 m_hab <- lmer(
-  patch_richness ~ hab + log(total_area) + (1 | URN),
+  patch_richness ~ hab + log(effective_area) + (1 | URN),
   data = habitats80
 )
 
 # singular - including URN does not improve model fit, so removed
 
 m_hab2 <- lm(
-  patch_richness ~ hab + log(total_area),
+  patch_richness ~ hab + log(effective_area),
   data = habitats80
 )
 
@@ -744,6 +718,7 @@ s_m_hab2 <- summary(m_hab2)
 s_m_hab2
 hab_means <- emmeans(m_hab2, "hab")
 hab_means_df <- as.data.frame(hab_means)
+
 ```
 
 ```{r prep colours for plotting}
@@ -758,10 +733,19 @@ hab_means_df <- hab_means_df %>%
     hab_lookup2,
     by = "hab_key"
   )
+
 # remove the redundant columns and rename the habitat column for plotting
 hab_means_df <- hab_means_df %>%
   mutate(hab = hab.y) %>%
   dplyr::select(-hab.x, -hab.y, -hab_key)
+
+# remove the duplicate plants in a pot
+hab_means_df <- hab_means_df %>%
+  distinct(hab, .keep_all = TRUE)
+
+# remove those with zero or negative predicted richness because these were set as zero and not interesting
+hab_means_df <- hab_means_df %>%
+  filter(emmean > 0)
 
 ```
 
@@ -792,6 +776,8 @@ fig_hab_contribution <- ggplot(
   ) +
   theme_paper
 
+fig_hab_contribution
+
 ggsave(
   "fig_hab_contribution.png",
   plot = get_last_plot(),
@@ -808,7 +794,7 @@ ggsave(
 ::: {#fig-hab-contribution}
 ![](_manuscript/figs/fig_hab_contribution.png){width=100%}
 
-Estimated mean patch richness for habitat types in Nature Park sites mapping more than 80% of their site. Values represent model-predicted mean patch richness after accounting for variation in patch area. Bar colours indicate habitat groups and error bars represent 95% confidence intervals.
+Estimated mean patch richness for habitat types in Nature Park sites mapping more than 80% of their site. Values represent model-predicted mean patch richness after accounting for variation in patch area. Bar colours indicate habitat groups and error bars represent 95% confidence intervals, habitats set at zero richness (see Table A2) are not plotted for clarity.
 :::
 
 ```{r prep fig-hab-summary-plot}
@@ -993,13 +979,13 @@ kable(tab_source,
 #| include: false
 tab_coeffs <- read.csv(file.path(OUTPUTS, "predicts_richness_vals.csv"))
 tab_coeffs <- tab_coeffs %>%
-  dplyr::select(hab, richness, model_cat, Notes, UI) %>%
+  dplyr::select(hab, richness, model_cat, Source, UI) %>%
   rename(
     Habitat = hab,
     "Predicted taxon richness" = richness,
-    "PREDICTS land use category" = model_cat,
-    "PREDICTS use intensity" = UI,
-    Source = Notes
+    "PREDICTS land use category" = PREDICTS.land.use,
+    "PREDICTS use intensity" = PREDICTS.land.use.intensity,
+    Source = Source
   )
 ```
 
