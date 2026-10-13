@@ -31,6 +31,8 @@ boundaries <- read_layer("Site_Boundaries")
 
 ```{r}
 sites  <- read_excel(file.path(OUTPUTS, "NENP_data_clean.xlsx"))
+
+tree_data <- read_csv(file.path(OUTPUTS, "canopy_trees.csv"))
 ```
 
 Examine summary of habitat areas
