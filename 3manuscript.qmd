@@ -235,7 +235,7 @@ The first step for registered sites is to define and map their boundary, within 
 Newly added site boundaries were assessed weekly for spatial accuracy by comparison with high-resolution satellite imagery. Boundaries were considered acceptable if they aligned within approximately 10 m of the visible site perimeter. Common issues included overlapping boundaries, incomplete site coverage, and misalignment with visible site features. Where feasible, boundaries were corrected manually; otherwise, participants were contacted and asked to revise their submissions. All spatial data underwent routine quality control. Invalid geometries, including empty geometries, self-intersections, and holes, were identified on a weekly basis and corrected automatically where possible. Remaining issues were resolved through manual editing.
 
 ## Spatial data processing
-Spatial datasets, including site boundaries and habitat mapping data were stored in ArcGIS Online [@esriinc.ArcGISOnline2026], and extracted and downloaded for analysis using Python [@pythonsoftwarefoundationPythonLanguageReference]. Data were cleaned prior to processing, following quality assurance produces. Spatial metrics, including habitat areas and site-level summary statistics, were then derived from the cleaned datasets and linked to associated site metadata for subsequent analyses. Each setting was assigned a rural or urban category based on the Office for National Statistics Rural Urban Classification (RUC) of its corresponding Output Area. Areas are defined as urban if they have a high density of residential addresses or intersect with built up areas with a resident population of 10,000 or more [@ONS_2026]. The data is available under the Open Government Licence v3.0 [@ogl_2026].
+Spatial datasets, including site boundaries and habitat mapping data were stored in ArcGIS Online [@esriinc.ArcGISOnline2026], and extracted and downloaded for analysis using Python [@pythonsoftwarefoundationPythonLanguageReference]. Data were cleaned prior to processing, following quality assurance produces. Spatial metrics, including habitat areas and site-level summary statistics, were then derived from the cleaned datasets and linked to associated site metadata for subsequent analyses. Each setting was assigned a rural or urban category based on the Office for National Statistics Rural Urban Classification (RUC) of its corresponding Output Area. Areas are defined as urban if they have a high density of residential addresses or intersect with built up areas with a resident population of 10,000 or more [@OfficeNationalStatistics2026]. The data is available under the Open Government Licence v3.0 [@ogl_2026].
 
 ## Estimation of mapped habitat coverage
 Mapped data on the outline of buildings were obtained from Ordnance Survey [@ordnance_survey_2026] released under the Open Government Licence v3.0 [@ogl_2026]. Building areas were subtracted from total site area to estimate the area available for habitat mapping. Mapping completeness was quantified as the proportion of this available area covered by mapped habitat features.
@@ -559,20 +559,21 @@ diversity_summary <- NENP_data80 %>%
 
 diversity_summary <- diversity_summary %>%
   rename(
-    `Patch richness\nmedian (IQR)` = `Patch richness, median (IQR)`,
-    `Habitat diversity (Shannon)\nmedian (IQR)` = `Habitat diversity (Shannon), median (IQR)`,
-    `Outside area (m²)\nmedian (IQR)` = `Outside area (m²), median (IQR)`
+    `Urbanisation\ncategory` = `Urbanisation category`,
+    `Patch richness` = `Patch richness, median (IQR)`,
+    `Habitat diversity (Shannon)` = `Habitat diversity (Shannon), median (IQR)`,
+    `Outside area (m²)` = `Outside area (m²), median (IQR)`
   )
 
 ```
 
 ```{r}
 #| label: tbl-diversity-summary
-#| tbl-cap: "Weighted mean patch richness on Nature Park sites by urbanisation category for Nature Parks sites that mapped at least 80% of their site. n = number of sites, IQR = interquartile range."
+#| tbl-cap: "Weighted mean patch richness on Nature Park sites by urbanisation category for Nature Parks sites that mapped at least 80% of their site. n = number of sites. Figures are medians with interquartile ranges."
 
 flextable(diversity_summary) %>%
   autofit() %>%
-  fit_to_width(max_width = 8)
+  fit_to_width(max_width = 6)
 
 ```
 
@@ -603,7 +604,7 @@ fig_bio_by_urb <- ggplot(NENP_data80,
 ) +
   theme_paper +
   theme(legend.position = "none")
-fig_bio_by_urb
+
 ggsave(
   "fig-bio-by-urb.png",
   plot = get_last_plot(),
@@ -703,7 +704,7 @@ habitat_richness <- habitats80 %>%
   filter(!is.na(hab))
 
 # remove the habitats with zero richness because these were set to zero and not interesting
-habitat_richness <- habitats80 %>%
+habitat_richness <- habitat_richness %>%
   filter(patch_richness > 0)
 
 # remove the microhabitats which where not modelled
@@ -724,7 +725,7 @@ to_remove <- c(
   "wildlife stack"
 )
 
-habitat_richness <- habitats80 %>%
+habitat_richness <- habitat_richness %>%
   filter(!hab %in% to_remove)
 
 #m_hab <- lmer(
@@ -962,18 +963,17 @@ for (role in names(credit)) {
 ```
 
 # Acknowledgements
-The National Education Nature Park has been developed by a partnership led by the Natural History Museum London working with the Royal Horticultural Society and others and commissioned by the UK Government’s Department for Education. We thank Esri UK for their support in developing digital tools. We thank the `r n_sites` National Education Nature Park participants for their who contributed data to this analysis, for a full list of participants see ADD DOI WHEN COMPLETE.
+The National Education Nature Park has been developed by a partnership led by the Natural History Museum London working with the Royal Horticultural Society and others and commissioned by the UK Government’s Department for Education. We thank Esri UK for their support in developing digital tools. We thank the `r n_sites` National Education Nature Park participants for their who contributed data to this analysis, for a full list of participants see [ADD DOI WHEN COMPLETE].
 
 # Appendix
 
-::: {#tbl-NENP-habitats}
+::: {}
 Table A1 to go here
 :::
 
-```{r get PREDICTS source table data and prep}
+```{r}
 #| include: false
 tab_source <- read.csv(file.path(OUTPUTS, "PREDICTS_source_summary.csv"))
-
 tab_source <- tab_source %>%
   dplyr::select(Reference, num_studies, num_sites, major_taxonomic_groups) %>%
   rename(
@@ -986,10 +986,9 @@ tab_source <- tab_source %>%
 ```
 
 ```{r}
-
 kable(tab_source,
     booktabs = TRUE,
-    caption = "Table A2 The PREDICTS sources used to derive biodiversity coefficients, including the number of studies, sites, samples, distinct taxa, and orders represented."
+    caption = "Table A2: The PREDICTS sources used to derive biodiversity coefficients, including the number of studies, sites, samples, distinct taxa, and orders represented."
   )
 
 ```
@@ -998,13 +997,13 @@ kable(tab_source,
 #| include: false
 tab_coeffs <- read.csv(file.path(OUTPUTS, "predicts_richness_vals.csv"))
 tab_coeffs <- tab_coeffs %>%
-  dplyr::select(hab, richness, model_cat, Source, PREDICTS.land.use, PREDICTS.land.use.intensity) %>%
+  dplyr::select(hab, richness, Source, PREDICTS.land.use, PREDICTS.land.use.intensity) %>%
   rename(
-    Habitat = hab,
-    "Predicted taxon richness" = richness,
-    "PREDICTS land use category" = PREDICTS.land.use,
+    "Nature Park Habitat" = hab,
+    "PREDICTS land use" = PREDICTS.land.use,
     "PREDICTS use intensity" = PREDICTS.land.use.intensity,
-    Source = Source
+    Source = Source,
+    "Modelled taxon richness" = richness
   )
 ```
 
@@ -1012,7 +1011,7 @@ tab_coeffs <- tab_coeffs %>%
 
 kable(tab_coeffs,
     booktabs = TRUE,
-    caption = "The habitat types, predicted taxon richness, and data source used to estimate biodiversity potential across the mapped habitats."
+    caption = "Table A3: The habitat types, predicted taxon richness, and data source used to estimate biodiversity potential across the mapped habitats."
   )
 
 ```
