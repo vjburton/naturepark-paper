@@ -597,7 +597,7 @@ veg_richness <- crosswalk %>%
 crosswalk <- crosswalk %>%
   mutate(
     richness = ifelse(
-      hab == "Vegetables and fruit trees",
+      hab == "Vegetable and fruit trees",
       veg_richness,
       richness
     )

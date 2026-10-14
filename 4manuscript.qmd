@@ -179,7 +179,7 @@ hab_group_cols <- c(
   "flower gardens" = unname(nenp_all["poppy"]),
   "fences and walls" = unname(nenp_all["bark"]),
   "microhabitats" = "black",
-  "vegetables and fruit trees" = unname(nenp_all["butterfly"]),
+  "vegetable and fruit trees" = unname(nenp_all["butterfly"]),
   "green roofs and walls" = unname(nenp_all["ivy"])
 )
 
@@ -822,12 +822,14 @@ Although playing fields and lawns supported the highest estimated patch richness
 ```{r prep fig-hab-summary-plot}
 #| include: false
 hab_summary_plot <- habitats80 %>%
-  filter(!is.na(total_area)) %>%
+  filter(!is.na(effective_area)) %>%
   filter(!is.na(patch_richness)) %>%
+  filter(patch_richness > 0) %>% # uninformative habitats
+  filter(!hab %in% to_remove) %>% # uninformative habitats
   filter(!is.na(hab)) %>%
   group_by(hab, hab_group) %>%
   summarise(
-    mean_area = mean(total_area),
+    mean_area = mean(effective_area),
     mean_richness = mean(patch_richness),
     n = n(),
     .groups = "drop"
@@ -850,6 +852,10 @@ hab_summary_plot <- hab_summary_plot %>%
   dplyr::select(-hab_key, -hab_group, -hab) %>%
   rename(hab = hab_label, hab_group = hab_group_label)
 
+# remove duplicate plants in a pot
+hab_summary_plot <- hab_summary_plot %>%
+  distinct(hab, .keep_all = TRUE)
+
 ```
 
 ```{r fig-bubble-plot}
@@ -869,19 +875,17 @@ fig_bubble_plot <- ggplot(
     stroke = 0.75,
     alpha = 0.8
   ) +
-  geom_text_repel(
-    aes(label = hab),
-    colour = "black",
-    size = 4,
-    point.padding = 0.5,
-    box.padding = 0.5,
-    force = 2,
-    min.segment.length = 0,
-    segment.size = 0.4,
-    segment.color = "grey50",
-    arrow = arrow(length = unit(0.015, "npc"), type = "closed"),
-    show.legend = FALSE
-  ) +
+geom_text_repel(
+  aes(label = hab),
+  colour = "black",
+  size = 4,
+  segment.color = "grey50",
+  box.padding = 0.75,
+  point.padding = 1,
+  force = 10,
+  max.overlaps = Inf,
+  show.legend = FALSE
+) +
   geom_smooth(
     aes(x = mean_area, y = mean_richness),
     method = "lm",
@@ -904,7 +908,7 @@ fig_bubble_plot <- ggplot(
     fill = "Habitat group"
   ) +
   theme_paper
-
+fig_bubble_plot
 ggsave(
   "fig_bubble_plot.png",
   plot = get_last_plot(),
@@ -922,7 +926,7 @@ ggsave(
 ::: {#fig-bubble-plot}
 ![](_manuscript/figs/fig_bubble_plot.png){width=100%}
 
-Bubble plot of mean patch area and richness for habitat types in Nature Park sites mapping more than 80% of their site. Values represent model-predicted mean patch richness. Bubble sizes indicate the number of patches within each habitat type.
+Bubble plot of mean patch area and richness for habitat types in Nature Park sites mapping more than 80% of their site. Values represent model-predicted mean patch richness. Bubble sizes indicate the number of patches within each habitat type. Bubble colours indicate habitat groups. Habitats which were not modelled, but set at zero, small or negligible richness values (see Table A2) are not plotted for clarity.
 :::
 
 # Discussion
@@ -996,6 +1000,10 @@ kable(tab_source,
 ```{r get PREDICTS coeffs data and prep}
 #| include: false
 tab_coeffs <- read.csv(file.path(OUTPUTS, "predicts_richness_vals.csv"))
+
+tab_coeffs <- tab_coeffs %>%
+  filter(!Source == "Excluded")
+
 tab_coeffs <- tab_coeffs %>%
   dplyr::select(hab, richness, Source, PREDICTS.land.use, PREDICTS.land.use.intensity) %>%
   rename(

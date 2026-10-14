@@ -32,7 +32,6 @@ boundaries <- read_layer("Site_Boundaries")
 ```{r}
 sites  <- read_excel(file.path(OUTPUTS, "NENP_data_clean.xlsx"))
 
-tree_data <- read_csv(file.path(OUTPUTS, "canopy_trees.csv"))
 ```
 
 Examine summary of habitat areas
@@ -156,8 +155,11 @@ Summaries of points
 site_data %>%
   filter(type == "point") %>%
   group_by(habitat) %>%
-  summarise(total = n()) %>%
-  st_drop_geometry() 
+  summarise(
+    total_points = n(),
+    total_area = sum(point_footprint_m2, na.rm = TRUE)
+  ) %>%
+  st_drop_geometry()
 ```
 
 Look at one URN to check it has worked
@@ -215,6 +217,7 @@ habitat_summary <- site_data %>%
     sum_area = sum(total_area, na.rm = TRUE),
     total_length = sum(Shape__Length, na.rm = TRUE),
     point_count = sum(is.na(total_area) & is.na(Shape__Length)),
+    point_area = sum(point_footprint_m2, na.rm = TRUE),
     .groups = "drop" 
   )
 habitat_summary
@@ -233,6 +236,7 @@ habitat_summary_export <- site_data %>%
     length_km = round(sum(Shape__Length, na.rm = TRUE) / 10000, 2), # Convert m² to ha
 
     point_count = sum(tolower(type) == "point", na.rm = TRUE),
+    point_area_m2 = sum(point_footprint_m2, na.rm = TRUE),
     .groups = "drop"
   )
 
@@ -335,11 +339,11 @@ site_data <- site_data %>%
 View(site_data)
 ```
 
-# Set line and point sizes
+# Set line size
 Do some sensitivity analysis on these later, but for now just set to 1m width for lines and 1m² for points (i.e. 1m x 1m)
 ```{r}
 line_width_m = 1
-point_footprint_m2 = 1
+
 ```
 
 # Drop blue habitats - coeffs are not suitable currently
