@@ -134,6 +134,31 @@ hab_lookup <- read_csv(file.path(INPUTS, "NENP_habitats.csv")) %>%
 
 ```
 
+```{r}
+#| include: false
+# Nature Park colours
+
+hab_group_cols <- c(
+  "trees" = unname(nenp_all["holly"]),
+  "tall wild patches" = unname(nenp_all["grass"]),
+  "hedges and bushes" = unname(nenp_all["conifer"]),
+  "wet places" = unname(nenp_all["cornflower"]),
+  "ground without plants" = unname(nenp_all["stone"]),
+  "grass and wildflowers" = unname(nenp_all["daffodil"]),
+  "flower gardens" = unname(nenp_all["poppy"]),
+  "fences and walls" = unname(nenp_all["bark"]),
+  "microhabitat" = "black",
+  "vegetable and fruit trees" = unname(nenp_all["butterfly"]),
+  "green roofs and walls" = unname(nenp_all["ivy"])
+)
+
+urb_cols <- c(
+  "Urban" = "#AABCBC",
+  "Rural" = "#657627"
+)
+
+```
+
 ```{r recode urbanisation}
 # urban baseline
 NENP_data$urbanisation <- relevel(
@@ -161,31 +186,6 @@ data_date <- max(
     as.POSIXct(points$CreationDate)
   ),
   na.rm = TRUE
-)
-
-```
-
-```{r}
-#| include: false
-# Nature Park colours
-
-hab_group_cols <- c(
-  "trees" = unname(nenp_all["holly"]),
-  "tall wild patches" = unname(nenp_all["grass"]),
-  "hedges and bushes" = unname(nenp_all["conifer"]),
-  "wet places" = unname(nenp_all["cornflower"]),
-  "ground without plants" = unname(nenp_all["stone"]),
-  "grass and wildflowers" = unname(nenp_all["daffodil"]),
-  "flower gardens" = unname(nenp_all["poppy"]),
-  "fences and walls" = unname(nenp_all["bark"]),
-  "microhabitats" = "black",
-  "vegetable and fruit trees" = unname(nenp_all["butterfly"]),
-  "green roofs and walls" = unname(nenp_all["ivy"])
-)
-
-urb_cols <- c(
-  "Urban" = "#AABCBC",
-  "Rural" = "#657627"
 )
 
 ```
@@ -241,7 +241,7 @@ Spatial datasets, including site boundaries and habitat mapping data were stored
 Mapped data on the outline of buildings were obtained from Ordnance Survey [@ordnance_survey_2026] released under the Open Government Licence v3.0 [@ogl_2026]. Building areas were subtracted from total site area to estimate the area available for habitat mapping. Mapping completeness was quantified as the proportion of this available area covered by mapped habitat features.
 
 ## Calculation of habitat areas
-Habitat polygons were flattened to remove overlaps by intersecting and dissolving overlapping geometries into a mutually exclusive set of polygons (using st_union in the *sf* package [@pebesmaSimpleFeaturesStandardized2018; @sds] in R [@rcoreteamLanguageEnvironmentStatistical2025]). Effective habitat area was calculated from the resulting geometries and used in subsequent biodiversity analyses. For polygon features, effective habitat area was equal to the mapped habitat area. For linear features, effective habitat area was estimated as feature length multiplied by an assumed width of 1 m, while point features were assigned a nominal area of 1 m². Because true widths and areas were unavailable for these feature types, assumed values were used and their influence on biodiversity estimates was evaluated through sensitivity analyses (TO DO).
+Habitat polygons were flattened to remove overlaps by intersecting and dissolving overlapping geometries into a mutually exclusive set of polygons (using *st_union* in the *sf* package [@pebesmaSimpleFeaturesStandardized2018; @sds] in R [@rcoreteamLanguageEnvironmentStatistical2025]). Effective habitat area was calculated from the resulting geometries and used in subsequent biodiversity analyses. For polygon features, effective habitat area was equal to the mapped habitat area. For linear features, effective habitat area was estimated as feature length multiplied by an assumed width of 1 m. For point features, effective habitat area was estimated from an assumed footprint area. Tree footprint areas were refined using canopy polygons from the Bluesky National Tree Map™ (NTM™) [@blueskyinternationalltd.NationalTreeMap2021], which provides location, height and canopy extent information for trees and bushes over 3 m in height across Great Britain. Mapped single trees were spatially joined to NTM canopy polygons in Python, and where a tree intersected a canopy polygon, the polygon area was used as the tree footprint area. Trees without a corresponding NTM canopy polygon, and all other point features, were assigned a nominal footprint area of 1 m².
 
 ## Habitat diversity
 Habitat richness was calculated as the number of distinct habitat types present within each site. Habitat diversity was quantified using the Shannon diversity index based on the proportional area of each habitat type. The proportion of the site occupied by habitat type $i$ was calculated as:
@@ -328,9 +328,9 @@ $$
 R_{\text{PREDICTS}} = b \times R_{\text{Phillips}}
 $$
 
-where b is the estimated scaling coefficient. The coefficient was estimated from the four matched habitat types represented in both datasets and subsequently applied to all richness estimates derived from [@phillipsEstimatingPotentialBiodiversity2017]. As a sensitivity analysis, alternative scaling factors based on the mean habitat-specific ratio and the pooled ratio of richness estimates between datasets were also evaluated. Even after scaling, wetland habitat richness values were deemed unrealistically low so further analysis was restricted to terrestrial habitats only.
+where b is the estimated scaling coefficient. The coefficient was estimated from the four matched habitat types represented in both datasets and subsequently applied to all richness estimates derived from [@phillipsEstimatingPotentialBiodiversity2017]. As a sensitivity analysis, alternative scaling factors based on the mean habitat-specific ratio and the pooled ratio of richness estimates between datasets were also evaluated. Even after scaling, predicted richness values for wetland habitats remained implausibly low relative to other habitat types and were therefore excluded from further analysis. For habitat types lacking published richness estimates, values were assigned through consensus among the authors. These habitats were assigned richness values of zero, negligible, or low according to their expected contribution to terrestrial biodiversity. Table A3 summarises the habitat types included in the analysis, their associated richness values, and the evidence or assumptions used in their derivation.
 
-Richness estimates were adjusted for habitat extent using the species density-area relationship [@phillipsEffectFragmentArea2018]:
+Richness estimates were then adjusted for by the size of each patch using the species density-area relationship [@phillipsEffectFragmentArea2018]:
 
 $$
 \text{patch richness}
@@ -339,10 +339,10 @@ $$
 \times
 \text{effective area}^{0.1}
 $$
-A site-level biodiversity index was calculated as the area-weighted mean of area-adjusted taxon richness across all habitat features within a site. Table A3 summarises the habitat types, associated coefficients, predicted taxon richness, and data source used for each habitat type.
+And a site-level biodiversity index was calculated as the area-weighted mean of area-adjusted taxon richness across all habitat features within a site. 
 
 ## Statistical analyses
-Analyses were restricted to schools with ≥80% of their outside area mapped. Metrics are reported as medians and interquartile ranges (IQRs).Log-transformed outside area and Shannon habitat diversity were mean-centred prior to analysis. Multicollinearity was assessed using variance inflation factors and was low (all VIFs < 2). Weighted mean patch richness was modelled as a function of outside area, Shannon habitat diversity, their interaction, and urbanisation category using a Gaussian linear model. Relative importance of the terms was assessed using lmg (R^2^ partitioned by averaging over orders) using the  *relaimpo* package [@groempingRelativeImportanceLinear2007].
+Analyses were restricted to schools with ≥80% of their outside area mapped. Metrics are reported as medians and interquartile ranges (IQRs).Log-transformed outside area and Shannon habitat diversity were mean-centred prior to analysis. Multicollinearity was assessed using variance inflation factors and was low (all VIFs < 2). Weighted mean patch richness was modelled as a function of outside area, Shannon habitat diversity, their interaction, and urbanisation category using a Gaussian linear model. Relative importance of the terms was assessed using lmg (R^2^ partitioned by averaging over orders) using the *relaimpo* package [@groempingRelativeImportanceLinear2007].
 
 # Results
 
@@ -374,7 +374,6 @@ URNS80 <- NENP_data %>%
 habitats80 <- habitats %>% semi_join(URNS80, by = "URN")
 NENP_data80 <- NENP_data %>% semi_join(URNS80, by = "URN")
 site_data80 <- site_data %>% semi_join(URNS80, by = "URN")
-
 
 ```
 
@@ -504,7 +503,7 @@ tbl_model$Predictor <- c(
   "Intercept",
   "Site area",
   "Habitat diversity (Shannon Index)",
-  "Urbanisation category",
+  "Urbanisation (urban versus rural)",
   "Site area × habitat diversity"
 )
 
@@ -573,7 +572,7 @@ diversity_summary <- diversity_summary %>%
 
 flextable(diversity_summary) %>%
   autofit() %>%
-  fit_to_width(max_width = 6)
+  fit_to_width(max_width = 7)
 
 ```
 
@@ -588,7 +587,7 @@ labels_map <- sample_sizes %>%
 
 ```
 
-Patch richness increased with site area but decreased with habitat diversity and rural schools had higher patch richness than urban schools (@tbl-diversity-summary, @fig-bio-by-urb). The interaction between site area and habitat diversity was significant (@fig-interaction), indicating that the negative relationship between habitat diversity and patch richness became stronger as site area increased.
+Patch richness increased with site area but decreased with habitat diversity and rural schools had higher patch richness than urban schools (@tbl-diversity-summary, @fig-bio-by-urb), although both where very variable. The interaction between site area and habitat diversity was significant, indicating that the negative relationship between habitat diversity and patch richness became stronger as site area increased (@fig-interaction).
 
 ```{r fig-bio-by-urb}
 #| include: false
@@ -880,7 +879,7 @@ geom_text_repel(
   colour = "black",
   size = 4,
   segment.color = "grey50",
-  box.padding = 0.75,
+  box.padding = 0.9,
   point.padding = 1,
   force = 10,
   max.overlaps = Inf,
@@ -908,7 +907,7 @@ geom_text_repel(
     fill = "Habitat group"
   ) +
   theme_paper
-fig_bubble_plot
+
 ggsave(
   "fig_bubble_plot.png",
   plot = get_last_plot(),
@@ -1005,6 +1004,9 @@ tab_coeffs <- tab_coeffs %>%
   filter(!Source == "Excluded")
 
 tab_coeffs <- tab_coeffs %>%
+  mutate(richness = round(richness, 2))
+
+tab_coeffs <- tab_coeffs %>%
   dplyr::select(hab, richness, Source, PREDICTS.land.use, PREDICTS.land.use.intensity) %>%
   rename(
     "Nature Park Habitat" = hab,
@@ -1013,6 +1015,8 @@ tab_coeffs <- tab_coeffs %>%
     Source = Source,
     "Modelled taxon richness" = richness
   )
+
+
 ```
 
 ```{r}
