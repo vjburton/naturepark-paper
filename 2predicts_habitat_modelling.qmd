@@ -36,10 +36,7 @@ A school has mapped its habitat types. We would like to produce defensible, mean
 Read in prepared PREDICTS files from the pipeline
 ```{r}
 PREDICTS <- readRDS(file.path(OUTPUTS, "NENP_PREDICTS_Europe.rds"))
-```
 
-```{r}
-summary(PREDICTS$Taxon_richness)
 ```
 
 # Taxon richness
@@ -93,7 +90,8 @@ PREDICTS %>%
   filter(Source_ID == "VB1_2013__Burton") %>%
   group_by(SS) %>%
   distinct(SS, Taxon_richness) %>%
-  print(n = "inf")
+  print(n = "inf") %>%
+  view()
 ```
 
 # Taxon richness
@@ -643,3 +641,68 @@ write.csv(
 
 ```
 
+# Is there enough data to model with UK alone?
+
+```{r}
+PREDICTS_UK <- PREDICTS %>%
+  filter(Country == "United Kingdom") %>%
+  droplevels()
+```
+
+```{r}
+summary(PREDICTS_UK$Taxon_richness)
+```
+
+```{r}
+  nRows <- nrow(PREDICTS_UK)
+  nSites <- length(unique(PREDICTS_UK$SSBS))
+  nStudies <- length(unique(PREDICTS_UK$SS))
+  nSources <- length(unique(PREDICTS_UK$Source_ID))
+
+cat(
+  paste0(
+    "The UK subset of the PREDICTS dataset contains ", nRows, " rows, representing ",
+    nSites, " sites from ",
+    nStudies, " studies and ",
+    nSources, " unique data sources."
+  )
+)
+```
+
+Would not be able to model orchards, the flower gardens are iffy, as are ISV_Min_Light
+```{r}
+table(PREDICTS_UK$hab)
+```
+
+What about Northern and Western Europe? If Southern is a bit iffy?
+
+```{r}
+NENP_NW_Europe <- PREDICTS %>%
+  filter(UN_subregion %in% c(
+    "Northern Europe",
+    "Western Europe"
+  )) %>%
+  droplevels()
+```
+
+
+```{r}
+  nRows <- nrow(NENP_NW_Europe)
+  nSites <- length(unique(NENP_NW_Europe$SSBS))
+  nStudies <- length(unique(NENP_NW_Europe$SS))
+  nSources <- length(unique(NENP_NW_Europe$Source_ID))
+
+cat(
+  paste0(
+    "The Northern and Western Europe subset of the PREDICTS dataset contains ", nRows, " rows, representing ",
+    nSites, " sites from ",
+    nStudies, " studies and ",
+    nSources, " unique data sources."
+  )
+)
+```
+
+That's ok other than the food growing area which would have to drop
+```{r}
+table(NENP_NW_Europe$hab)
+```
