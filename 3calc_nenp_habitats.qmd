@@ -30,7 +30,7 @@ boundaries <- read_layer("Site_Boundaries")
 ```
 
 ```{r}
-sites  <- read_excel(file.path(OUTPUTS, "NENP_data_clean.xlsx"))
+sites  <- read_csv(file.path(OUTPUTS, "NENP_data_clean.csv"))
 
 ```
 

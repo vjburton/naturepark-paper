@@ -142,6 +142,10 @@ nrow(PREDICTS)
 
 ```
 
+```{r}
+table(PREDICTS$hab)
+```
+
 Get and update the bib data
 
 ```{r}
@@ -198,11 +202,6 @@ PREDICTS_tab <- PREDICTS_tab %>%
 ```
 
 ```{r}
-unique(substr(PREDICTS_tab$Reference, 1, 1))
-dput(PREDICTS_tab$Reference[116])
-```
-
-```{r}
 write.csv(PREDICTS_tab, file.path(OUTPUTS, "PREDICTS_source_summary.csv"), row.names = FALSE)
 ```
 
@@ -248,16 +247,16 @@ ggplot() +
 table(PREDICTS$hab)
 ```
 
-# Taxon richness model - habitat group
-Taxon richness usually use neg binomial rather for overdispersion
-family = nbinom2(link = "log"), # Neg binom for overdispersion
-                  ziformula = ~ 1,                # Zero-inflation intercept
-
 ```{r}
 summary(PREDICTS$Taxon_richness)
 min(PREDICTS$Taxon_richness)
 max(PREDICTS$Taxon_richness)
 ```
+
+# Taxon richness model - habitat group
+Taxon richness usually use neg binomial rather for overdispersion
+family = nbinom2(link = "log"), # Neg binom for overdispersion
+                  ziformula = ~ 1,                # Zero-inflation intercept
 
 # Taxon richness model - habitat
 ```{r}
@@ -306,19 +305,123 @@ ggplot(emm_df,
 #testZeroInflation(simres)
 ```
 
-# Once happy, extract coefficients and predicted values for each habitat type
+# Try a model with taxon in it as well
+Hymenoptera not well represented in primary, and food growing and orchards have low represenation in many taxa so might be an issue
+It did converge
+
 ```{r}
-# Habitat model
-hab_richness <- data.frame(
-  category = levels(PREDICTS$hab),
-  richness = predict(
-    model_TR_hab,
-    newdata = data.frame(hab = levels(PREDICTS$hab)),
-    type = "response",
-    re.form = NA
-  )
+table(PREDICTS$Taxon_fold_ss)
+```
+
+```{r}
+table(PREDICTS$Taxon_fold_ss, PREDICTS$hab)
+```
+
+```{r}
+model_TR_hab_taxa <- glmmTMB::glmmTMB(Taxon_richness ~ hab + Taxon_fold_ss + (1|SS) + (1|SSB),
+                 nbinom2(link = "log"), ziformula = ~ 1,
+                 data = PREDICTS)
+
+```
+
+```{r}
+summary(model_TR_hab_taxa)
+```
+
+```{r}
+#simres <- simulateResiduals(model_TR_hab_taxa)
+```
+
+```{r}
+#plot(simres)
+
+#testUniformity(simres)   # checks distribution
+#testDispersion(simres)   # checks overdispersion
+#testZeroInflation(simres)
+```
+
+# Plot accounting for taxa
+Looks very similar to plot without them
+```{r}
+emm <- emmeans(model_TR_hab_taxa, ~ hab, type = "response")
+emm_df <- as.data.frame(emm)
+
+ggplot(emm_df,
+       aes(x = hab, y = response)) +
+  geom_point(size = 3) +
+  geom_errorbar(
+    aes(ymin = asymp.LCL,
+        ymax = asymp.UCL),
+    width = 0.2
+  ) +
+  labs(
+    x = "Habitat group",
+    y = "Estimated taxon richness"
+  ) + theme(
+    axis.text.x = element_text(angle = 45, hjust = 1)
 )
 
+```
+
+# Compare models
+Including taxa does improve mode fit, but it is modest
+```{r}
+anova(model_TR_hab, model_TR_hab_taxa)
+```
+
+Compare EMMS
+```{r}
+emm_hab <- as.data.frame(
+  emmeans(model_TR_hab, ~ hab, type = "response")
+)
+
+emm_tax <- as.data.frame(
+  emmeans(model_TR_hab_taxa, ~ hab, type = "response")
+)
+
+comparison <- emm_hab %>%
+  select(hab, response) %>%
+  rename(Habitat_only = response) %>%
+  left_join(
+    emm_tax %>%
+      select(hab, response) %>%
+      rename(Habitat_plus_taxon = response),
+    by = "hab"
+  ) %>%
+  mutate(
+    Difference = Habitat_plus_taxon - Habitat_only,
+    Percent_change = 100 * Difference / Habitat_only
+  )
+
+write.csv(comparison, file.path(OUTPUTS, "PREDICTS_mod_compare_tab.csv"), row.names = FALSE)
+
+```
+
+# Once happy, extract coefficients and predicted values for each habitat type
+Save summary outputs for the manuscript
+```{r}
+lrt <- anova(model_TR_hab, model_TR_hab_taxa)
+
+taxon_sensitivity <- list(
+  chisq = lrt$Chisq[2],
+  df = lrt$`Chi Df`[2],
+  p = lrt$`Pr(>Chisq)`[2],
+  max_pct_change = max(abs(comparison$Percent_change))
+
+)
+
+write.csv(taxon_sensitivity, file.path(OUTPUTS, "PREDICTS_mod_compare.csv"), row.names = FALSE)
+```
+
+# Extract predicted values for each habitat type
+This reports averaged over taxonomic groups
+```{r}
+hab_richness <- emmeans(model_TR_hab_taxa, ~ hab, type = "response") |>
+  as.data.frame() |>
+  transmute(
+    category = hab,
+    richness = response
+  )
 ```
 
 # Load existing spreadsheet
