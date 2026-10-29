@@ -58,6 +58,7 @@ library(lme4)
 library(emmeans)
 library(stringr)
 library(tidytext)
+library(patchwork)
 ```
 
 ```{r figure directory}
@@ -72,7 +73,7 @@ dir.create(fig_dir, showWarnings = FALSE, recursive = TRUE)
 theme_paper <- theme_minimal(base_size = 12) +
   theme(
     axis.title = element_text(size = 12),
-    axis.text = element_text(size = 12),
+    axis.text = element_text(size = 10),
     legend.text = element_text(size = 12),
     plot.caption = element_text(size = 12),
 
@@ -350,7 +351,6 @@ Analyses were restricted to sites with ≥80% of their outside area mapped. Metr
 
 # Results
 
-## What habitats are present on educational sites?
 ```{r 80pch figs}
 #| include: false
 n_sites <- NENP_data %>%
@@ -381,43 +381,109 @@ site_data80 <- site_data %>% semi_join(URNS80, by = "URN")
 
 ```
 
-As of `r format(data_date, "%e %B %Y")` a total of `r scales::comma(n_sites)` sites had started habitat mapping, `r n_sites_100` of which had mapped their entire site. For the `r n_sites_80` which had mapped more than 80% of their site, hedges, trees, grassland and non-permeable surfaces were the most commonly mapped habitats, while heath and ancient grazing woodland were the least common (@fig-habs).
+## What habitats are present on educational sites?
+As of `r format(data_date, "%e %B %Y")` a total of `r scales::comma(n_sites)` sites had started habitat mapping, of which `r n_sites_80` which had mapped more than 80% of their site (and `r n_sites_100` had mapped their entire site). Of those who had mapped more than 80% of their outdoor area, playing fields or lawns were the most mapped habitats by area, metal fences where the feature with the most length mapped while single trees were the most mapped point feature (@fig-habs).
 
 ```{r prep plot data}
 #| include: false
+# get data ready for plotting
 plot_data <- habitats80 %>%
   filter(!is.na(hab)) %>%
-  distinct(URN, hab, hab_group, type) %>%
-  count(type, hab, hab_group) %>%
-  left_join(
-    habitats80 %>%
-      distinct(URN, type) %>%
-      count(type, name = "n_schools"),
-    by = "type"
-  ) %>%
-  mutate(percent = 100 * n / n_schools)
+  group_by(type, hab, hab_group) %>%
+  summarise(
+    area = sum(effective_area, na.rm = TRUE),
+    length = sum(Shape__Length, na.rm = TRUE),
+    count = n(),
+    .groups = "drop"
+  )
+
+plot_data <- plot_data %>%
+  mutate(
+    area_km2 = area / 1e6,
+    length_km = length / 1e3
+  )
 
 ```
 
-```{r fig-habs}
+```{r fig_legend}
+# dummary plot for the legend
+legend_data <- tibble(
+  hab_group = factor(
+    names(hab_group_cols),
+    levels = names(hab_group_cols)
+  ),
+  x = 1,
+  y = 1
+)
 
-fig_habs <- ggplot(
-  plot_data,
+# remove wet places as not using
+legend_data <- legend_data %>%
+  filter(!hab_group == "wet places")
+
+fig_legend <- ggplot(
+  legend_data,
+  aes(x, y, fill = hab_group)
+) +
+  geom_col() +
+scale_fill_manual(
+  values = hab_group_cols,
+  name = "Habitat group"
+) +
+  theme_void() +
+  theme(legend.position = "bottom")
+
+```
+
+```{r fig_area}
+# plot of areas
+fig_area <- ggplot(
+  plot_data %>%
+  filter(type == "area"),
   aes(
-    reorder_within(hab, -percent, type),
-    percent,
+    x = reorder(hab, -area_km2),
+    y = area_km2,
     fill = hab_group
   )
 ) +
   geom_col() +
   coord_flip() +
-  facet_wrap(~type, scales = "free_y") +
+  scale_y_sqrt(
+    breaks = scales::breaks_pretty(n = 3),
+    labels = scales::label_number(accuracy = 0.1),
+    expand = expansion(mult = c(0, 0.05))
+  ) +
   tidytext::scale_x_reordered(labels = \(x) gsub("___.*$", "", x)) +
-  scale_y_continuous(expand = expansion(mult = c(0, 0.05))) +
-  scale_fill_manual(values = hab_group_cols) +
+  scale_fill_manual(values = hab_group_cols, drop = FALSE) +
+  labs(
+  x = NULL,
+  y = expression(Mapped~polygon~features~(km^2)),
+  fill = "Habitat group"
+    ) +
+  theme_paper +
+  theme(
+    legend.position = "bottom"
+  )
+
+```
+
+```{r fig-line}
+# plot of lines
+fig_line <- ggplot(
+  plot_data %>%
+  filter(type == "line"),
+  aes(
+    x = reorder(hab, -length_km),
+    y = length_km,
+    fill = hab_group
+  )
+) +
+  geom_col() +
+  coord_flip() +
+  tidytext::scale_x_reordered(labels = \(x) gsub("___.*$", "", x)) +
+  scale_fill_manual(values = hab_group_cols, drop = FALSE) +
   labs(
     x = NULL,
-    y = "Percentage of sites containing each mapped habitat",
+    y = "Mapped line features (km)",
     fill = "Habitat group"
   ) +
   theme_paper +
@@ -425,8 +491,61 @@ fig_habs <- ggplot(
     legend.position = "bottom"
   )
 
+```
+
+```{r fig-point}
+# plot of points
+fig_point <- ggplot(
+  plot_data %>%
+  filter(type == "point"),
+  aes(
+    x = reorder(hab, -count),
+    y = count,
+    fill = hab_group
+  )
+) +
+  geom_col() +
+  coord_flip() +
+  tidytext::scale_x_reordered(labels = \(x) gsub("___.*$", "", x)) +
+  scale_y_sqrt(
+    breaks = scales::breaks_pretty(n = 3),
+    labels = scales::label_number(accuracy = 0.1),
+    expand = expansion(mult = c(0, 0.05))
+  ) +
+  scale_fill_manual(values = hab_group_cols, drop = FALSE) +
+  labs(
+    x = NULL,
+    y = "Mapped point features",
+    fill = "Habitat group"
+  ) +
+  theme_paper +
+  theme(
+    legend.position = "bottom")
+
+```
+
+```{r fig_hab}
+# remove the legends from the individual plots
+fig_area   <- fig_area   + theme(legend.position = "none")
+fig_line <- fig_line + theme(legend.position = "none")
+fig_point  <- fig_point  + theme(legend.position = "none")
+
+# get the legend from the dummy plot
+legend <- cowplot::get_legend(fig_legend)
+
+# combine the three plots with patchwork
+plots <- (fig_area | fig_line | fig_point) +
+  plot_layout(widths = c(1, 1, 1.5))
+
+# put altogether
+fig_habs <- plots /
+  patchwork::wrap_elements(legend) +
+  plot_layout(
+    heights = c(1, 0.12)
+  )
+
 ggsave(
-  "fig-habs.png",
+  "fig_habs.png",
   plot = get_last_plot(),
   path = fig_dir,
   bg = "white",
@@ -437,14 +556,112 @@ ggsave(
   dpi = 700
 )
 
-
 ```
 
 ::: {#fig-habs}
-![](_manuscript/figs/fig-habs.png){width=100%}
+![](_manuscript/figs/fig_habs.png){width=100%}
 
-Distribution of mapped habitats across educational sites with more than 80% site coverage. The plot shows the percentage of Nature Park sites containing each habitat, with separate bars for each object type. Habitat groups are colour-coded according to the legend.
+Extent of the three habitat features (polygons, lines and points) mapped across educational sites with more than 80% site coverage. Habitat area and points are displayed on a square-root scale to improve visualisation of habitats spanning a wide range. Habitat groups are colour-coded according to the legend.
 :::
+
+```{r prep plot data green pch}
+#| include: false
+# get data ready for plotting
+grey_green_summary_lines <- habitats80 %>%
+  filter(type == "line") %>%
+  group_by(URN) %>%
+  summarise(
+    green_length = sum(Shape__Length[colour == "green"], na.rm = TRUE),
+    total_length = sum(Shape__Length, na.rm = TRUE),
+    pct_length_living = 100 * green_length / total_length,
+    .groups = "drop"
+  )
+
+# join to existing green pch data 
+grey_green_summary <- NENP_data80 %>%
+  dplyr::select(URN, green_pch) %>%
+  left_join(grey_green_summary_lines, by = "URN")  %>%
+  drop_na(green_pch, pct_length_living)
+
+plot_data <- grey_green_summary %>%
+  dplyr::select(green_pch, pct_length_living) %>%
+  pivot_longer(
+    everything(),
+    names_to = "metric",
+    values_to = "percent"
+  ) %>%
+  mutate(
+    metric = recode(
+      metric,
+      green_pch = "Green area",
+      pct_length_living = "Green linear features"
+    )
+  )
+
+```
+
+```{r fig-green}
+ggplot(
+  plot_data,
+  aes(metric, percent, fill = metric)
+) +
+  geom_boxplot(
+    width = 0.5,
+    outlier.shape = NA,
+    colour = "#132F1E"
+  ) +
+  geom_jitter(
+    width = 0.15,
+    alpha = 0.4,
+    size = 1,
+    colour = "#132F1E"
+  ) +
+  scale_fill_manual(
+    values = c(
+      "Green area" = "#849931",
+      "Green linear features" = "#849931"
+    )
+  ) +
+  labs(
+    x = NULL,
+    y = "Percentage (%)"
+  ) +
+  theme_paper +
+  theme(
+    legend.position = "none"
+  )
+
+ggsave(
+  "fig_green.png",
+  plot = get_last_plot(),
+  path = fig_dir,
+  bg = "white",
+  scale = 1,
+  width = 12,
+  height = 6,
+  units = "in",
+  dpi = 700
+)
+
+```
+
+::: {#fig-green}
+![](_manuscript/figs/fig_green.png){width=100%}
+
+Distribution of the percentage of site area classified as green habitat and the percentage of mapped linear features classified as living (e.g. hedgerows and tree lines) across the educational sites that mapped at least 80% of their outdoor space. Boxes show medians and interquartile ranges, whiskers extend to 1.5 × the interquartile range, and points represent individual schools.
+:::
+
+Biodiversity estimates
+
+Model estimates
+
+Within plot richness per habitat (bubble plot perhaps)
+Total richness per habitat (the bar with the modelled richness per habitat)
+
+Explanation of variation in richness (relationships between urban/rural, habitat diversity)
+
+
+
 
 
 ## Biodiversity estimates
@@ -521,178 +738,6 @@ flextable(tbl_model) %>%
   autofit()
 
 ```
-
-```{r}
-#| include: false
-diversity_summary <- NENP_data80 %>%
-  filter(!is.na(urbanisation)) %>%
-  distinct(
-    URN,
-    urbanisation,
-    wt_mean_patch_richness,
-    outside_area,
-    shannon_habitat
-  ) %>%
-  group_by(urbanisation) %>%
-  summarise(
-    n = n(),
-    `Patch richness, median (IQR)` = sprintf(
-      "%.2f (%.2f-%.2f)",
-      median(wt_mean_patch_richness, na.rm = TRUE),
-      quantile(wt_mean_patch_richness, 0.25, na.rm = TRUE),
-      quantile(wt_mean_patch_richness, 0.75, na.rm = TRUE)
-    ),
-    `Habitat diversity (Shannon), median (IQR)` = sprintf(
-      "%.2f (%.2f-%.2f)",
-      median(shannon_habitat, na.rm = TRUE),
-      quantile(shannon_habitat, 0.25, na.rm = TRUE),
-      quantile(shannon_habitat, 0.75, na.rm = TRUE)
-    ),
-    `Outside area (m²), median (IQR)` = sprintf(
-      "%s (%s-%s)",
-      format(round(median(outside_area, na.rm = TRUE), 0),
-             big.mark = ",", scientific = FALSE),
-      format(round(quantile(outside_area, 0.25, na.rm = TRUE), 0),
-             big.mark = ",", scientific = FALSE),
-      format(round(quantile(outside_area, 0.75, na.rm = TRUE), 0),
-             big.mark = ",", scientific = FALSE)
-    )
-  ) %>%
-  rename(`Urbanisation category` = urbanisation)
-
-diversity_summary <- diversity_summary %>%
-  rename(
-    `Urbanisation\ncategory` = `Urbanisation category`,
-    `Patch richness` = `Patch richness, median (IQR)`,
-    `Habitat diversity (Shannon)` = `Habitat diversity (Shannon), median (IQR)`,
-    `Outside area (m²)` = `Outside area (m²), median (IQR)`
-  )
-
-```
-
-```{r}
-#| label: tbl-diversity-summary
-#| tbl-cap: "Weighted mean polygon richness on educational sites by urbanisation category for those that mapped at least 80% of their outside area. n = number of sites. Figures are medians with interquartile ranges."
-
-flextable(diversity_summary) %>%
-  autofit() %>%
-  fit_to_width(max_width = 7)
-
-```
-
-```{r}
-#| include: false
-sample_sizes <- NENP_data80 %>%
-  count(urbanisation, name = "n")
-
-labels_map <- sample_sizes %>%
-  mutate(label = paste0(as.character(urbanisation), " (n=", n, ")")) %>%
-  { setNames(.$label, as.character(.$urbanisation)) }
-
-```
-
-Patch richness increased with site area but decreased with habitat diversity and rural schools had higher polygon richness than urban schools (@tbl-diversity-summary, @fig-bio-by-urb), although both where very variable. The interaction between site area and habitat diversity was significant, indicating that the negative relationship between habitat diversity and polygon richness became stronger as site area increased (@fig-interaction).
-
-```{r fig-bio-by-urb}
-#| include: false
-fig_bio_by_urb <- ggplot(NENP_data80,
-  aes(x = urbanisation, y = wt_mean_patch_richness, fill = urbanisation)) +
-  geom_boxplot(outlier.shape = NA, alpha = 0.8) +
-  geom_jitter(width = 0.15, alpha = 0.4, size = 1) +
-  scale_fill_manual(values = urb_cols) +
-  scale_x_discrete(labels = labels_map) +
-  labs(
-  x = "Urbanisation category",
-  y = "Model-predicted weighted mean polygon richness",
-) +
-  theme_paper +
-  theme(legend.position = "none")
-
-ggsave(
-  "fig-bio-by-urb.png",
-  plot = get_last_plot(),
-  path = fig_dir,
-  bg = "white",
-  scale = 1,
-  width = 8,
-  height = 6,
-  units = "in",
-  dpi = 700
-)
-```
-
-::: {#fig-bio-by-urb}
-![](_manuscript/figs/fig-bio-by-urb.png){width=100%}
-
-Relationship between weighted mean polygon richness and urbanisation category in educational sites that mapped at least 80% of their outside area. Boxplots are coloured by urbanisation category.
-:::
-
-```{r predict from model}
-#| include: false
-# predictions
-preds <- ggeffects::ggpredict(
-  m,
-  terms = c(
-    "shannon_habitat_c",
-    "log_outside_area_c [-1.03,0,1.03]",
-    "urbanisation"
-  )
-) %>%
-  as.data.frame()
-
-```
-
-```{r fig-interaction}
-fig_interaction <- ggplot(
-  preds,
-  aes(
-    x = x,
-    y = predicted,
-    colour = facet,
-    linetype = group
-  )
-) +
-  geom_line(linewidth = 1.2) +
-  facet_wrap(~facet) +
-  scale_colour_manual(values = urb_cols) +
-  guides(colour = "none") +
-  scale_linetype_manual(
-    values = c(
-      "-1.03" = "dashed",
-      "0" = "solid",
-      "1.03" = "dotted"
-    ),
-    labels = c(
-      "Low (-1 SD)",
-      "Mean",
-      "High (+1 SD)"
-    )
-  ) +
-  labs(
-    x = "Habitat diversity (Shannon index)",
-    y = "Predicted weighted mean polygon richness",
-    linetype = "Site area"
-  ) +
-  theme_paper
-
-ggsave(
-  "fig_interaction.png",
-  plot = get_last_plot(),
-  path = fig_dir,
-  bg = "white",
-  scale = 1,
-  width = 12,
-  height = 6,
-  units = "in",
-  dpi = 700
-)
-```
-
-::: {#fig-interaction}
-![](_manuscript/figs/fig_interaction.png){width=100%}
-
-Model-predicted relationships between habitat diversity (Shannon index) and weighted mean polygon richness by urbanisation category. Lines show model predictions for site areas at low (−1 SD, dashed), mean (solid), and high (+1 SD, dotted) values of log-transformed site area
-:::
 
 ## Which habitats contribute the most to biodiversity?
 After accounting for polygon area, predicted mean polygon richness varied substantially among habitat types (@fig-hab-contribution). The highest predicted mean polygon richness was exhibited by bushes, playing fields or lawns, meadows and orchards. Tree habitats generally ranked highly, whereas ground without plants habitat groups supported lowest polygon richness.
@@ -930,6 +975,179 @@ ggsave(
 ![](_manuscript/figs/fig_bubble_plot.png){width=100%}
 
 Bubble plot of mean polygon area and richness for habitat types in Nature Park sites mapping more than 80% of their site. Values represent model-predicted mean polygon richness. Bubble sizes indicate the number of polygons within each habitat type. Bubble colours indicate habitat groups. Habitats which were not modelled, but set at zero, small or negligible richness values (see Table A2) are not plotted for clarity.
+:::
+
+
+```{r}
+#| include: false
+diversity_summary <- NENP_data80 %>%
+  filter(!is.na(urbanisation)) %>%
+  distinct(
+    URN,
+    urbanisation,
+    wt_mean_patch_richness,
+    outside_area,
+    shannon_habitat
+  ) %>%
+  group_by(urbanisation) %>%
+  summarise(
+    n = n(),
+    `Patch richness, median (IQR)` = sprintf(
+      "%.2f (%.2f-%.2f)",
+      median(wt_mean_patch_richness, na.rm = TRUE),
+      quantile(wt_mean_patch_richness, 0.25, na.rm = TRUE),
+      quantile(wt_mean_patch_richness, 0.75, na.rm = TRUE)
+    ),
+    `Habitat diversity (Shannon), median (IQR)` = sprintf(
+      "%.2f (%.2f-%.2f)",
+      median(shannon_habitat, na.rm = TRUE),
+      quantile(shannon_habitat, 0.25, na.rm = TRUE),
+      quantile(shannon_habitat, 0.75, na.rm = TRUE)
+    ),
+    `Outside area (m²), median (IQR)` = sprintf(
+      "%s (%s-%s)",
+      format(round(median(outside_area, na.rm = TRUE), 0),
+             big.mark = ",", scientific = FALSE),
+      format(round(quantile(outside_area, 0.25, na.rm = TRUE), 0),
+             big.mark = ",", scientific = FALSE),
+      format(round(quantile(outside_area, 0.75, na.rm = TRUE), 0),
+             big.mark = ",", scientific = FALSE)
+    )
+  ) %>%
+  rename(`Urbanisation category` = urbanisation)
+
+diversity_summary <- diversity_summary %>%
+  rename(
+    `Urbanisation\ncategory` = `Urbanisation category`,
+    `Patch richness` = `Patch richness, median (IQR)`,
+    `Habitat diversity (Shannon)` = `Habitat diversity (Shannon), median (IQR)`,
+    `Outside area (m²)` = `Outside area (m²), median (IQR)`
+  )
+
+```
+
+```{r}
+#| label: tbl-diversity-summary
+#| tbl-cap: "Weighted mean polygon richness on educational sites by urbanisation category for those that mapped at least 80% of their outside area. n = number of sites. Figures are medians with interquartile ranges."
+
+flextable(diversity_summary) %>%
+  autofit() %>%
+  fit_to_width(max_width = 7)
+
+```
+
+```{r}
+#| include: false
+sample_sizes <- NENP_data80 %>%
+  count(urbanisation, name = "n")
+
+labels_map <- sample_sizes %>%
+  mutate(label = paste0(as.character(urbanisation), " (n=", n, ")")) %>%
+  { setNames(.$label, as.character(.$urbanisation)) }
+
+```
+
+Patch richness increased with site area but decreased with habitat diversity and rural schools had higher polygon richness than urban schools (@tbl-diversity-summary, @fig-bio-by-urb), although both where very variable. The interaction between site area and habitat diversity was significant, indicating that the negative relationship between habitat diversity and polygon richness became stronger as site area increased (@fig-interaction).
+
+```{r fig-bio-by-urb}
+#| include: false
+fig_bio_by_urb <- ggplot(NENP_data80,
+  aes(x = urbanisation, y = wt_mean_patch_richness, fill = urbanisation)) +
+  geom_boxplot(outlier.shape = NA, alpha = 0.8) +
+  geom_jitter(width = 0.15, alpha = 0.4, size = 1) +
+  scale_fill_manual(values = urb_cols) +
+  scale_x_discrete(labels = labels_map) +
+  labs(
+  x = "Urbanisation category",
+  y = "Model-predicted weighted mean polygon richness",
+) +
+  theme_paper +
+  theme(legend.position = "none")
+
+ggsave(
+  "fig-bio-by-urb.png",
+  plot = get_last_plot(),
+  path = fig_dir,
+  bg = "white",
+  scale = 1,
+  width = 8,
+  height = 6,
+  units = "in",
+  dpi = 700
+)
+```
+
+::: {#fig-bio-by-urb}
+![](_manuscript/figs/fig-bio-by-urb.png){width=100%}
+
+Relationship between weighted mean polygon richness and urbanisation category in educational sites that mapped at least 80% of their outside area. Boxplots are coloured by urbanisation category.
+:::
+
+```{r predict from model}
+#| include: false
+# predictions
+preds <- ggeffects::ggpredict(
+  m,
+  terms = c(
+    "shannon_habitat_c",
+    "log_outside_area_c [-1.03,0,1.03]",
+    "urbanisation"
+  )
+) %>%
+  as.data.frame()
+
+```
+
+```{r fig-interaction}
+fig_interaction <- ggplot(
+  preds,
+  aes(
+    x = x,
+    y = predicted,
+    colour = facet,
+    linetype = group
+  )
+) +
+  geom_line(linewidth = 1.2) +
+  facet_wrap(~facet) +
+  scale_colour_manual(values = urb_cols) +
+  guides(colour = "none") +
+  scale_linetype_manual(
+    values = c(
+      "-1.03" = "dashed",
+      "0" = "solid",
+      "1.03" = "dotted"
+    ),
+    labels = c(
+      "Low (-1 SD)",
+      "Mean",
+      "High (+1 SD)"
+    )
+  ) +
+  labs(
+    x = "Habitat diversity (Shannon index)",
+    y = "Predicted weighted mean polygon richness",
+    linetype = "Site area"
+  ) +
+  theme_paper
+
+ggsave(
+  "fig_interaction.png",
+  plot = get_last_plot(),
+  path = fig_dir,
+  bg = "white",
+  scale = 1,
+  width = 12,
+  height = 6,
+  units = "in",
+  dpi = 700
+)
+```
+
+::: {#fig-interaction}
+![](_manuscript/figs/fig_interaction.png){width=100%}
+
+Model-predicted relationships between habitat diversity (Shannon index) and weighted mean polygon richness by urbanisation category. Lines show model predictions for site areas at low (−1 SD, dashed), mean (solid), and high (+1 SD, dotted) values of log-transformed site area
 :::
 
 # Discussion
