@@ -148,7 +148,7 @@ hab_group_cols <- c(
   "grass and wildflowers" = unname(nenp_all["daffodil"]),
   "flower gardens" = unname(nenp_all["poppy"]),
   "fences and walls" = unname(nenp_all["bark"]),
-  "microhabitat" = "black",
+  "wildlife-friendly feature" = "black",
   "vegetable and fruit trees" = unname(nenp_all["butterfly"]),
   "green roofs and walls" = unname(nenp_all["ivy"])
 )
@@ -230,7 +230,7 @@ The National Education Nature Park, launched in October 2023, is a free programm
 Participation in the programme is voluntary, and educational settings progress through the programme at their own pace. Engagement is largely self-guided and supported through curriculum-aligned activities, webinars and online resources.
 
 ## Habitat mapping and classification
-Teachers registered for the programme online and used a digital mapping tool to define and map the boundary of their school, college or nursery site. Within this site boundary, habitats were identified and mapped by participants (teachers and learners working together), supported by curriculum-linked activities and habitat identification flowcharts available on the Nature Park website [@HabitatMappingNature2026]. Habitat features were mapped using the bespoke Nature Park Habitat Mapper, which allows polygons, lines and point features to be drawn and classified. A habitat schema comprising 42 habitat categories and 15 wildlife-friendly features (e.g. bird boxes and insect hotels) was used. The schema was derived from the UKHab classification system [@ukhabltdUKHabitatClassification2023] and the Urban Greening Factor framework [@greaterlondonauthorityLondonPlanGuidance2023], providing a standardised approach to habitat classification in urban and peri-urban environments (Table A1).
+Teachers registered for the programme online and used a digital mapping tool to define and map the boundary of their school, college or nursery site. Within this site boundary, habitats were identified and mapped by participants (teachers and learners working together), supported by curriculum-linked activities and habitat identification flowcharts available on the Nature Park website [@HabitatMappingNature2026]. Habitat features were mapped using the bespoke Nature Park Habitat Mapper, which allows polygons, lines and point features to be drawn and classified. A habitat schema comprising 42 habitat categories and 15 wildlife-friendly features (e.g. bird boxes and insect hotels) was used. The schema was derived from the UKHab classification system [@ukhabltdUKHabitatClassification2023] and the Urban Greening Factor framework [@greaterlondonauthorityLondonPlanGuidance2023], providing a standardised approach to habitat classification in urban and peri-urban environments. Habitats were additionally classified as green (terrestrial habitats or features installed to support biodiversity), blue (freshwater habitats or water features), or grey (artificial features) for analyses of site greenness (Table A1).
 
 ## Quality assurance
 Newly added site boundaries were assessed regularly for spatial accuracy through comparison with high-resolution satellite imagery. Boundaries were considered acceptable if they aligned within approximately 10 m of the visible site perimeter. Common issues included overlapping boundaries, incomplete site coverage, and misalignment with visible site features. Where feasible, errors were corrected directly by the Nature Park team; otherwise, participants were contacted and asked to revise their submissions. All spatial data underwent routine quality control, including the identification and correction of invalid geometries such as empty geometries, self-intersections, and holes.
@@ -239,14 +239,14 @@ Newly added site boundaries were assessed regularly for spatial accuracy through
 Spatial datasets, including site boundaries and habitat mapping data, were stored in ArcGIS Online [@esriinc.ArcGISOnline2026] and extracted via an internal application programming interface (API) for analysis in Python [@pythonsoftwarefoundationPythonLanguageReference]. Data were cleaned prior to processing following the quality assurance procedures described above. Spatial metrics, including habitat areas and site-level summary statistics, were then derived from the cleaned datasets and linked to associated site metadata for subsequent analyses. Each setting was assigned a rural or urban category based on the Office for National Statistics Rural Urban Classification (RUC) of its corresponding Output Area. Under the RUC, Output Areas are classified as urban if they have a high density of residential addresses or intersect a built-up area with a resident population of 10,000 or more [@OfficeNationalStatistics2026].
 
 ## Estimation of mapped habitat coverage
-Mapped building footprints were obtained from Ordnance Survey [@ordnance_survey_2026]. Total site area was derived from the participant-defined site boundary. Building footprints were subtracted from this area to derive the outside area, defined as the area of the site not occupied by buildings and therefore available for habitat mapping. Mapping completeness was quantified as the proportion of outside area covered by mapped habitat features.
+Mapped building footprints were obtained from Ordnance Survey [@ordnance_survey_2026]. Total site area was derived from the participant-defined site boundary. Building footprints were subtracted from this area to derive the outdoor space, defined as the area of the site not occupied by buildings and therefore available for habitat mapping. Mapping completeness was quantified as the proportion of outdoor space covered by mapped habitat features.
 
 ## Calculation of habitat areas
 Habitat features were converted to effective habitat areas prior to biodiversity analyses. Habitat polygons were flattened to remove overlaps by intersecting and dissolving overlapping geometries into a mutually exclusive set of polygons using *st_union* from the *sf* package [@pebesmaSimpleFeaturesStandardized2018; @sds] in R [@rcoreteamLanguageEnvironmentStatistical2025]. Effective habitat area was then calculated for all habitat features and used in subsequent biodiversity analyses.
 
 For polygon features, effective habitat area was equal to the mapped habitat area. For linear features, effective habitat area was estimated as feature length multiplied by an assumed width of 1 m. For point features, effective habitat area was assigned using an assumed footprint area.
 
-For tree features, assumed footprint areas were refined using canopy polygons from the Bluesky National Tree Map™ (NTM™) [@blueskyinternationalltd.NationalTreeMap2021], which provides location, height and canopy extent information for trees and bushes over 3 m in height across Great Britain. Mapped single trees were spatially joined to NTM canopy polygons in Python and, where a tree intersected a canopy polygon, the canopy polygon area was used as the tree footprint area. Trees without a corresponding NTM canopy polygon, and all other point features, were assigned a nominal effective area of 1 m².
+For single trees, assumed footprint areas were refined using canopy polygons from the Bluesky National Tree Map™ (NTM™) [@blueskyinternationalltd.NationalTreeMap2021], which provides location, height and canopy extent information for trees and bushes over 3 m in height across Great Britain. Mapped single trees were spatially joined to NTM canopy polygons in Python and, where a tree intersected a canopy polygon, the canopy polygon area was used as the tree footprint area. Trees without a corresponding NTM canopy polygon, and all other point features, were assigned a nominal effective area of 1 m².
 
 ## Habitat diversity
 Habitat richness was calculated as the number of distinct habitat types recorded within each site. Habitat diversity was quantified using the Shannon habitat diversity index ($H'$) based on the proportional area of each habitat type. The proportion of the site occupied by habitat type $i$ was calculated as:
@@ -258,13 +258,13 @@ $$
 where $A_i$ is the area of habitat type $i$, $n$ is the number of habitat types recorded within the site, and $\sum_{j=1}^{n} A_j$ is the total habitat area within the site. Higher values of $H'$ indicate greater habitat diversity and a more even distribution of habitat types within a site.
 
 ## Estimating biodiversity based on habitat
-To estimate the biodiversity value of educational settings, we combined learner-generated habitat maps with habitat-specific estimates of taxon richness derived from the PREDICTS (Projecting Responses of Ecological Diversity In Changing Terrestrial Systems) database [@hudsonPREDICTSDatabaseGlobal2014]. Richness estimates were assigned to mapped habitats and summarised as a site-level mean biodiversity summarised as a site-level biodiversity index for each educational setting (Figure X - flow diagram TO DO). This approach was adapted from @phillipsEstimatingPotentialBiodiversity2017.
+To estimate the biodiversity value of educational settings, we combined learner-generated habitat maps with habitat-specific estimates of taxon richness derived from the PREDICTS (Projecting Responses of Ecological Diversity In Changing Terrestrial Systems) database [@hudsonPREDICTSDatabaseGlobal2014]. Richness estimates were assigned to mapped habitats and summarised as a site-level biodiversity index for each educational setting (Figure X - flow diagram TO DO). This approach was adapted from @phillipsEstimatingPotentialBiodiversity2017.
 
 The PREDICTS database is a global compilation of published biodiversity surveys conducted across sites of different land use and management intensity [@hudsonPREDICTSDatabaseGlobal2014]. The database has a hierarchical structure. Individual publications are collated as *sources*, which typically correspond to a single paper. Each source may contain one or more *studies*, representing groups of records collected using a common sampling methodology. Studies may optionally be subdivided into *spatial blocks*, which capture geographically distinct sampling areas within a study. The lowest level of the hierarchy is the *site*, representing a location where biodiversity was sampled. Each study contains at least two sites representing contrasting land-use or management intensity. Further details of the database structure and assembly are provided by Hudson et al. [@hudsonPREDICTSDatabaseGlobal2014].
 
 An extract of the PREDICTS database obtained on [DATE] was filtered to the United Nations Western Europe subregion to ensure inclusion of taxa representative of England, as insufficient data were available from the United Kingdom alone (fewer than 100 sites per land-use class). To minimise pseudoreplication, records within a study sharing the same coordinates, land-use class and sampling dates were merged. Studies containing only a single major taxonomic group were excluded. Taxon richness was calculated for each site as the number of unique taxa recorded during sampling. As taxonomic resolution varied among studies, taxa included species, genera, families and morphospecies. Richness estimates should therefore be interpreted as taxon richness rather than species richness.
 
-PREDICTS classifies sites into ten land-use classes (primary vegetation, mature secondary vegetation, intermediate secondary vegetation, young secondary vegetation, timber plantation, perennial cropland, nitrogen-fixing cropland, annual cropland, managed pasture and urban), each assigned to one of three land-use intensity categories (minimal, light or intense). Additional information on crops grown at cropland sites was obtained from [SOURCE] and used to identify sites growing fruit and vegetables which were subsequently classified as food growing areas in the Nature Park crosswalk. Habitat types recorded in the Nature Park dataset were matched to PREDICTS land-use classes using a crosswalk between classification systems (Table A1). Land-use classes without a direct Nature Park equivalent were retained to allow estimation of habitat-specific biodiversity coefficients. Cropland sites were pooled into a single "Cropland" category owing to insufficient observations for nitrogen-fixing cropland. The final dataset comprised `r format(num_samples, big.mark = ",")` samples from `r num_sites` sites across `r num_sources` sources (@fig-PREDICTS-locations, Table A2). 
+PREDICTS classifies sites into ten land-use classes (primary vegetation, mature secondary vegetation, intermediate secondary vegetation, young secondary vegetation, timber plantation, perennial cropland, nitrogen-fixing cropland, annual cropland, managed pasture and urban), each assigned to one of three land-use intensity categories (minimal, light or intense). Additional information on crops grown at cropland sites was obtained from [SOURCE] and used to identify sites growing fruit and vegetables which were subsequently classified as food growing areas in the Nature Park crosswalk. Habitat types recorded in the Nature Park dataset were matched to PREDICTS land-use classes using a crosswalk between classification systems (Table A1) by consensus between [ADD]. Land-use classes without a direct Nature Park equivalent were retained to allow estimation of habitat-specific biodiversity coefficients. Cropland sites were pooled into a single "Cropland" category owing to insufficient observations for nitrogen-fixing cropland. The final dataset comprised `r format(num_samples, big.mark = ",")` samples from `r num_sites` sites across `r num_sources` sources (@fig-PREDICTS-locations, Table A2). 
 
 ```{r}
 #| echo: false
@@ -335,19 +335,19 @@ $$
 R_{\text{PREDICTS}} = b \times R_{\text{Phillips}}
 $$
 
-where *b* is the estimated scaling coefficient. The coefficient was estimated using the four matched habitat types represented in both datasets and was subsequently applied to all richness estimates derived from @phillipsEstimatingPotentialBiodiversity2017. As a sensitivity analysis, alternative scaling factors based on the mean habitat-specific ratio and the pooled ratio of richness estimates between datasets were also evaluated. However, the choice of scaling approach had little influence on the resulting richness estimates (Appendix X). Even after calibration, predicted richness values for wetland habitats remained implausibly low relative to other habitat types, suggesting that the relationship between the two datasets was not appropriate for these habitats. Wetland habitats were therefore excluded from further analysis and are not considered further here. For habitat types lacking published richness estimates, values were assigned by consensus among [TO ADD]. These habitats were classified as having zero, negligible or low richness according to their expected contribution to terrestrial biodiversity. Table A4 summarises the habitat types included in the analysis, their associated richness values, and the evidence or assumptions used in their derivation. Richness estimates were then adjusted for polygon area using the species density-area relationship [@phillipsEffectFragmentArea2018]:
+where *b* is the estimated scaling coefficient. The coefficient was estimated using the four matched habitat types represented in both datasets and was subsequently applied to all richness estimates derived from @phillipsEstimatingPotentialBiodiversity2017. As a sensitivity analysis, alternative scaling factors based on the mean habitat-specific ratio and the pooled ratio of richness estimates between datasets were also evaluated. However, the choice of scaling approach had little influence on the resulting richness estimates (Appendix X). Even after calibration, predicted richness values for freshwater habitats remained implausibly low relative to other habitat types, suggesting that the relationship between the two datasets was not appropriate for these habitats. Wetland habitats were therefore excluded statistical analysis and only reported descriptively. For habitat types lacking published richness estimates, values were assigned by consensus among [TO ADD]. These habitats were classified as having zero, negligible or low richness according to their expected contribution to terrestrial biodiversity. Table A4 summarises the habitat types included in the analysis, their associated richness values, and the evidence or assumptions used in their derivation. Richness estimates were then adjusted for effective habitat area using the species density-area relationship [@phillipsEffectFragmentArea2018]:
 
 $$
 \text{Polygon richness}
 =
 \text{richness estimate}
 \times
-\text{effective area}^{0.1}
+\text{effective habitat area}^{0.1}
 $$
 Because taxa may occur in multiple habitat features within a site, site-level biodiversity was summarised as the area-weighted mean of area-adjusted taxon richness estimates across all habitat features. This index should be interpreted as a relative measure of biodiversity value rather than a direct estimate of total site richness.
 
 ## Statistical analyses
-Analyses were restricted to sites with ≥80% of their outside area mapped. Metrics are reported as medians and interquartile ranges (IQRs). Log-transformed outside area and Shannon habitat diversity ($H'$) were mean-centred prior to analysis. Multicollinearity was assessed using variance inflation factors and was low (all VIFs < 2). Site-level biodiversity index values were modelled as a function of outside area, Shannon habitat diversity, their interaction, and urbanisation category using a Gaussian linear model. Model assumptions, including normality and homogeneity of residuals, were assessed through visual inspection of diagnostic plots. The relative importance of predictor variables was assessed using the *lmg* metric (decomposition of $R^2$ averaged across predictor orderings) implemented in the *relaimpo* package [@groempingRelativeImportanceLinear2007].
+Analyses were restricted to sites with more than 80% of their outdoor space mapped. Metrics are reported as medians and interquartile ranges (IQRs). Differences in polygon richness among habitat types were assessed using a Gaussian linear model with habitat type as a categorical predictor and log-transformed effective area as a covariate. Multicollinearity was assessed using variance inflation factors and was low (all VIFs < 2). Site-level biodiversity index values were modelled as a function of outdoor space, Shannon habitat diversity, their interaction, and urbanisation category using a Gaussian linear model. Log-transformed outdoor space and Shannon habitat diversity ($H'$) were mean-centred prior to analysis. Model assumptions, including normality and homogeneity of residuals, were assessed through visual inspection of diagnostic plots. The relative importance of predictor variables was assessed using the *lmg* metric (decomposition of $R^2$ averaged across predictor orderings) implemented in the *relaimpo* package [@groempingRelativeImportanceLinear2007].
 
 # Results
 
@@ -382,7 +382,6 @@ site_data80 <- site_data %>% semi_join(URNS80, by = "URN")
 ```
 
 ## What habitats are present on educational sites?
-As of `r format(data_date, "%e %B %Y")` a total of `r scales::comma(n_sites)` sites had started habitat mapping, of which `r n_sites_80` which had mapped more than 80% of their site (and `r n_sites_100` had mapped their entire site). Of those who had mapped more than 80% of their outdoor area, playing fields or lawns were the most mapped habitats by area, metal fences where the feature with the most length mapped while single trees were the most mapped point feature (@fig-habs).
 
 ```{r prep plot data}
 #| include: false
@@ -397,13 +396,45 @@ plot_data <- habitats80 %>%
     .groups = "drop"
   )
 
+# rename the microhabitats for plotting
+plot_data <- plot_data %>%
+  mutate(
+    hab_group = recode(
+      hab_group,
+      "microhabitat" = "wildlife-friendly feature"
+    )
+  )
+
 plot_data <- plot_data %>%
   mutate(
     area_km2 = area / 1e6,
     length_km = length / 1e3
   )
 
+top_bottom <- plot_data %>%
+  mutate(value = case_when(
+    type == "area"  ~ area,
+    type == "line"  ~ length,
+    type == "point" ~ count
+  )) %>%
+  group_by(type) %>%
+  summarise(
+    most = hab[which.max(value)],
+    least = hab[which.min(value)],
+    .groups = "drop"
+  )
+
+most_area  <- top_bottom$most[top_bottom$type == "area"]
+least_area <- top_bottom$least[top_bottom$type == "area"]
+
+most_line  <- top_bottom$most[top_bottom$type == "line"]
+least_line <- top_bottom$least[top_bottom$type == "line"]
+
+least_point <- top_bottom$least[top_bottom$type == "point"]
+
 ```
+
+As of `r format(data_date, "%e %B %Y")`, a total of `r scales::comma(n_sites)` sites had started habitat mapping, of which `r n_sites_80` had mapped more than 80% of their outdoor space and `r n_sites_100` had mapped their entire outdoor space. Among sites that had mapped more than 80% of their outdoor space, `r most_area` accounted for the largest mapped area, `r most_line` accounted for the greatestn mapped length, and single trees the most frequently mapped point feature. `r least_area`, `r least_line` and `r least_point` were the least frequently mapped features (@fig-habs).
 
 ```{r fig_legend}
 # dummary plot for the legend
@@ -415,10 +446,6 @@ legend_data <- tibble(
   x = 1,
   y = 1
 )
-
-# remove wet places as not using
-legend_data <- legend_data %>%
-  filter(!hab_group == "wet places")
 
 fig_legend <- ggplot(
   legend_data,
@@ -562,6 +589,7 @@ ggsave(
 ![](_manuscript/figs/fig_habs.png){width=100%}
 
 Extent of the three habitat features (polygons, lines and points) mapped across educational sites with more than 80% site coverage. Habitat area and points are displayed on a square-root scale to improve visualisation of habitats spanning a wide range. Habitat groups are colour-coded according to the legend.
+
 :::
 
 ```{r prep plot data green pch}
@@ -571,7 +599,7 @@ grey_green_summary_lines <- habitats80 %>%
   filter(type == "line") %>%
   group_by(URN) %>%
   summarise(
-    green_length = sum(Shape__Length[colour == "green"], na.rm = TRUE),
+    green_length = sum(Shape__Length[colour == "Green"], na.rm = TRUE),
     total_length = sum(Shape__Length, na.rm = TRUE),
     pct_length_living = 100 * green_length / total_length,
     .groups = "drop"
@@ -598,7 +626,19 @@ plot_data <- grey_green_summary %>%
     )
   )
 
+green_stats <- grey_green_summary %>%
+  summarise(
+    median_green = median(green_pch, na.rm = TRUE),
+    q1_green = quantile(green_pch, 0.25, na.rm = TRUE),
+    q3_green = quantile(green_pch, 0.75, na.rm = TRUE),
+    median_green_line = median(pct_length_living, na.rm = TRUE),
+    q1_green_line = quantile(pct_length_living, 0.25, na.rm = TRUE),
+    q3_green_line = quantile(pct_length_living, 0.75, na.rm = TRUE)
+  )
+
 ```
+
+Educational sites with more than 80% site coverage were predominantly green, with a median of `r round(green_stats$median_green, 1)`% of outdoor space classified as green habitat (IQR `r round(green_stats$q1_green, 1)`-`r round(green_stats$q3_green, 1)`%), although there was substantial variation among sites. The proportion of mapped linear features classified as green was even more variable, with a median of `r round(green_stats$median_green_line, 1)`% (IQR `r round(green_stats$q1_green_line, 1)`-`r round(green_stats$q3_green_line, 1)`%; @fig-green).
 
 ```{r fig-green}
 ggplot(
@@ -651,105 +691,20 @@ ggsave(
 Distribution of the percentage of site area classified as green habitat and the percentage of mapped linear features classified as living (e.g. hedgerows and tree lines) across the educational sites that mapped at least 80% of their outdoor space. Boxes show medians and interquartile ranges, whiskers extend to 1.5 × the interquartile range, and points represent individual schools.
 :::
 
-Biodiversity estimates
+## Biodiversity estimates based on habitat
 
-Model estimates
-
-Within plot richness per habitat (bubble plot perhaps)
-Total richness per habitat (the bar with the modelled richness per habitat)
-
-Explanation of variation in richness (relationships between urban/rural, habitat diversity)
-
-
-
-
-
-## Biodiversity estimates
-
-```{r model biodiversity}
-#| include: false
-#centre variables
-NENP_data80$log_outside_area_c <-
-  NENP_data80$log_outside_area - mean(NENP_data80$log_outside_area, na.rm = TRUE)
-
-NENP_data80$shannon_habitat_c <-
-  NENP_data80$shannon_habitat - mean(NENP_data80$shannon_habitat, na.rm = TRUE)
-
-# models
-m <- lm(
-  wt_mean_patch_richness ~ log_outside_area_c * shannon_habitat_c + urbanisation,
-  data = NENP_data80
-)
-
-# extract model summary
-s <- summary(m)
-# f statistic
-f <- s$fstatistic
-```
-
-```{r get relative contributions to model}
-#| include: false
-ri <- calc.relimp(m, type = c("lmg"), rela = TRUE)
-ri_vals <- round(100 * ri$lmg, 1)
-area_imp <- ri_vals["log_outside_area_c"]
-div_imp <- ri_vals["shannon_habitat_c"]
-urb_imp <- ri_vals["urbanisationRural"]
-int_imp <- ri_vals["log_outside_area_c:shannon_habitat_c"]
-```
-
-Weighted mean polygon richness was significantly explained by site area, habitat diversity and whether the setting's area was urban or rural (@tbl-model), (F(`r f[2]`, `r f[3]`) = `r round(f[1], 1)`, p < 0.001), with the model explaining `r round(s$adj.r.squared * 100, 1)`% of the variation in polygon richness (adjusted R² = `r round(s$adj.r.squared, 2)`). Relative importance analysis indicated that site area was the dominant predictor of polygon richness, accounting for `r area_imp`% of the explained variance. Urbanisation catergory accounted for `r urb_imp`%, while the interaction between site area and habitat diversity accounted for `r int_imp`%. Habitat diversity alone accounted for only `r div_imp`% of explained variance. 
-
-```{r prep tbl_model}
-tbl_model <-
-  tidy(m) |>
-  mutate(
-    estimate = round(estimate, 2),
-    std.error = round(std.error, 2),
-    statistic = round(statistic, 2),
-    p.value = ifelse(
-      p.value < 0.001,
-      "<0.001",
-      sprintf("%.3f", p.value)
-    )
-  ) |>
-  dplyr::select(
-    Predictor = term,
-    Estimate = estimate,
-    SE = std.error,
-    t = statistic,
-    p = p.value
-  )
-
-tbl_model$Predictor <- c(
-  "Intercept",
-  "Site area",
-  "Habitat diversity (Shannon Index)",
-  "Urbanisation (urban versus rural)",
-  "Site area × habitat diversity"
-)
-
-```
-
-```{r}
-#| label: tbl-model
-#| tbl-cap: "Linear model examining the effects of site area, habitat diversity and level of urbanisation on weighted mean polygon richness. Urban schools were used as the reference category for level of urbanisation. Continuous predictors were centred prior to analysis. Coefficients are unstandardised estimates (β)."
-
-flextable(tbl_model) %>%
-  autofit()
-
-```
-
-## Which habitats contribute the most to biodiversity?
-After accounting for polygon area, predicted mean polygon richness varied substantially among habitat types (@fig-hab-contribution). The highest predicted mean polygon richness was exhibited by bushes, playing fields or lawns, meadows and orchards. Tree habitats generally ranked highly, whereas ground without plants habitat groups supported lowest polygon richness.
+### Which habitats contribute the most to biodiversity?
+First, we evaluated polygon richness among habitat types while accounting for differences in total mapped area across school grounds. After accounting for area, predicted polygon richness varied substantially among habitat types (@fig-hab-contribution). Bushes, playing fields or lawns, meadows and orchards had the highest predicted polygon richness. Tree habitats generally ranked highly, whereas unvegetated habitat groups had the lowest predicted polygon richness.
 
 ```{r model habitat type}
 #| include: false
 
 # modelling patch richness as a function of habitat type and total area, with URN as a random effect to account for non-independence of patches within sites
 
-# filter na habitats
+# filter na habitats and freshwater ones
 habitat_richness <- habitats80 %>%
-  filter(!is.na(hab))
+  filter(!is.na(hab)) %>%
+  filter(!colour == "Blue")
 
 # remove the habitats with zero richness because these were set to zero and not interesting
 habitat_richness <- habitat_richness %>%
@@ -841,7 +796,7 @@ fig_hab_contribution <- ggplot(
   coord_flip() +
   labs(
     x = "Habitat",
-    y = "Estimated polygon-level taxon richness",
+    y = "Model-predicted polygon richness",
     fill = "Habitat group"
   ) +
   theme_paper
@@ -862,10 +817,10 @@ ggsave(
 ::: {#fig-hab-contribution}
 ![](_manuscript/figs/fig_hab_contribution.png){width=100%}
 
-Estimated mean polygon richness for habitat types in Nature Park sites mapping more than 80% of their outside area. Values represent model-predicted mean polygon richness after accounting for variation in polygon area. Bar colours indicate habitat groups and error bars represent 95% confidence intervals. Habitats which were not modelled, but set at zero, small or negligible richness values (see Table A2) are not plotted for clarity.
+Modelled mean polygon richness for habitat types in educational sites mapping more than 80% of their outdoor space. Values represent model-predicted mean polygon richness after accounting for effective area. Bar colours indicate habitat groups, and error bars represent 95% confidence intervals around the estimated mean polygon richness. Habitats assigned zero, small or negligible richness values and therefore not modelled (Table A2) are omitted for clarity.
 :::
 
-Although playing fields and lawns supported the highest estimated polygon richness, the area-richness relationship revealed that this habitat also tended to occupy large areas and occur frequently across educational sites (@fig-bubble-plot). By contrast, bushes, orchards, and meadows supported disproportionately high richness relative to their average area, suggesting that these habitats may provide particularly high biodiversity value per unit area. Woodland habitats generally ranked among the most biodiverse habitat types, whereas bare surfaces supported minimal richness.
+To place these rankings in context, we next examined the relationship between habitat area and polygon richness across habitat types. Some habitats achieved high richness because they were widespread and extensive, whereas others supported relatively high richness despite occupying small areas (@fig-bubble-plot). Although playing fields and lawns supported one of the highest estimated levels of polygon richness, the area-richness relationship revealed that this habitat also tended to occupy large areas and occur frequently across educational sites. By contrast, bushes, orchards, and meadows exhibited higher richness than expected given their average area, suggesting that these habitats may provide particularly high biodiversity value per unit area. Woodland habitats generally ranked among the most biodiverse habitat types, whereas unvegetated habitats supported minimal richness.
 
 ```{r prep fig-hab-summary-plot}
 #| include: false
@@ -874,6 +829,7 @@ hab_summary_plot <- habitats80 %>%
   filter(!is.na(patch_richness)) %>%
   filter(patch_richness > 0) %>% # uninformative habitats
   filter(!hab %in% to_remove) %>% # uninformative habitats
+  filter(!colour == "Blue") %>% # freshwater
   filter(!is.na(hab)) %>%
   group_by(hab, hab_group) %>%
   summarise(
@@ -950,7 +906,7 @@ geom_text_repel(
     labels = scales::comma
   ) +
   labs(
-    x = "Mean polygon area in education sites mapped more than 80% of their outside area (m²)",
+    x = "Mean polygon area",
     y = "Model-predicted mean polygon richness",
     size = "Number of polygons",
     fill = "Habitat group"
@@ -974,9 +930,81 @@ ggsave(
 ::: {#fig-bubble-plot}
 ![](_manuscript/figs/fig_bubble_plot.png){width=100%}
 
-Bubble plot of mean polygon area and richness for habitat types in Nature Park sites mapping more than 80% of their site. Values represent model-predicted mean polygon richness. Bubble sizes indicate the number of polygons within each habitat type. Bubble colours indicate habitat groups. Habitats which were not modelled, but set at zero, small or negligible richness values (see Table A2) are not plotted for clarity.
+Bubble plot of mean polygon area and richness for habitat types in educational sites mapping more than 80% of their site. Values represent model-predicted mean polygon richness. Bubble sizes indicate the number of polygons within each habitat type. Bubble colours indicate habitat groups. Habitats which were not modelled, but set at zero, small or negligible richness values (see Table A2) are not plotted for clarity.
 :::
 
+```{r model biodiversity}
+#| include: false
+#centre variables
+NENP_data80$log_outside_area_c <-
+  NENP_data80$log_outside_area - mean(NENP_data80$log_outside_area, na.rm = TRUE)
+
+NENP_data80$shannon_habitat_c <-
+  NENP_data80$shannon_habitat - mean(NENP_data80$shannon_habitat, na.rm = TRUE)
+
+# models
+m <- lm(
+  wt_mean_patch_richness ~ log_outside_area_c * shannon_habitat_c + urbanisation,
+  data = NENP_data80
+)
+
+# extract model summary
+s <- summary(m)
+# f statistic
+f <- s$fstatistic
+```
+
+```{r get relative contributions to model}
+#| include: false
+ri <- calc.relimp(m, type = c("lmg"), rela = TRUE)
+ri_vals <- round(100 * ri$lmg, 1)
+area_imp <- ri_vals["log_outside_area_c"]
+div_imp <- ri_vals["shannon_habitat_c"]
+urb_imp <- ri_vals["urbanisationRural"]
+int_imp <- ri_vals["log_outside_area_c:shannon_habitat_c"]
+```
+
+Together, these results indicate that habitat types differ in their contribution to biodiversity, both in terms of polygon richness and richness relative to area. We next examined whether variation in habitat diversity, site size, and urbanisation level among educational sites translated into differences in overall site-level biodiversity.
+
+```{r prep tbl_model}
+tbl_model <-
+  tidy(m) |>
+  mutate(
+    estimate = round(estimate, 2),
+    std.error = round(std.error, 2),
+    statistic = round(statistic, 2),
+    p.value = ifelse(
+      p.value < 0.001,
+      "<0.001",
+      sprintf("%.3f", p.value)
+    )
+  ) |>
+  dplyr::select(
+    Predictor = term,
+    Estimate = estimate,
+    SE = std.error,
+    t = statistic,
+    p = p.value
+  )
+
+tbl_model$Predictor <- c(
+  "Intercept",
+  "Site area",
+  "Habitat diversity (Shannon Index)",
+  "Urbanisation (urban versus rural)",
+  "Site area × habitat diversity"
+)
+
+```
+
+```{r}
+#| label: tbl-model
+#| tbl-cap: "Linear model examining the effects of site area, habitat diversity and level of urbanisation on site-level biodiversity index. Urban schools were used as the reference category for level of urbanisation. Continuous predictors were centred prior to analysis. Coefficients are unstandardised estimates (β)."
+
+flextable(tbl_model) %>%
+  autofit()
+
+```
 
 ```{r}
 #| include: false
@@ -1019,7 +1047,7 @@ diversity_summary <- NENP_data80 %>%
 diversity_summary <- diversity_summary %>%
   rename(
     `Urbanisation\ncategory` = `Urbanisation category`,
-    `Patch richness` = `Patch richness, median (IQR)`,
+    `Biodiversity index` = `Patch richness, median (IQR)`,
     `Habitat diversity (Shannon)` = `Habitat diversity (Shannon), median (IQR)`,
     `Outside area (m²)` = `Outside area (m²), median (IQR)`
   )
@@ -1028,13 +1056,15 @@ diversity_summary <- diversity_summary %>%
 
 ```{r}
 #| label: tbl-diversity-summary
-#| tbl-cap: "Weighted mean polygon richness on educational sites by urbanisation category for those that mapped at least 80% of their outside area. n = number of sites. Figures are medians with interquartile ranges."
+#| tbl-cap: "Site-level biodiversity index of educational sites by urbanisation category for those that mapped at least 80% of their outdoor space. n = number of sites. Figures are medians with interquartile ranges."
 
 flextable(diversity_summary) %>%
   autofit() %>%
   fit_to_width(max_width = 7)
 
 ```
+
+The site-level biodiversity index was significantly explained by outdoor space, habitat diversity and whether the setting's location was urban or rural (@tbl-model), (F(`r f[2]`, `r f[3]`) = `r round(f[1], 1)`, p < 0.001), with the model explaining `r round(s$adj.r.squared * 100, 1)`% of the variation in the biodiversity index (adjusted R² = `r round(s$adj.r.squared, 2)`). Relative importance analysis indicated that outdoor space was the dominant predictor of biodiversity, accounting for `r area_imp`% of the explained variance. Urbanisation category accounted for `r urb_imp`%, while the interaction between outdoor space and habitat diversity accounted for `r int_imp`%. Habitat diversity alone accounted for only `r div_imp`% of explained variance. 
 
 ```{r}
 #| include: false
@@ -1047,7 +1077,7 @@ labels_map <- sample_sizes %>%
 
 ```
 
-Patch richness increased with site area but decreased with habitat diversity and rural schools had higher polygon richness than urban schools (@tbl-diversity-summary, @fig-bio-by-urb), although both where very variable. The interaction between site area and habitat diversity was significant, indicating that the negative relationship between habitat diversity and polygon richness became stronger as site area increased (@fig-interaction).
+The site-level biodiversity index increased with site area but decreased with habitat diversity and rural schools had richness than urban schools (@tbl-diversity-summary, @fig-bio-by-urb), although both where very variable. The interaction between site area and habitat diversity was significant, indicating that the negative relationship between habitat diversity and site-level richness index became stronger as site area increased (@fig-interaction).
 
 ```{r fig-bio-by-urb}
 #| include: false
@@ -1059,7 +1089,7 @@ fig_bio_by_urb <- ggplot(NENP_data80,
   scale_x_discrete(labels = labels_map) +
   labs(
   x = "Urbanisation category",
-  y = "Model-predicted weighted mean polygon richness",
+  y = "Site-level biodiversity index",
 ) +
   theme_paper +
   theme(legend.position = "none")
@@ -1080,7 +1110,8 @@ ggsave(
 ::: {#fig-bio-by-urb}
 ![](_manuscript/figs/fig-bio-by-urb.png){width=100%}
 
-Relationship between weighted mean polygon richness and urbanisation category in educational sites that mapped at least 80% of their outside area. Boxplots are coloured by urbanisation category.
+Relationship between weighted mean polygon richness and urbanisation category in educational sites that mapped at least 80% of their outdoor space. Boxplots are coloured by urbanisation category.
+
 :::
 
 ```{r predict from model}

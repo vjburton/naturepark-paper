@@ -244,6 +244,39 @@ habitat_summary_export <- site_data %>%
 writexl::write_xlsx(habitat_summary_export, file.path(OUTPUTS, "habitat_summary.xlsx"))
 ```
 
+# Categorise hab_groups as grey or green or blue
+```{r}
+# get the habitat classes
+hab_classes <- read.csv(file.path(INPUTS, "NENP_habitats.csv"))
+hab_classes <- dplyr::select(hab_classes, Habitat.group, Habitat, Green.Grey) %>%
+  dplyr::rename(colour = Green.Grey)
+
+# classify by habitat
+site_data <- site_data %>%
+  left_join(
+    hab_classes %>%
+      dplyr::select(Habitat, colour),
+    by = c("habitat" = "Habitat")
+  )
+
+# create group lookup from the rows with blank habitat names
+group_classes <- hab_classes %>%
+  dplyr::filter(Habitat == "") %>%
+  dplyr::select(Habitat.group, colour)
+
+# fill remaining NAs using habitat_group
+site_data <- site_data %>%
+  mutate(
+    colour = coalesce(
+      colour,
+      group_classes$colour[
+        match(habitat_group, group_classes$Habitat.group)
+      ]
+    )
+  )
+
+```
+
 # Rename cols & normalise ready to combine with PREDICTS values
 ```{r}
 site_data <- site_data %>%
@@ -257,20 +290,6 @@ site_data <- site_data %>%
 site_data <- site_data %>%
   mutate(hab = str_to_lower(str_squish(hab)),
          hab_group = str_to_lower(str_squish(hab_group)))
-```
-
-
-# Categorise hab_groups as grey or green or blue
-```{r}
-site_data <- site_data %>%
-  mutate(
-    colour = case_when(
-      hab_group == "ground without plants" ~ "grey",
-      hab_group == "wet places" ~ "blue",
-      TRUE ~ "green"
-    )
-  )
-
 ```
 
 
@@ -346,17 +365,13 @@ line_width_m = 1
 
 ```
 
-# Drop blue habitats - coeffs are not suitable currently
-```{r}
-site_data <- site_data %>%
-  filter(!hab_group == "wet places")
-```
-
 # Calculate species richness per patch, adjusted for area of patch
 take SD to be the species richness estimate for each habitat type
 log SD = log c + 0.1 log A
 
 logSD = log(patch_richness) + 0.1 log(effective_area)
+
+Excluding blue habitats are the estimates are not good
 
 ```{r}
 site_data <- site_data %>%
@@ -367,15 +382,20 @@ site_data <- site_data %>%
       type == "point" ~ point_footprint_m2
     ),
 
-    patch_richness =
-      richness_final * effective_area^0.1,
+    patch_richness = case_when(
+      colour != "blue" ~ richness_final * effective_area^0.1,
+      TRUE ~ NA_real_
+    ),
 
-    patch_richness_mean_ratio =
-      richness_mean_ratio * effective_area^0.1,
+    patch_richness_mean_ratio = case_when(
+      colour != "blue" ~ richness_mean_ratio * effective_area^0.1,
+      TRUE ~ NA_real_
+    ),
 
-    patch_richness_pooled_ratio =
-      richness_pooled_ratio * effective_area^0.1,
-
+    patch_richness_pooled_ratio = case_when(
+      colour != "blue" ~ richness_pooled_ratio * effective_area^0.1,
+      TRUE ~ NA_real_
+    )
   )
 
 saveRDS(site_data, file.path(OUTPUTS, "site_data_with_patch_richness.rds"))
@@ -406,9 +426,9 @@ site_biodiv_URN <- site_data %>%
       na.rm = TRUE
     ),
 
-    total_green = sum(ifelse(colour == "green", total_area, 0), na.rm = TRUE),
-    total_grey  = sum(ifelse(colour == "grey",  total_area, 0), na.rm = TRUE),
-    total_blue = sum(ifelse(colour == "blue", total_area, 0), na.rm= TRUE),
+    total_green = sum(ifelse(colour == "Green", outside_area, 0), na.rm = TRUE),
+    total_grey  = sum(ifelse(colour == "Grey",  outside_area, 0), na.rm = TRUE),
+    total_blue = sum(ifelse(colour == "Blue", outside_area, 0), na.rm= TRUE),
 
     green_pch = if_else(
       total_green + total_grey > 0,
