@@ -30,6 +30,15 @@ table1 <- read.csv(file.path(INPUTS, "NENP_habitats.csv"))
 
 table1 <- dplyr::select(table1, !UKCEH.land.cover.classes)
 
+table1 <- table1 %>%
+  dplyr::mutate(
+    Habitat.group = dplyr::if_else(
+      Habitat.group == "Microhabitat",
+      "Wildlife-friendly feature",
+      Habitat.group
+    )
+  )
+
 table1_sorted <- table1 |>
   arrange(Habitat.group, Habitat)
 
@@ -51,8 +60,9 @@ knitr::kable(
   booktabs = TRUE,
   caption = "Habitat classification scheme and definitions used in this study, showing the mapping between habitat groups and types in the National Education Nature Park programme, equivalent UKHab categories and Urban Greening Factor (UGF) where applicable."
 ) |>
-  kableExtra::column_spec(1:3, width = "3cm") |>
-  kableExtra::column_spec(4, width = "8cm") |>
+  kableExtra::column_spec(1:2, width = "3cm") |>
+  kableExtra::column_spec(3, width = "2cm") |>
+  kableExtra::column_spec(4, width = "7cm") |>
   kableExtra::column_spec(5:6, width = "4cm") |>
   kableExtra::kable_styling(
     latex_options = "repeat_header",
