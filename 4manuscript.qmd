@@ -40,7 +40,7 @@ affiliations:
   - id: ukceh
     name: UK Centre for Ecology & Hydrology, Wallingford, OX10 8BB, UK
 
-format: docx
+format: pdf
 ---
 
 ```{r load libraries}
@@ -213,7 +213,7 @@ Educational sites contained a diverse mixture of habitats and wildlife-friendly 
 
 These findings provide the first national baseline assessment of habitat composition and biodiversity potential across educational settings in England. The results highlight the importance of retaining and enhancing outdoor spaces within educational estates and suggest that increasing habitat diversity may contribute to biodiversity gains. The study also establishes a framework for future monitoring and evaluation of interventions, including tree planting, habitat creation and other nature-recovery actions undertaken through educational programmes.
 
-# Keywords; 
+# Keywords 
 biodiversity index; biodiversity potential; citizen science; community science; habitat mapping; nature recovery; school grounds 
 
 # Introduction
@@ -1094,7 +1094,7 @@ labels_map <- sample_sizes %>%
 
 ```
 
-The site-level biodiversity index increased with outdoor space but decreased with habitat diversity and rural schools had richness than urban schools (@tbl-diversity-summary, @fig-bio-by-urb), although both were very variable. The interaction between outdoor space and habitat diversity was significant, indicating that the negative relationship between habitat diversity and site-level richness index became stronger as outdoor space increased (@fig-interaction).
+The site-level biodiversity index increased with outdoor space but decreased with habitat diversity and rural schools had richness than urban schools (@tbl-diversity-summary, @fig-bio-by-urb), although both were very variable. The interaction between outdoor space and habitat diversity was significant, indicating that the negative relationship between habitat diversity and site-level biodiversity index became stronger as outdoor space increased (@fig-interaction).
 
 ```{r fig-bio-by-urb}
 #| include: false
@@ -1202,7 +1202,7 @@ Model-predicted relationships between habitat diversity (Shannon index) and site
 
 School grounds in England contain a diverse mixture of habitats and wildlife-friendly features, although the composition and extent of these features varies substantially between sites. This finding is consistent with previous studies of school grounds, which have highlighted considerable heterogeneity in the quantity and quality of greenspace available to learners [@howlettGreennessBiodiversityOpen2023]. Similar patterns were also observed by Harvey et al. (2020), who surveyed school grounds across the United Kingdom and reported broadly comparable provision of habitats and wildlife-friendly features, including similar proportions of sites containing trees, meadows and bird feeding stations. However, our study identified fewer ponds and a greater proportion of land allocated to playing fields and lawns. This difference likely reflects methodological variation between studies. Whereas Harvey et al. relied on participant surveys, the community science approach used by the Nature Park may have captured a broader range of school types, including those with less experience of nature-based learning and outdoor education. 
 
-The analyses suggest that outdoor space is a key determinant of biodiversity potential within educational settings. Larger sites contained a greater diversity of habitats, supporting evidence that habitat area is a major predictor of biodiversity in urban landscapes ([@benindeBiodiversityCitiesNeeds2015; OTHER REFS]). This finding reinforces the importance of retaining outdoor space within educational estates and cautions against reductions in site area through development. However, the relationship between habitat area and biodiversity was not straightforward. An interaction between site area and habitat diversity indicated that the positive effect of adding habitat types became weaker as sites increased in size. This suggests that simply increasing the number of habitats present may not be sufficient to maximise biodiversity potential, particularly on larger sites. Habitat quality, condition and management are also likely to play important roles in determining biodiversity outcomes and should be considered alongside habitat diversity when designing or enhancing educational greenspaces.
+The analyses suggest that outdoor space is a key determinant of biodiversity potential within educational settings. Larger sites contained a greater diversity of habitats, supporting evidence that habitat area is a major predictor of biodiversity in urban landscapes [@benindeBiodiversityCitiesNeeds2015] [OTHER REFS]. This finding reinforces the importance of retaining outdoor space within educational estates and cautions against reductions in site area through development. However, the relationship between habitat area and biodiversity was not straightforward. An interaction between site area and habitat diversity indicated that the positive effect of adding habitat types became weaker as sites increased in size. This suggests that simply increasing the number of habitats present may not be sufficient to maximise biodiversity potential, particularly on larger sites. Habitat quality, condition and management are also likely to play important roles in determining biodiversity outcomes and should be considered alongside habitat diversity when designing or enhancing educational greenspaces.
 
 Differences were also observed between site and landscape contexts. Rural educational sites supported a higher biodiversity index on average than their urban counterparts, potentially reflecting the influence of surrounding habitats and broader ecological connectivity. Sites embedded within more natural or heterogeneous landscapes may benefit from increased colonisation opportunities and larger local species pools. However, information on the surrounding landscape was not included in the present analysis, limiting our ability to directly test these mechanisms. Future work incorporating measures of habitat connectivity, land-use composition and landscape context would help to better understand how educational sites interact with the wider environment.
 
@@ -1258,12 +1258,24 @@ tab_source <- tab_source %>%
     "Major taxonomic groups sampled" = major_taxonomic_groups
   ) 
 
+# locale = "en" is needed to ensure that the sorting of references is consistent across different operating systems
+tab_source <- tab_source %>%
+  arrange(Reference, .locale = "en")
+
+
 ```
 
 ```{r}
-kable(tab_source,
-    booktabs = TRUE,
-    caption = "Table A2: The PREDICTS sources used to derive biodiversity coefficients, including the number of studies, sites, samples, distinct taxa, and orders represented."
+flextable(tab_source) %>%
+  theme_booktabs() %>%
+  width(j = 1, width = cm(6)) %>%
+  width(j = 4, width = cm(6)) %>%
+  width(j = 2, width = cm(1.5)) %>%
+  width(j = 3, width = cm(1.5)) %>%
+  align(j = 2:3, align = "center", part = "all") %>% # align numerics
+  paginate(init = TRUE, hdr_ftr = TRUE) %>%
+  set_caption(
+    "Table A2. The PREDICTS sources used to derive biodiversity coefficients, including the number of studies, sites, samples, distinct taxa, and orders represented."
   )
 
 ```
@@ -1295,17 +1307,79 @@ PREDICTS_mods <- PREDICTS_mods %>%
   )
 
 PREDICTS_mods <- PREDICTS_mods %>%
+  arrange(hab)
+
+PREDICTS_mods <- PREDICTS_mods %>%
   rename(
-    "PREDICTS land use" = hab,
-    "Habitat-only model" = Habitat_only,
-    "Habitat + taxonomic group" = Habitat_plus_taxon,
+    "Land use" = hab,
+    "Habitat only" = Habitat_only,
+    "Habitat + taxon" = Habitat_plus_taxon,
     "Difference" = Difference,
     "% change" = Percent_change
   )
+ 
+```
+
+```{r r tab-PREDICTS-mods}
+
+flextable(PREDICTS_mods) %>%
+  theme_booktabs() %>%
+  width(j = 1, width = cm(6)) %>%
+  width(j = 2, width = cm(1.5)) %>%
+  width(j = 3, width = cm(1.5)) %>%
+  width(j = 4, width = cm(1.5)) %>%
+  align(j = 2:4, align = "center", part = "all") %>% # align numerics
+  set_caption(
+    "Table A3. PREDICTS land use taxon richness estimates from models fitted with habitat only and with habitat plus major taxonomic group. Percentage changes in estimated richness were less than 1% across all habitat groups. Land uses include all use intensities unless otherwise specified; see Table A2 for details of the PREDICTS sources used to derive these estimates and Table A1 for details of the habitat types and their corresponding Nature Park habitat groups."
+  )
+
 ```
 
 
-```{r get PREDICTS coeffs data and prep}
+```{r prep scaling sensitivity tab}
+
+tab_scaling <- NENP_data80 %>%
+  dplyr::select(
+    wt_mean_patch_richness,
+    wt_mean_patch_richness_mean_ratio,
+    wt_mean_patch_richness_pooled_ratio
+  ) %>%
+  cor(use = "complete.obs") %>%
+  round(4) %>%
+  as.data.frame() %>%
+  rownames_to_column("Method")
+
+# rename the columns for clarity
+tab_scaling$Method <- dplyr::recode(
+  tab_scaling$Method,
+  wt_mean_patch_richness = "Linear regression through the origin (default)",
+  wt_mean_patch_richness_mean_ratio = "Mean ratio",
+  wt_mean_patch_richness_pooled_ratio = "Pooled ratio"
+)
+
+colnames(tab_scaling) <- c(
+  "Method",
+  "Linear regression through the origin (default)",
+  "Mean ratio",
+  "Pooled ratio"
+)
+
+```
+
+```{r tab_scaling}
+flextable(tab_scaling) %>%
+  width(j = 1, width = 3) %>%
+  width(j = 2, width = 3) %>%
+  width(j = 3, width = 3) %>%
+  align(j = 1:3, align = "center", part = "all")  %>%
+  set_caption(
+    "Table A4. Correlation matrix of the site-level biodiversity index calculated using three different scaling methods between PREDICTS and Phillips et al. (2017) biodiversity data. The site-level biodiversity index was calculated using the weighted mean of polygon richness, with weights based on the proportion of total mapped area occupied by each habitat type. The weighted mean was calculated using three different scaling methods: (1) linear regression through the origin (default), (2) mean ratio, and (3) pooled ratio. Correlations were calculated using complete observations only."
+  ) %>%
+  align(j = 1, align = "left", part = "all") %>%
+  align(j = 2:4, align = "center", part = "all")
+```
+
+```{r prep PREDICTS richness vals table}
 #| include: false
 tab_coeffs <- read.csv(file.path(OUTPUTS, "predicts_richness_vals.csv"))
 
@@ -1317,61 +1391,29 @@ tab_coeffs <- tab_coeffs %>%
 
 tab_coeffs <- tab_coeffs %>%
   dplyr::select(hab, richness, Source, PREDICTS.land.use, PREDICTS.land.use.intensity) %>%
-  rename(
+  dplyr::rename(
     "Nature Park Habitat" = hab,
     "PREDICTS land use" = PREDICTS.land.use,
     "PREDICTS use intensity" = PREDICTS.land.use.intensity,
     Source = Source,
-    "Modelled taxon richness" = richness
+    "Taxon richness" = richness
   )
 
 
 ```
 
-```{r}
 
-kable(PREDICTS_mods,
-    booktabs = TRUE,
-    caption = "Table A3. PREDICTS land use taxon richness estimates from models fitted with habitat only and with habitat plus major taxonomic group. Percentage changes in estimated richness were less than 1% across all habitat groups. Land uses include all use intensities unless otherwise specified, see Table A2 for details of the PREDICTS sources used to derive these estimates and Table A1 for details of the habitat types and their corresponding Nature Park habitat groups."
-  )
-
-```
-
-
-```{r scaling sensitivity}
-
-tab_scaling <- NENP_data80 %>%
-  dplyr::select(
-    wt_mean_patch_richness,
-    wt_mean_patch_richness_mean_ratio,
-    wt_mean_patch_richness_pooled_ratio
-  ) %>%
-  cor(use = "complete.obs") %>%
-  round(4) %>%
-  as.data.frame()
-
-# rename the methods
-tab_scaling <- tab_scaling %>%
-  rename(
-    "Linear regression through the origin (default)" = wt_mean_patch_richness,
-    "Mean ratio" = wt_mean_patch_richness_mean_ratio,
-    "Pooled ratio" = wt_mean_patch_richness_pooled_ratio
-  )
-
-```
-
-```{r}
-kable(tab_scaling,
-    booktabs = TRUE,
-    caption = "Table A4. Correlation matrix of the site-level biodiversity index calculated using three different scaling methods between PREDICTS and [@Phillips2017] biodiversity data. The site-level biodiversity index was calculated using the weighted mean of polygon richness, with weights based on the proportion of total mapped area occupied by each habitat type. The weighted mean was calculated using three different scaling methods: (1) linear regression through the origin (default), (2) mean ratio, and (3) pooled ratio. Correlations were calculated using complete observations only."
-  )
-```
-
-```{r}
-
-kable(tab_coeffs,
-    booktabs = TRUE,
-    caption = "Table A5: The habitat types, predicted taxon richness, and data source used to estimate biodiversity potential across the mapped habitats."
+```{r tab-PREDICTS-richness}
+flextable(tab_coeffs) %>%
+  theme_booktabs() %>%
+  width(j = 1, width = cm(6)) %>%
+  width(j = 2, width = cm(2)) %>%
+  width(j = 3, width = cm(3)) %>%
+  width(j = 4, width = cm(3)) %>%
+  width(j = 5, width = cm(3)) %>%
+  align(j = 2, align = "center", part = "all") %>%
+  set_caption(
+    "Table A5. The habitat types, modelled taxon richness, and data source used to estimate biodiversity potential across the mapped habitats."
   )
 
 ```

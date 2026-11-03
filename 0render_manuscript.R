@@ -9,8 +9,8 @@ dest_dir <- file.path(OUTPUTS, "manuscript")
 # render the manuscript (Word)
 quarto::quarto_render(
   input = file.path(PROJECT_ROOT, "4manuscript.qmd"),
-  output_format = "docx",
-  output_file = "NENP_habitat_mapping_manuscript.docx",
+  output_format = "pdf",
+  output_file = "NENP_habitat_mapping_manuscript.pdf",
   metadata = list(
     bibliography = file.path(INPUTS, "NaturePark.bib")
   )

@@ -28,7 +28,7 @@ veg_cols <- setdiff(names(PREDICTS_veg), names(PREDICTS))
 
 NENP <- PREDICTS %>%
   left_join(
-    select(PREDICTS_veg, SSBS, all_of(veg_cols)),
+    dplyr::select(PREDICTS_veg, SSBS, all_of(veg_cols)),
     by = "SSBS"
   )
 ```
@@ -219,6 +219,8 @@ IDS <- unique(NENP$Source_ID)
 
 PREDICTS_NENP_bib <- PREDICTS_bib %>%
   filter(Source_ID %in% IDS)
+
+
 
 ```
 

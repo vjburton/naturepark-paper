@@ -191,9 +191,11 @@ PREDICTS_tab <- PREDICTS_tab %>%
     by = "Source_ID"
   )
 
+```
+
+```{r}
 # remove odd Character in one reference
-PREDICTS_tab$Reference[116]
-dput(PREDICTS_tab$Reference[116])
+PREDICTS_tab$Reference[116] <- gsub("\031", "", PREDICTS_tab$Reference[116])
 ```
 
 ```{r}
@@ -380,11 +382,11 @@ emm_tax <- as.data.frame(
 )
 
 comparison <- emm_hab %>%
-  select(hab, response) %>%
+  dplyr::select(hab, response) %>%
   rename(Habitat_only = response) %>%
   left_join(
     emm_tax %>%
-      select(hab, response) %>%
+      dplyr::select(hab, response) %>%
       rename(Habitat_plus_taxon = response),
     by = "hab"
   ) %>%
@@ -416,8 +418,8 @@ write.csv(taxon_sensitivity, file.path(OUTPUTS, "PREDICTS_mod_compare.csv"), row
 # Extract predicted values for each habitat type
 This reports averaged over taxonomic groups
 ```{r}
-hab_richness <- emmeans(model_TR_hab_taxa, ~ hab, type = "response") |>
-  as.data.frame() |>
+hab_richness <- emmeans(model_TR_hab_taxa, ~ hab, type = "response") %>%
+  as.data.frame() %>%
   transmute(
     category = hab,
     richness = response
