@@ -275,9 +275,9 @@ The PREDICTS database is a global compilation of published biodiversity surveys 
 
 An extract of the PREDICTS database obtained on [DATE] was filtered to the United Nations Western Europe subregion to ensure inclusion of taxa representative of England, as the United Kingdom alone did not provide sufficient coverage across all land-use classes, with some classes containing fewer than 100 sites. To minimise pseudoreplication, duplicate records within a study, defined as those sharing the same coordinates, land-use class, and sampling dates, were merged. Taxon richness was calculated for each site as the number of unique taxa recorded during sampling. Because taxonomic resolution varied among studies, taxa included species, genera, families, and morphospecies. Richness estimates should therefore be interpreted as taxon richness rather than species richness. To ensure richness reflected broad biodiversity rather than diversity within a single lineage, studies containing records from only one major taxonomic group were excluded.
 
-PREDICTS classifies sites into ten land-use classes (primary vegetation, mature secondary vegetation, intermediate secondary vegetation, young secondary vegetation, timber plantation, perennial cropland, nitrogen-fixing cropland, annual cropland, managed pasture and urban), each assigned to one of three land-use intensity categories (minimal, light or intense). Additional information on crops grown at cropland sites was obtained from [SOURCE] and used to identify sites growing fruit and vegetables which were subsequently classified as food growing areas in the Nature Park crosswalk. Habitat types recorded in the Nature Park dataset were matched to PREDICTS land-use classes using a crosswalk between classification systems (Table A1) by consensus between [ADD]. Land-use classes without a direct Nature Park equivalent were retained to allow estimation of habitat-specific biodiversity coefficients. Cropland sites were pooled into a single "Cropland" category owing to insufficient observations for nitrogen-fixing cropland. The final dataset comprised `r format(num_samples, big.mark = ",")` samples from `r num_sites` sites across `r num_sources` sources (@fig-PREDICTS-locations, Table A2). 
+PREDICTS classifies sites into ten land-use classes (primary vegetation, mature secondary vegetation, intermediate secondary vegetation, young secondary vegetation, timber plantation, perennial cropland, nitrogen-fixing cropland, annual cropland, managed pasture and urban), each assigned to one of three land-use intensity categories (minimal, light or intense). Additional information on crops grown at cropland sites was obtained from [REF] and used to identify sites growing fruit and vegetables which were subsequently classified as food growing areas in the Nature Park crosswalk. Habitat types recorded in the Nature Park dataset were matched to PREDICTS land-use classes using a crosswalk between classification systems (Table A1) by consensus between [ADD]. Land-use classes without a direct Nature Park equivalent were retained to allow estimation of habitat-specific biodiversity coefficients. Cropland sites were pooled into a single "Cropland" category owing to insufficient observations for nitrogen-fixing cropland. The final dataset comprised `r format(num_samples, big.mark = ",")` samples from `r num_sites` sites across `r num_sources` sources (@fig-PREDICTS-locations, Table A2). 
 
-```{r}
+```{r fig-PREDICTS-map}
 #| echo: false
 # Convert to sf object
 PREDICTS_sf <- st_as_sf(PREDICTS,
@@ -334,11 +334,11 @@ ggsave(
 Locations of PREDICTS sites used to derive biodiversity estimates.
 :::
 
-```{r}
+```{r get PREDICTS mod}
 PREDICTS_mod_compare  <- read_csv(file.path(OUTPUTS, "PREDICTS_mod_compare.csv"))
 ```
 
-We fitted a zero-inflated negative binomial generalised linear mixed model using *glmmTMB* [@brooksGlmmTMBBalancesSpeed2017] in R [@rcoreteamLanguageEnvironmentStatistical2025] to estimate habitat-specific taxon richness. Taxon richness was modelled as a function of habitat type and major taxonomic group, with study (SS) and spatial block nested within study (SSB) included as random intercepts to account for non-independence among observations. Inclusion of major taxonomic group significantly improved model fit (χ² = `r round(PREDICTS_mod_compare$chisq, 1)`, df = `r PREDICTS_mod_compare$df`, *p* < 0.001); however, habitat-specific richness estimates changed by less than 1% across all habitat groups (Table A3), indicating that the observed habitat patterns were robust to taxonomic variation. A zero-inflation term was included to accommodate excess zeros in the response variable. Model fit was assessed using simulation-based residual diagnostics implemented in the DHARMa package [@hartigDHARMaResidualDiagnostics2026]. Diagnostic plots and tests indicated that model assumptions were broadly met, with no evidence of residual overdispersion or unmodelled zero inflation. The fitted model was used to generate habitat-specific richness estimates while accounting for variation among studies and sampling locations within the PREDICTS database. Habitat-specific mean taxon richness and 95% confidence intervals were obtained as estimated marginal means from the fitted model using the *emmeans* package [@lenthEmmeansEstimatedMarginal2026]. Estimates were averaged across taxonomic groups and back-transformed to the response scale. These estimates represent relative differences in taxon richness among habitat types rather than absolute richness values at a standardised sampling area and were subsequently scaled according to the area of mapped habitat features.
+We fitted a zero-inflated negative binomial generalised linear mixed model using *glmmTMB* [@brooksGlmmTMBBalancesSpeed2017] in R [@rcoreteamLanguageEnvironmentStatistical2025] to estimate habitat-specific taxon richness. Taxon richness was modelled as a function of habitat type and major taxonomic group, with study (SS) and spatial block nested within study (SSB) included as random intercepts to account for non-independence among observations. Inclusion of major taxonomic group significantly improved model fit (χ² = `r round(PREDICTS_mod_compare$chisq, 1)`, df = `r PREDICTS_mod_compare$df`, *p* < 0.001); however, habitat-specific richness estimates differed by less than 1% across all habitat groups (Table A3), indicating that the observed habitat patterns were robust to taxonomic variation. A zero-inflation term was included to accommodate excess zeros in the response variable. Model fit was assessed using simulation-based residual diagnostics implemented in the DHARMa package [@hartigDHARMaResidualDiagnostics2026]. Diagnostic plots and tests indicated that model assumptions were broadly met, with no evidence of residual overdispersion or unmodelled zero inflation. The fitted model was used to generate habitat-specific richness estimates while accounting for variation among studies and sampling locations within the PREDICTS database. Habitat-specific mean taxon richness and 95% confidence intervals were obtained as estimated marginal means from the fitted model using the *emmeans* package [@lenthEmmeansEstimatedMarginal2026]. Estimates were averaged across taxonomic groups and back-transformed to the response scale. These estimates represent relative differences in taxon richness among habitat types rather than absolute richness values at a standardised sampling area and were subsequently scaled according to the area of mapped habitat features.
 
 Where PREDICTS data were unavailable for particular habitat types, richness estimates were obtained from @phillipsEstimatingPotentialBiodiversity2017. Because these estimates were derived using different sampling methods and spatial scales, values from the two datasets were compared using four habitat types represented in both datasets. Corresponding habitat classes were broadleaved woodland and secondary vegetation, acid grassland and young secondary vegetation (minimal/light intensity), neutral and chalk grassland (combined) and pasture (minimal/light intensity), and amenity grassland/turf and intensive pasture (Table A2). Richness estimates from @phillipsEstimatingPotentialBiodiversity2017 were consistently higher than those derived from PREDICTS, indicating a systematic difference in scale between the datasets. To calibrate the datasets, richness estimates from @phillipsEstimatingPotentialBiodiversity2017 were transformed to the PREDICTS scale using a linear regression constrained through the origin:
 
@@ -346,7 +346,7 @@ $$
 R_{\text{PREDICTS}} = b \times R_{\text{Phillips}}
 $$
 
-where *b* is the estimated scaling coefficient. The coefficient was estimated using the four matched habitat types represented in both datasets and was subsequently applied to all richness estimates derived from @phillipsEstimatingPotentialBiodiversity2017. As a sensitivity analysis, alternative scaling factors based on the mean habitat-specific ratio and the pooled ratio of richness estimates between datasets were also evaluated. However, the choice of scaling approach had little influence on the resulting richness estimates (Appendix X). Even after calibration, predicted richness values for freshwater habitats remained implausibly low relative to other habitat types, suggesting that the relationship between the two datasets was not appropriate for these habitats. Wetland habitats were therefore excluded statistical analysis and only reported descriptively. For habitat types lacking published richness estimates, values were assigned by consensus among [TO ADD]. These habitats were classified as having zero, negligible or low richness according to their expected contribution to terrestrial biodiversity. Table A4 summarises the habitat types included in the analysis, their associated richness values, and the evidence or assumptions used in their derivation. Richness estimates were then adjusted for effective habitat area using the species density-area relationship [@phillipsEffectFragmentArea2018]:
+where *b* is the estimated scaling coefficient. The coefficient was estimated using the four matched habitat types represented in both datasets and was subsequently applied to all richness estimates derived from @phillipsEstimatingPotentialBiodiversity2017. Biodiversity indices calculated using the alternative scaling approaches were almost identical to those obtained using the primary scaling approach (all pairwise Pearson correlations > 0.999; Table A4), indicating that the choice of scaling method had negligible influence on estimated site-level biodiversity. Even after calibration, predicted richness values for freshwater habitats remained implausibly low relative to other habitat types, suggesting that the relationship between the two datasets was not appropriate for these habitats. Wetland habitats were therefore excluded statistical analysis and only reported descriptively. For habitat types lacking published richness estimates, values were assigned by consensus among [TO ADD]. These habitats were classified as having zero, negligible or low richness according to their expected contribution to terrestrial biodiversity. Table A4 summarises the habitat types included in the analysis, their associated richness values, and the evidence or assumptions used in their derivation. Richness estimates were then adjusted for effective habitat area using the species density-area relationship [@phillipsEffectFragmentArea2018]:
 
 $$
 \text{Polygon richness}
@@ -410,7 +410,7 @@ plot_data <- habitats80 %>%
 # rename the microhabitats for plotting
 plot_data <- plot_data %>%
   mutate(
-    hab_group = recode(
+    hab_group = dplyr::recode(
       hab_group,
       "microhabitat" = "wildlife-friendly feature"
     )
@@ -504,7 +504,7 @@ fig_area <- ggplot(
 
 ```
 
-```{r fig-line}
+```{r fig_line}
 # plot of lines
 fig_line <- ggplot(
   plot_data %>%
@@ -531,7 +531,7 @@ fig_line <- ggplot(
 
 ```
 
-```{r fig-point}
+```{r fig_point}
 # plot of points
 fig_point <- ggplot(
   plot_data %>%
@@ -630,7 +630,7 @@ plot_data <- grey_green_summary %>%
     values_to = "percent"
   ) %>%
   mutate(
-    metric = recode(
+    metric = dplyr::recode(
       metric,
       green_pch = "Green polygon features",
       pct_length_living = "Green linear features"
@@ -651,7 +651,7 @@ green_stats <- grey_green_summary %>%
 
 Educational sites with more than 80% site coverage were predominantly green, with a median of `r round(green_stats$median_green, 1)`% of outdoor space classified as green habitat (IQR `r round(green_stats$q1_green, 1)`-`r round(green_stats$q3_green, 1)`%), although there was substantial variation among sites. The proportion of mapped linear features classified as green was even more variable, with a median of `r round(green_stats$median_green_line, 1)`% (IQR `r round(green_stats$q1_green_line, 1)`-`r round(green_stats$q3_green_line, 1)`%; @fig-green).
 
-```{r fig-green}
+```{r fig_green}
 fig_green <- ggplot(
   plot_data,
   aes(metric, percent, fill = metric)
@@ -1256,6 +1256,43 @@ kable(tab_source,
 
 ```
 
+```{r get PREDICTS model table prep}
+#| include: false
+
+PREDICTS_mods <- read.csv(file.path(OUTPUTS, "PREDICTS_mod_compare_tab.csv"))
+
+# round the figures
+PREDICTS_mods <- PREDICTS_mods %>%
+  mutate(
+    across(
+      c(Habitat_only, Habitat_plus_taxon, Difference, Percent_change),
+      ~ round(.x, 2)
+    )
+  )
+
+# recode the abbreviated land uses
+PREDICTS_mods <- PREDICTS_mods %>%
+  mutate(
+    hab = dplyr::recode(
+      hab,
+      "YSV_Min_Light" = "Young secondary vegetation (minimal and light use intensity)",
+      "ISV_Min_Light" = "Intermediate secondary vegetation (minimal and light use intensity)",
+      "Pasture_Min_Light" = "Pasture (minimal and light use intensity)",
+      "Primary" = "Primary vegetation",
+    )
+  )
+
+PREDICTS_mods <- PREDICTS_mods %>%
+  rename(
+    "PREDICTS land use" = hab,
+    "Habitat-only model" = Habitat_only,
+    "Habitat + taxonomic group" = Habitat_plus_taxon,
+    "Difference" = Difference,
+    "% change" = Percent_change
+  )
+```
+
+
 ```{r get PREDICTS coeffs data and prep}
 #| include: false
 tab_coeffs <- read.csv(file.path(OUTPUTS, "predicts_richness_vals.csv"))
@@ -1281,9 +1318,48 @@ tab_coeffs <- tab_coeffs %>%
 
 ```{r}
 
+kable(PREDICTS_mods,
+    booktabs = TRUE,
+    caption = "Table A3. Habitat-specific richness estimates from models fitted with habitat only and with habitat plus major taxonomic group. Percentage changes in estimated richness were less than 1% across all habitat groups. Land uses include all use intensities unless otherwise specified, see Table A2 for details of the PREDICTS sources used to derive these estimates and Table A1 for details of the habitat types and their corresponding Nature Park habitat groups."
+  )
+
+```
+
+
+```{r scaling sensitivity}
+
+tab_scaling <- NENP_data80 %>%
+  dplyr::select(
+    wt_mean_patch_richness,
+    wt_mean_patch_richness_mean_ratio,
+    wt_mean_patch_richness_pooled_ratio
+  ) %>%
+  cor(use = "complete.obs") %>%
+  round(4) %>%
+  as.data.frame()
+
+# rename the methods
+tab_scaling <- tab_scaling %>%
+  rename(
+    "Weighted mean (default)" = wt_mean_patch_richness,
+    "Weighted mean (mean ratio)" = wt_mean_patch_richness_mean_ratio,
+    "Weighted mean (pooled ratio)" = wt_mean_patch_richness_pooled_ratio
+  )
+
+```
+
+```{r}
+kable(tab_scaling,
+    booktabs = TRUE,
+    caption = "Table A4. Correlation matrix of the site-level biodiversity index calculated using three different scaling methods between PREDICTS and [@Phillips2017] biodiversity data. The site-level biodiversity index was calculated using the weighted mean of polygon richness, with weights based on the proportion of total mapped area occupied by each habitat type. The weighted mean was calculated using three different scaling methods: (1) , (2) , and (3) . Correlations were calculated using complete observations only."
+  )
+```
+
+```{r}
+
 kable(tab_coeffs,
     booktabs = TRUE,
-    caption = "Table A3: The habitat types, predicted taxon richness, and data source used to estimate biodiversity potential across the mapped habitats."
+    caption = "Table A5: The habitat types, predicted taxon richness, and data source used to estimate biodiversity potential across the mapped habitats."
   )
 
 ```

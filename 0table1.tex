@@ -1,0 +1,308 @@
+% Options for packages loaded elsewhere
+% Options for packages loaded elsewhere
+\PassOptionsToPackage{unicode}{hyperref}
+\PassOptionsToPackage{hyphens}{url}
+\PassOptionsToPackage{dvipsnames,svgnames,x11names}{xcolor}
+%
+\documentclass[
+  12pt,
+  table]{article}
+\usepackage{xcolor}
+\usepackage{amsmath,amssymb}
+\setcounter{secnumdepth}{-\maxdimen} % remove section numbering
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+  \usepackage{textcomp} % provide euro and other symbols
+\else % if luatex or xetex
+  \usepackage{unicode-math} % this also loads fontspec
+  \defaultfontfeatures{Scale=MatchLowercase}
+  \defaultfontfeatures[\rmfamily]{Ligatures=TeX,Scale=1}
+\fi
+\usepackage{lmodern}
+\ifPDFTeX\else
+  % xetex/luatex font selection
+  \setmainfont[]{Calibri}
+\fi
+% Use upquote if available, for straight quotes in verbatim environments
+\IfFileExists{upquote.sty}{\usepackage{upquote}}{}
+\IfFileExists{microtype.sty}{% use microtype if available
+  \usepackage[]{microtype}
+  \UseMicrotypeSet[protrusion]{basicmath} % disable protrusion for tt fonts
+}{}
+\usepackage{setspace}
+\makeatletter
+\@ifundefined{KOMAClassName}{% if non-KOMA class
+  \IfFileExists{parskip.sty}{%
+    \usepackage{parskip}
+  }{% else
+    \setlength{\parindent}{0pt}
+    \setlength{\parskip}{6pt plus 2pt minus 1pt}}
+}{% if KOMA class
+  \KOMAoptions{parskip=half}}
+\makeatother
+% Make \paragraph and \subparagraph free-standing
+\makeatletter
+\ifx\paragraph\undefined\else
+  \let\oldparagraph\paragraph
+  \renewcommand{\paragraph}{
+    \@ifstar
+      \xxxParagraphStar
+      \xxxParagraphNoStar
+  }
+  \newcommand{\xxxParagraphStar}[1]{\oldparagraph*{#1}\mbox{}}
+  \newcommand{\xxxParagraphNoStar}[1]{\oldparagraph{#1}\mbox{}}
+\fi
+\ifx\subparagraph\undefined\else
+  \let\oldsubparagraph\subparagraph
+  \renewcommand{\subparagraph}{
+    \@ifstar
+      \xxxSubParagraphStar
+      \xxxSubParagraphNoStar
+  }
+  \newcommand{\xxxSubParagraphStar}[1]{\oldsubparagraph*{#1}\mbox{}}
+  \newcommand{\xxxSubParagraphNoStar}[1]{\oldsubparagraph{#1}\mbox{}}
+\fi
+\makeatother
+
+
+\usepackage{longtable,booktabs,array}
+\newcounter{none} % for unnumbered tables
+\usepackage{calc} % for calculating minipage widths
+% Correct order of tables after \paragraph or \subparagraph
+\usepackage{etoolbox}
+\makeatletter
+\patchcmd\longtable{\par}{\if@noskipsec\mbox{}\fi\par}{}{}
+\makeatother
+% Allow footnotes in longtable head/foot
+\IfFileExists{footnotehyper.sty}{\usepackage{footnotehyper}}{\usepackage{footnote}}
+\makesavenoteenv{longtable}
+\usepackage{graphicx}
+\makeatletter
+\newsavebox\pandoc@box
+\newcommand*\pandocbounded[1]{% scales image to fit in text height/width
+  \sbox\pandoc@box{#1}%
+  \Gscale@div\@tempa{\textheight}{\dimexpr\ht\pandoc@box+\dp\pandoc@box\relax}%
+  \Gscale@div\@tempb{\linewidth}{\wd\pandoc@box}%
+  \ifdim\@tempb\p@<\@tempa\p@\let\@tempa\@tempb\fi% select the smaller of both
+  \ifdim\@tempa\p@<\p@\scalebox{\@tempa}{\usebox\pandoc@box}%
+  \else\usebox{\pandoc@box}%
+  \fi%
+}
+% Set default figure placement to htbp
+\def\fps@figure{htbp}
+\makeatother
+
+
+
+
+
+\setlength{\emergencystretch}{3em} % prevent overfull lines
+
+\providecommand{\tightlist}{%
+  \setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+
+
+
+ 
+
+
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{wrapfig}
+\usepackage{float}
+\usepackage{colortbl}
+\usepackage{pdflscape}
+\usepackage{tabu}
+\usepackage{threeparttable}
+\usepackage{threeparttablex}
+\usepackage[normalem]{ulem}
+\usepackage{makecell}
+\usepackage{xcolor}
+\usepackage{pdflscape}
+\pagenumbering{gobble} % suppress page numbers
+\usepackage[margin=1.5cm]{geometry}
+\makeatletter
+\@ifpackageloaded{caption}{}{\usepackage{caption}}
+\AtBeginDocument{%
+\ifdefined\contentsname
+  \renewcommand*\contentsname{Table of contents}
+\else
+  \newcommand\contentsname{Table of contents}
+\fi
+\ifdefined\listfigurename
+  \renewcommand*\listfigurename{List of Figures}
+\else
+  \newcommand\listfigurename{List of Figures}
+\fi
+\ifdefined\listtablename
+  \renewcommand*\listtablename{List of Tables}
+\else
+  \newcommand\listtablename{List of Tables}
+\fi
+\ifdefined\figurename
+  \renewcommand*\figurename{Figure}
+\else
+  \newcommand\figurename{Figure}
+\fi
+\ifdefined\tablename
+  \renewcommand*\tablename{Table}
+\else
+  \newcommand\tablename{Table}
+\fi
+}
+\@ifpackageloaded{float}{}{\usepackage{float}}
+\floatstyle{ruled}
+\@ifundefined{c@chapter}{\newfloat{codelisting}{h}{lop}}{\newfloat{codelisting}{h}{lop}[chapter]}
+\floatname{codelisting}{Listing}
+\newcommand*\listoflistings{\listof{codelisting}{List of Listings}}
+\makeatother
+\makeatletter
+\usepackage{pdflscape}
+\makeatother
+\makeatletter
+\makeatother
+\makeatletter
+\@ifpackageloaded{caption}{}{\usepackage{caption}}
+\@ifpackageloaded{subcaption}{}{\usepackage{subcaption}}
+\makeatother
+\usepackage{bookmark}
+\IfFileExists{xurl.sty}{\usepackage{xurl}}{} % add URL line breaks if available
+\urlstyle{same}
+\hypersetup{
+  colorlinks=true,
+  linkcolor={blue},
+  filecolor={Maroon},
+  citecolor={Blue},
+  urlcolor={Blue},
+  pdfcreator={LaTeX via pandoc}}
+
+
+\author{}
+\date{}
+\begin{document}
+
+
+\setstretch{1.2}
+\begin{landscape}
+
+\begingroup\fontsize{10}{12}\selectfont
+
+\begin{longtable}[t]{>{\raggedright\arraybackslash}p{3cm}>{\raggedright\arraybackslash}p{3cm}>{\raggedright\arraybackslash}p{2cm}>{\raggedright\arraybackslash}p{7cm}>{\raggedright\arraybackslash}p{4cm}>{\raggedright\arraybackslash}p{4cm}}
+
+\caption{\label{tbl-NENP-habitats}Habitat classification scheme and
+definitions used in this study, showing the mapping between habitat
+groups and types in the National Education Nature Park programme,
+equivalent UKHab categories and Urban Greening Factor (UGF) where
+applicable.}
+
+\tabularnewline
+
+\\
+\toprule
+Habitat group & Habitat type & Green/Grey & Definition & UKHab category & Urban Greening Factor (UGF)\\
+\midrule
+\endfirsthead
+\caption[]{Habitat classification scheme and definitions used in this study, showing the mapping between habitat groups and types in the National Education Nature Park programme, equivalent UKHab categories and Urban Greening Factor (UGF) where applicable. \textit{(continued)}}\\
+\toprule
+Habitat group & Habitat type & Green/Grey & Definition & UKHab category & Urban Greening Factor (UGF)\\
+\midrule
+\endhead
+
+\endfoot
+\bottomrule
+\endlastfoot
+Fences and walls &  & Grey & Human-made boundary features. &  & \\
+Fences and walls & Metal fence & Grey & Built linear boundary feature, made from metal. Includes trellis and pergola. & u1e Built linear features & \\
+Fences and walls & Wall & Grey & Built linear boundary feature, made from brick or stone (excludes building walls). & u1e Built linear features & \\
+Fences and walls & Wooden fence & Grey & Built linear boundary feature, made from wood. Includes trellis and pergola. & u1e Built linear features & \\
+Flower gardens &  & Green & Regularly or recently cultivated areas of herbaceous plants. &  & \\
+\addlinespace
+Flower gardens & Flower bed & Green & Regularly or recently cultivated areas of herbaceous plants grown directly into the ground. & 230 Garden & Flower-rich herbaceous and perennial planting\\
+Flower gardens & Plants in a pot & Green & Regularly or recently cultivated areas of herbaceous plants grown in containers and planters. &  & \\
+Flower gardens & Raised beds & Green & Regularly or recently cultivated areas of herbaceous plants grown in raised beds. & 230 Garden & Flower-rich herbaceous and perennial planting\\
+Flower gardens & Rock garden & Green & Regularly or recently cultivated areas of herbaceous plants the structure of which is made from rocks and/or aggregate. & 230 Garden & Flower-rich herbaceous and perennial planting\\
+Grass and wildflowers &  & Green & Any area of grass, or areas sown with wildflowers. &  & \\
+\addlinespace
+Grass and wildflowers & Meadow & Green & Flower-rich grasslands, grasses are present and abundant with more than nine species of native grass and herbs per m2. &  & Flower-rich herbaceous and perennial planting\\
+Grass and wildflowers & Playing field or lawn & Green & Areas of grass, dominated by a few fast-growing grass species (less than nine species of grass and herbs per m2), including playing fields. & g4 modified grassland & Amenity grasslands including formal lawns\\
+Grass and wildflowers & Wildflower patch & Green & Relatively small areas of land lacking grass species and purposefully seeded/ planted with wildflower mix, in order to promote biodiversity. Flowers may or may not be native wildflowers. &  & \\
+Green roofs and walls &  & Green & Green facades and modular living walls, and green roofs of all kinds. &  & \\
+Green roofs and walls & Climbing plants & Green & Partially or fully vegetated wall from ground based or container planted plants, including climbing plants (eg. Honeysuckle) or trained shrubs (eg. Pyracantha). & 1120 Green wall, 1121 Ground-based green wall & Green facades and modular living walls\\
+\addlinespace
+Green roofs and walls & Green roof & Green & Roof vegetation on thick substrate (150 mm+) sometimes with irrigation and management, and accessible to people. Vegetation established either artificially by seeding or planting or naturally: perennials, grasses, small trees, rooftop farming. & 1112 Intensive green roof, 1111 Extensive green roof & Intensive green roof, extensive green roof, extensive biodiverse green roof.\\
+Green roofs and walls & Living wall & Green & Partially or fully vegetated wall with plants growing in facade-bound substrate, sometimes with own irrigation system. & 1122 Facade-bound green wall & Green facades and modular living walls\\
+Ground without plants &  & Grey & Any area of largely unvegetated ground, both natural and human-made. &  & \\
+Ground without plants & Bare soil & Grey & Any type of bare, largely unvegetated soil. & 73 Bare ground & \\
+Ground without plants & Non-natural impermeable surface & Grey & Ground cover surfaces made from human-made materials, through which water is unable to drain to the natural substrate below. & u1b Developed land sealed surface & Sealed paving (including concrete and asphalt)\\
+\addlinespace
+Ground without plants & Non-natural permeable surface & Grey & Ground cover surfaces made from human-made materials, through which water can drain to the natural substrate below. & u1c Artificial unvegetated unsealed surface & Open aggregate and granular paving, partially sealed and semi-permeable paving.\\
+Ground without plants & Rock & Grey & Areas of natural or artificially constructed rock. & s1 Inland rock & \\
+Ground without plants & Sand & Grey & Areas of sand that are largely unvegetated. & 73 Bare ground & \\
+Ground without plants & Small stones & Grey & Areas of aggregate and chippings that are largely unvegetated. & 73 Bare ground & Open aggregate and granular paving\\
+Ground without plants & Woodchip & Grey & Areas of wood chippings and mulch that are largely unvegetated. & 73 Bare ground & \\
+\addlinespace
+Hedges and bushes &  & Green & Any type of hedge, or areas of bushes or multibranched shrubs which are under 5 m tall. &  & \\
+Hedges and bushes & Bushes & Green & Patches of shrub less than 5 metres tall with more than 25\% cover of ornamental and non-native shrub species. & 1160 Introduced shrub & Amenity shrub and ground cover planting.\\
+Hedges and bushes & Heath & Green & Land with more than 25\% cover of dwarf shrub species, less than 1.5 m tall that has a greater than 25\% cover of plant species from the heath family (Ericaceae) or Dwarf gorse Ulex minor. & h1 dwarf shrub heath & \\
+Hedges and bushes & Hedge & Green & A boundary line of shrubs providing that at one point these were continuous. Hedgerows that do not consist predominantly (i.e. 80\% or more cover) of at least one woody UK native species. & h2b Other hedgerows & Mixed hedge planting (including linear planting of mature shrubs)\\
+Hedges and bushes & Scrub & Green & Patches of shrub less than 5 metres tall with more than 25\% cover of native shrub species. These are non-woodland habitats, and include bramble scrub. & h Heathland and scrub & \\
+\addlinespace
+Hedges and bushes & Wildlife hedge & Green & A boundary line of shrubs providing that at one point these were continuous. Hedgerows consisting predominantly (i.e. 80\% or more cover) of at least one woody native UK species. & h2a Hedgerow (priority habitat) & Native hedgerow planting\\
+Tall wild patches &  & Green & Stands of tall perennial or biennial dicotyledons, such as Rosebay willowherb, Nettles, Hogweed and Japanese Knotweed. &  & \\
+Tall wild patches & Tall wild plants & Green & Stands of tall perennial or biennial dicotyledons, such as Rosebay Willowherb, Nettles, Hogweed and Japanese Knotweed. & 16 Tall herb & \\
+Trees &  & Green & Trees of any size, including single trees, lines and woodland. &  & \\
+Trees & Ancient grazing woodland & Green & Land with trees more than 5 m in height, with open habitat surrounding the trees. Mosaic habitat comprised of mature and veteran trees, dead and fallen wood and open pasture, which is grazed by herbivores. & 20 Wood-pasture and parkland & \\
+\addlinespace
+Trees & Broadleaved woodland & Green & Land with more than 25\% canopy cover of trees, more than 5 metres in height, 80\% or more of the trees are deciduous. & w1 Broadleaved, mixed and yew woodland & \\
+Trees & Evergreen woodland & Green & Land with more than 25\% canopy cover of trees, more than 5 metres in height, 80\% or more of the trees are coniferous. & w2 Coniferous woodland & \\
+Trees & Mixed woodland & Green & Land with more than 25\% canopy cover of trees, more than 5 metres in height, both deciduous and coniferous trees are present, with neither making up more than 80\% of the tree cover. & w1 Broadleaved, mixed and yew woodland & \\
+Trees & One tree & Green & Individual trees in fields, gardens and urban spaces, not meeting "wood-pasture" or "line of trees" definitions. &  & Inclusive of but not limited to - standard/semi-mature trees in tree pits\\
+Trees & Trees in a line & Green & A line of trees at least 20 m in length with open habitat on each side. & w1g6 Line of trees & \\
+\addlinespace
+Vegetable and fruit trees &  & Green & Food growing, orchards and allotments &  & \\
+Vegetable and fruit trees & Food growing area & Green & Land used for cultivation of vegetables, fruit and herbs for community-based food growing. & 910 Allotments & Food growing, orchards and allotments\\
+Vegetable and fruit trees & Orchard & Green & Areas populated with five or more open-grown fruit and nut bearing trees. & 920 Orchard & Food growing, orchards and allotments\\
+Wet places &  & Blue & Any areas with water in them with at least two months of the year, both natural and human-made. &  & \\
+Wet places & Bucket pond & Blue & Small, artificial water body (e.g. in a container or bucket) designed to provide habitat for aquatic and semi-aquatic wildlife. &  & \\
+\addlinespace
+Wet places & Ditch & Blue & A permanent or seasonal artificial standing water feature less than 5 m wide and at least 20 times longer than its width. & 191 Ditch & Open swales and unplanted detention basins\\
+Wet places & Lake & Blue & Permanent standing water bodies of at least 2 ha containing non-saline water with (semi)natural aquatic communities. & r1 Standing open water and canals & Wetlands and semi-natural open water\\
+Wet places & Rain capture pool & Blue & Unvegetated sustainable drainage systems designed to manage water runoff, both for retention and detention. & 1190 Sustainable Urban Drainage Feature & Open swales and unplanted detention basins\\
+Wet places & Rain garden & Blue & Shallow vegetated depression designed to capture and infiltrate rainwater runoff. &  & \\
+Wet places & Reedbed & Blue & Stands of the Common Reed (Phragmites australis), may be associated with ponds, rivers, ditches or SuDs. & f2e Reedbeds & Wetlands and semi-natural open water\\
+\addlinespace
+Wet places & Stream & Blue & A natural flow of freshwater along a defined channel. & Rivers \& Streams & \\
+Wet places & Water feature & Blue & Enclosed artificial standing water bodies containing non-saline water managed for aesthetic and recreational interest. Limited, if any, aquatic communities. Water may be treated. & Artificial lake or pond & Water features (unplanted and chlorinated)\\
+Wet places & Wildlife pond & Blue & Permanent and seasonal standing water bodies of up to 2 ha in extent. & r1 Standing open water and canals & Wetlands and semi-natural open water\\
+Wet places & Wildlife-friendly rain capture pool & Blue & Gently sloped feature designed to manage water runoff, filter pollutants, and increase rainwater infiltration, purposefully planted for wildlife or aesthetics. & 1191 Bioswale & Rain gardens and vegetated attenuation basins\\
+Wildlife-friendly feature &  &  & Features installed to support wildlife or improve sustainability. &  & \\
+\addlinespace
+Wildlife-friendly feature & Bat box & Green & Constructed box or cavity feature designed to provide roosting habitat for bats. &  & \\
+Wildlife-friendly feature & Bee hive & Green & Constructed hive used for the management of domesticated Honeybee (Apis mellifera) colonies. &  & \\
+Wildlife-friendly feature & Beetle bucket & Green & Container (e.g. bucket) filled with wood or sawdust and buried in the ground, designed to provide habitat for wood-feeding invertebrates such as stag beetles. &  & \\
+Wildlife-friendly feature & Bird bath & Green & Shallow artificial water feature designed to provide drinking and bathing opportunities for birds. &  & \\
+Wildlife-friendly feature & Bird box & Green & Constructed box with an entrance hole designed to provide nesting habitat for birds. &  & \\
+\addlinespace
+Wildlife-friendly feature & Bird feeding station & Green & Artificial structure supporting one or more feeders or surfaces, used to provide food for birds. &  & \\
+Wildlife-friendly feature & Compost area & Green & Designated area containing decomposing organic material (e.g. plant waste or food scraps), typically managed for composting. &  & \\
+Wildlife-friendly feature & Hedgehog house & Green & Artificial shelter structure designed to provide nesting and resting habitat for Hedgehogs (Erinaceus europaeus). &  & \\
+Wildlife-friendly feature & Insect hotel & Green & Constructed structure containing tubes, holes, or cavities (e.g. bamboo, drilled wood) designed to provide nesting habitat for insects, particularly solitary bees. &  & \\
+Wildlife-friendly feature & Log pile & Green & Pile of logs, branches, or woody debris forming a discrete structural habitat feature. &  & \\
+\addlinespace
+Wildlife-friendly feature & Water butt & Grey & Container used to collect and store rainwater, typically from building roofs. &  & \\
+Wildlife-friendly feature & Wildlife stack & Green & Constructed structure comprising stacked materials such as wood, pallets, and other substrates, arranged to provide microhabitats for invertebrates and other organisms. &  & \\*
+
+\end{longtable}
+
+\endgroup{}
+
+\end{landscape}
+
+
+
+
+\end{document}

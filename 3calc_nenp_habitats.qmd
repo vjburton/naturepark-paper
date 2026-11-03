@@ -126,7 +126,7 @@ site_data <- combined %>%
 
 ```{r}
 site_data <- site_data %>%
-  dplyr::left_join(sites %>% dplyr::select(URN, total_building_area, area_mapped, outside_area, percentage_mapped, mapping_progress, urbanisation, ruc_name), by = "URN")
+  dplyr::left_join(sites %>% dplyr::select(URN, total_building_area, area_mapped, outside_area, percentage_mapped, urbanisation, ruc_name), by = "URN")
 
 ```
 
