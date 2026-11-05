@@ -1,46 +1,6 @@
 ---
 title: "A national assessment of the habitat composition and biodiversity of school grounds"
-
-execute:
-  echo: false
-  warning: false
-  message: false
-
-author:
-  - name: Victoria J. Burton
-    corresponding: true
-    email: v.burton@nhm.ac.uk
-    affiliation:
-      - id: nhm
-
-  - name: Giuliana Sinclair
-    affiliation:
-      - id: nhm 
-
-  - name: Alexa Varah
-    affiliation:
-      - id: nhm
-
-  - name: Michael J. O. Pocock
-    affiliation:
-      - id: ukceh
-
-  - name: Andy Purvis
-    affiliation:
-      - id: nhm
-
-  - name: Lucy D. Robinson
-    affiliation:
-      - id: nhm
-
-affiliations:
-  - id: nhm
-    name: Natural History Museum, London, SW7 5BD, UK
-
-  - id: ukceh
-    name: UK Centre for Ecology & Hydrology, Wallingford, OX10 8BB, UK
-
-format: pdf
+format: docx
 ---
 
 ```{r load libraries}
@@ -72,6 +32,12 @@ library(tidytext)
 library(patchwork)
 ```
 
+Victoria J. Burton¹*, Giuliana Sinclair¹, Alexa Varah¹, Michael J. O. Pocock², Andy Purvis¹, Lucy D. Robinson¹
+¹ Natural History Museum, London, SW7 5BD, UK
+² UK Centre for Ecology & Hydrology, Wallingford, OX10 8BB, UK
+
+*Corresponding author: v.burton@nhm.ac.uk*
+
 ```{r figure directory}
 #| include: false
 # Create local figure directory - these are copied to Sharepoint on rendering
@@ -81,6 +47,7 @@ dir.create(fig_dir, showWarnings = FALSE, recursive = TRUE)
 ```
 
 ```{r plot theme}
+#| include: false
 theme_paper <- theme_minimal(base_size = 12) +
   theme(
     axis.title = element_text(size = 12),
@@ -201,8 +168,6 @@ data_date <- max(
 )
 
 ```
-
-\*Corresponding author: v.burton@nhm.ac.uk*
 
 # Abstract
 Educational settings represent a substantial but understudied component of England's green infrastructure. Collectively, school grounds occupy an area comparable to that of some smaller national parks and have the potential to deliver multiple co-benefits, including biodiversity conservation, improved wellbeing, enhanced nature connectedness and opportunities for environmental learning. However, the habitat composition and biodiversity potential of educational sites at a national scale remain poorly understood.
@@ -1239,181 +1204,3 @@ for (role in names(credit)) {
 
 # Acknowledgements
 The National Education Nature Park has been developed by a partnership led by the Natural History Museum London working with the Royal Horticultural Society and others and commissioned by the UK Government’s Department for Education. We thank Esri UK for their support in developing digital tools. We thank the `r format(n_sites, big.mark = ",")` National Education Nature Park participants for their who contributed data to this analysis, for a full list of participants see [ADD DOI WHEN COMPLETE].
-
-# Appendix
-
-::: {}
-Table A1 to go here
-:::
-
-```{r}
-#| include: false
-tab_source <- read.csv(file.path(OUTPUTS, "PREDICTS_source_summary.csv"))
-tab_source <- tab_source %>%
-  dplyr::select(Reference, num_studies, num_sites, major_taxonomic_groups) %>%
-  rename(
-    "Reference" = Reference,
-    "Number of studies" = num_studies,
-    "Number of sites" = num_sites,
-    "Major taxonomic groups sampled" = major_taxonomic_groups
-  ) 
-
-# locale = "en" is needed to ensure that the sorting of references is consistent across different operating systems
-tab_source <- tab_source %>%
-  arrange(Reference, .locale = "en")
-
-
-```
-
-```{r}
-flextable(tab_source) %>%
-  theme_booktabs() %>%
-  width(j = 1, width = cm(6)) %>%
-  width(j = 4, width = cm(6)) %>%
-  width(j = 2, width = cm(1.5)) %>%
-  width(j = 3, width = cm(1.5)) %>%
-  align(j = 2:3, align = "center", part = "all") %>% # align numerics
-  paginate(init = TRUE, hdr_ftr = TRUE) %>%
-  set_caption(
-    "Table A2. The PREDICTS sources used to derive biodiversity coefficients, including the number of studies, sites, samples, distinct taxa, and orders represented."
-  )
-
-```
-
-```{r get PREDICTS model table prep}
-#| include: false
-
-PREDICTS_mods <- read.csv(file.path(OUTPUTS, "PREDICTS_mod_compare_tab.csv"))
-
-# round the figures
-PREDICTS_mods <- PREDICTS_mods %>%
-  mutate(
-    across(
-      c(Habitat_only, Habitat_plus_taxon, Difference, Percent_change),
-      ~ round(.x, 2)
-    )
-  )
-
-# recode the abbreviated land uses
-PREDICTS_mods <- PREDICTS_mods %>%
-  mutate(
-    hab = dplyr::recode(
-      hab,
-      "YSV_Min_Light" = "Young secondary vegetation (minimal and light use intensity)",
-      "ISV_Min_Light" = "Intermediate secondary vegetation (minimal and light use intensity)",
-      "Pasture_Min_Light" = "Pasture (minimal and light use intensity)",
-      "Primary" = "Primary vegetation",
-    )
-  )
-
-PREDICTS_mods <- PREDICTS_mods %>%
-  arrange(hab)
-
-PREDICTS_mods <- PREDICTS_mods %>%
-  rename(
-    "Land use" = hab,
-    "Habitat only" = Habitat_only,
-    "Habitat + taxon" = Habitat_plus_taxon,
-    "Difference" = Difference,
-    "% change" = Percent_change
-  )
- 
-```
-
-```{r r tab-PREDICTS-mods}
-
-flextable(PREDICTS_mods) %>%
-  theme_booktabs() %>%
-  width(j = 1, width = cm(6)) %>%
-  width(j = 2, width = cm(1.5)) %>%
-  width(j = 3, width = cm(1.5)) %>%
-  width(j = 4, width = cm(1.5)) %>%
-  align(j = 2:4, align = "center", part = "all") %>% # align numerics
-  set_caption(
-    "Table A3. PREDICTS land use taxon richness estimates from models fitted with habitat only and with habitat plus major taxonomic group. Percentage changes in estimated richness were less than 1% across all habitat groups. Land uses include all use intensities unless otherwise specified; see Table A2 for details of the PREDICTS sources used to derive these estimates and Table A1 for details of the habitat types and their corresponding Nature Park habitat groups."
-  )
-
-```
-
-
-```{r prep scaling sensitivity tab}
-
-tab_scaling <- NENP_data80 %>%
-  dplyr::select(
-    wt_mean_patch_richness,
-    wt_mean_patch_richness_mean_ratio,
-    wt_mean_patch_richness_pooled_ratio
-  ) %>%
-  cor(use = "complete.obs") %>%
-  round(4) %>%
-  as.data.frame() %>%
-  rownames_to_column("Method")
-
-# rename the columns for clarity
-tab_scaling$Method <- dplyr::recode(
-  tab_scaling$Method,
-  wt_mean_patch_richness = "Linear regression through the origin (default)",
-  wt_mean_patch_richness_mean_ratio = "Mean ratio",
-  wt_mean_patch_richness_pooled_ratio = "Pooled ratio"
-)
-
-colnames(tab_scaling) <- c(
-  "Method",
-  "Linear regression through the origin (default)",
-  "Mean ratio",
-  "Pooled ratio"
-)
-
-```
-
-```{r tab_scaling}
-flextable(tab_scaling) %>%
-  width(j = 1, width = 3) %>%
-  width(j = 2, width = 3) %>%
-  width(j = 3, width = 3) %>%
-  align(j = 1:3, align = "center", part = "all")  %>%
-  set_caption(
-    "Table A4. Correlation matrix of the site-level biodiversity index calculated using three different scaling methods between PREDICTS and Phillips et al. (2017) biodiversity data. The site-level biodiversity index was calculated using the weighted mean of polygon richness, with weights based on the proportion of total mapped area occupied by each habitat type. The weighted mean was calculated using three different scaling methods: (1) linear regression through the origin (default), (2) mean ratio, and (3) pooled ratio. Correlations were calculated using complete observations only."
-  ) %>%
-  align(j = 1, align = "left", part = "all") %>%
-  align(j = 2:4, align = "center", part = "all")
-```
-
-```{r prep PREDICTS richness vals table}
-#| include: false
-tab_coeffs <- read.csv(file.path(OUTPUTS, "predicts_richness_vals.csv"))
-
-tab_coeffs <- tab_coeffs %>%
-  filter(!Source == "Excluded")
-
-tab_coeffs <- tab_coeffs %>%
-  mutate(richness = round(richness, 2))
-
-tab_coeffs <- tab_coeffs %>%
-  dplyr::select(hab, richness, Source, PREDICTS.land.use, PREDICTS.land.use.intensity) %>%
-  dplyr::rename(
-    "Nature Park Habitat" = hab,
-    "PREDICTS land use" = PREDICTS.land.use,
-    "PREDICTS use intensity" = PREDICTS.land.use.intensity,
-    Source = Source,
-    "Taxon richness" = richness
-  )
-
-
-```
-
-
-```{r tab-PREDICTS-richness}
-flextable(tab_coeffs) %>%
-  theme_booktabs() %>%
-  width(j = 1, width = cm(6)) %>%
-  width(j = 2, width = cm(2)) %>%
-  width(j = 3, width = cm(3)) %>%
-  width(j = 4, width = cm(3)) %>%
-  width(j = 5, width = cm(3)) %>%
-  align(j = 2, align = "center", part = "all") %>%
-  set_caption(
-    "Table A5. The habitat types, modelled taxon richness, and data source used to estimate biodiversity potential across the mapped habitats."
-  )
-
-```
