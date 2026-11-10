@@ -30,7 +30,8 @@ boundaries <- read_layer("Site_Boundaries")
 ```
 
 ```{r}
-sites  <- read_excel(file.path(OUTPUTS, "NENP_data_clean.xlsx"))
+sites  <- read_csv(file.path(OUTPUTS, "NENP_data_clean.csv"))
+
 ```
 
 Examine summary of habitat areas
@@ -85,7 +86,7 @@ combined <- combined %>%
       habitat_group
     )
   ) %>%
-  select(
+  dplyr::select(
     -OBJECTID, -mircohabitat, -GlobalID, -created_user,
     -created_date, -last_edited_date, -last_edited_user,
     -Creator, -Editor, -CreationDate, -EditDate
@@ -110,7 +111,7 @@ Add site names and phase of education
 ```{r}
 URNS <- boundaries %>%
   st_drop_geometry() %>%
-  select(URN, establishment_name, phase_of_education) %>%
+  dplyr::select(URN, establishment_name, phase_of_education) %>%
   distinct(URN, .keep_all = TRUE)
 
 n_distinct(URNS$URN)
@@ -120,14 +121,13 @@ n_distinct(URNS$URN)
 Combine with site data
 ```{r}
 site_data <- combined %>%
-  left_join(URNS, by = "URN") 
+  dplyr::left_join(URNS, by = "URN") 
 ```
 
 ```{r}
 site_data <- site_data %>%
-  left_join(sites %>% select(URN, total_building_area, area_mapped, outside_area, percentage_mapped, mapping_progress, urbanisation, ruc_name), by = "URN")
+  dplyr::left_join(sites %>% dplyr::select(URN, total_building_area, area_mapped, outside_area, percentage_mapped, urbanisation, ruc_name), by = "URN")
 
-view(site_data)
 ```
 
 Summaries of areas
@@ -155,8 +155,11 @@ Summaries of points
 site_data %>%
   filter(type == "point") %>%
   group_by(habitat) %>%
-  summarise(total = n()) %>%
-  st_drop_geometry() 
+  summarise(
+    total_points = n(),
+    total_area = sum(point_footprint_m2, na.rm = TRUE)
+  ) %>%
+  st_drop_geometry()
 ```
 
 Look at one URN to check it has worked
@@ -214,6 +217,7 @@ habitat_summary <- site_data %>%
     sum_area = sum(total_area, na.rm = TRUE),
     total_length = sum(Shape__Length, na.rm = TRUE),
     point_count = sum(is.na(total_area) & is.na(Shape__Length)),
+    point_area = sum(point_footprint_m2, na.rm = TRUE),
     .groups = "drop" 
   )
 habitat_summary
@@ -232,11 +236,45 @@ habitat_summary_export <- site_data %>%
     length_km = round(sum(Shape__Length, na.rm = TRUE) / 10000, 2), # Convert m² to ha
 
     point_count = sum(tolower(type) == "point", na.rm = TRUE),
+    point_area_m2 = sum(point_footprint_m2, na.rm = TRUE),
     .groups = "drop"
   )
 
 # export habitat summary
 writexl::write_xlsx(habitat_summary_export, file.path(OUTPUTS, "habitat_summary.xlsx"))
+```
+
+# Categorise hab_groups as grey or green or blue
+```{r}
+# get the habitat classes
+hab_classes <- read.csv(file.path(INPUTS, "NENP_habitats.csv"))
+hab_classes <- dplyr::select(hab_classes, Habitat.group, Habitat, Green.Grey) %>%
+  dplyr::rename(colour = Green.Grey)
+
+# classify by habitat
+site_data <- site_data %>%
+  left_join(
+    hab_classes %>%
+      dplyr::select(Habitat, colour),
+    by = c("habitat" = "Habitat")
+  )
+
+# create group lookup from the rows with blank habitat names
+group_classes <- hab_classes %>%
+  dplyr::filter(Habitat == "") %>%
+  dplyr::select(Habitat.group, colour)
+
+# fill remaining NAs using habitat_group
+site_data <- site_data %>%
+  mutate(
+    colour = coalesce(
+      colour,
+      group_classes$colour[
+        match(habitat_group, group_classes$Habitat.group)
+      ]
+    )
+  )
+
 ```
 
 # Rename cols & normalise ready to combine with PREDICTS values
@@ -255,20 +293,6 @@ site_data <- site_data %>%
 ```
 
 
-# Categorise hab_groups as grey or green or blue
-```{r}
-site_data <- site_data %>%
-  mutate(
-    colour = case_when(
-      hab_group == "ground without plants" ~ "grey",
-      hab_group == "wet places" ~ "blue",
-      TRUE ~ "green"
-    )
-  )
-
-```
-
-
 # Get PREDICTS habitat mean species richness
 
 ```{r}
@@ -283,7 +307,7 @@ coeffs <- coeffs %>%
 # split into habitat
 coeffs_hab <- coeffs %>%
   filter(!is.na(hab), type == "hab") %>%
-  select(
+  dplyr::select(
     hab,
     richness,
     scaled_mean_ratio,
@@ -293,7 +317,7 @@ coeffs_hab <- coeffs %>%
 # split into habitat group
 coeffs_group <- coeffs %>%
   filter(type == "hab_group") %>%
-  select(
+  dplyr::select(
     hab,
     richness,
     scaled_mean_ratio,
@@ -334,17 +358,11 @@ site_data <- site_data %>%
 View(site_data)
 ```
 
-# Set line and point sizes
+# Set line size
 Do some sensitivity analysis on these later, but for now just set to 1m width for lines and 1m² for points (i.e. 1m x 1m)
 ```{r}
 line_width_m = 1
-point_footprint_m2 = 1
-```
 
-# Drop blue habitats - coeffs are not suitable currently
-```{r}
-site_data <- site_data %>%
-  filter(!hab_group == "wet places")
 ```
 
 # Calculate species richness per patch, adjusted for area of patch
@@ -352,6 +370,8 @@ take SD to be the species richness estimate for each habitat type
 log SD = log c + 0.1 log A
 
 logSD = log(patch_richness) + 0.1 log(effective_area)
+
+Excluding blue habitats are the estimates are not good
 
 ```{r}
 site_data <- site_data %>%
@@ -362,15 +382,20 @@ site_data <- site_data %>%
       type == "point" ~ point_footprint_m2
     ),
 
-    patch_richness =
-      richness_final * effective_area^0.1,
+    patch_richness = case_when(
+      colour != "blue" ~ richness_final * effective_area^0.1,
+      TRUE ~ NA_real_
+    ),
 
-    patch_richness_mean_ratio =
-      richness_mean_ratio * effective_area^0.1,
+    patch_richness_mean_ratio = case_when(
+      colour != "blue" ~ richness_mean_ratio * effective_area^0.1,
+      TRUE ~ NA_real_
+    ),
 
-    patch_richness_pooled_ratio =
-      richness_pooled_ratio * effective_area^0.1,
-
+    patch_richness_pooled_ratio = case_when(
+      colour != "blue" ~ richness_pooled_ratio * effective_area^0.1,
+      TRUE ~ NA_real_
+    )
   )
 
 saveRDS(site_data, file.path(OUTPUTS, "site_data_with_patch_richness.rds"))
@@ -401,9 +426,9 @@ site_biodiv_URN <- site_data %>%
       na.rm = TRUE
     ),
 
-    total_green = sum(ifelse(colour == "green", total_area, 0), na.rm = TRUE),
-    total_grey  = sum(ifelse(colour == "grey",  total_area, 0), na.rm = TRUE),
-    total_blue = sum(ifelse(colour == "blue", total_area, 0), na.rm= TRUE),
+    total_green = sum(ifelse(colour == "Green", outside_area, 0), na.rm = TRUE),
+    total_grey  = sum(ifelse(colour == "Grey",  outside_area, 0), na.rm = TRUE),
+    total_blue = sum(ifelse(colour == "Blue", outside_area, 0), na.rm= TRUE),
 
     green_pch = if_else(
       total_green + total_grey > 0,
@@ -498,7 +523,7 @@ saveRDS(site_biodiv_URN, file.path(OUTPUTS, "site_biodiv.rds"))
 Compare the three scaling methods - very little difference between them
 ```{r}
 site_biodiv_URN %>%
-  select(
+  dplyr::select(
     wt_mean_patch_richness,
     wt_mean_patch_richness_mean_ratio,
     wt_mean_patch_richness_pooled_ratio
@@ -509,7 +534,7 @@ site_biodiv_URN %>%
 
 ```{r}
 site_biodiv_URN %>%
-  select(
+  dplyr::select(
     wt_mean_patch_richness,
     wt_mean_patch_richness_mean_ratio,
     wt_mean_patch_richness_pooled_ratio

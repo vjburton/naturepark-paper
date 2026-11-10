@@ -28,7 +28,7 @@ veg_cols <- setdiff(names(PREDICTS_veg), names(PREDICTS))
 
 NENP <- PREDICTS %>%
   left_join(
-    select(PREDICTS_veg, SSBS, all_of(veg_cols)),
+    dplyr::select(PREDICTS_veg, SSBS, all_of(veg_cols)),
     by = "SSBS"
   )
 ```
@@ -198,16 +198,35 @@ table(NENP$hab, useNA = "always")
 PREDICTS_bib <- readRDS(file.path(INPUTS, "PREDICTS_bib2023.rds"))
 ```
 
+
+Add in the missing data for Rowe et al.
+```{r}
+Rowe2011 <- tibble(
+  Source_ID = "VC1_2011__Rowe",
+  First_author_surname = "Rowe",
+  Year_of_publication = 2011,
+  Source_title = "Potential benefits of commercial willow Short Rotation Coppice (SRC) for farm-scale plant and invertebrate communities in the agri-environment",
+  Journal_title = "Biomass and Bioenergy",
+  DOI = "10.1016/j.biombioe.2010.08.046",
+)
+
+PREDICTS_bib <- dplyr::bind_rows(PREDICTS_bib, Rowe2011)
+```
+
+
 ```{r}
 IDS <- unique(NENP$Source_ID)
 
 PREDICTS_NENP_bib <- PREDICTS_bib %>%
   filter(Source_ID %in% IDS)
 
+
+
 ```
 
 Save
 ```{r}
 saveRDS(NENP, file.path(OUTPUTS, "NENP_PREDICTS_Europe.rds"))
+
 saveRDS(PREDICTS_NENP_bib, file.path(OUTPUTS, "PREDICTS_NENP_bib.rds"))
 ```

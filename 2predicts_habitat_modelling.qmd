@@ -36,10 +36,7 @@ A school has mapped its habitat types. We would like to produce defensible, mean
 Read in prepared PREDICTS files from the pipeline
 ```{r}
 PREDICTS <- readRDS(file.path(OUTPUTS, "NENP_PREDICTS_Europe.rds"))
-```
 
-```{r}
-summary(PREDICTS$Taxon_richness)
 ```
 
 # Taxon richness
@@ -93,7 +90,8 @@ PREDICTS %>%
   filter(Source_ID == "VB1_2013__Burton") %>%
   group_by(SS) %>%
   distinct(SS, Taxon_richness) %>%
-  print(n = "inf")
+  print(n = "inf") %>%
+  view()
 ```
 
 # Taxon richness
@@ -144,10 +142,15 @@ nrow(PREDICTS)
 
 ```
 
+```{r}
+table(PREDICTS$hab)
+```
+
 Get and update the bib data
 
 ```{r}
 bib <- readRDS(file.path(OUTPUTS, "PREDICTS_NENP_bib.rds"))
+
 ```
 
 ```{r}
@@ -184,16 +187,20 @@ Add bib data
 ```{r}
 PREDICTS_tab <- PREDICTS_tab %>%
   left_join(
-    bib %>% select(Source_ID, Reference),
+    bib %>% dplyr::select(Source_ID, Reference),
     by = "Source_ID"
   )
 
 ```
 
 ```{r}
+# remove odd Character in one reference
+PREDICTS_tab$Reference[116] <- gsub("\031", "", PREDICTS_tab$Reference[116])
+```
 
+```{r}
 PREDICTS_tab <- PREDICTS_tab %>%
-  select(Reference, -Source_ID, everything())  
+  dplyr::select(Reference, -Source_ID, everything())  
 ```
 
 ```{r}
@@ -242,16 +249,16 @@ ggplot() +
 table(PREDICTS$hab)
 ```
 
-# Taxon richness model - habitat group
-Taxon richness usually use neg binomial rather for overdispersion
-family = nbinom2(link = "log"), # Neg binom for overdispersion
-                  ziformula = ~ 1,                # Zero-inflation intercept
-
 ```{r}
 summary(PREDICTS$Taxon_richness)
 min(PREDICTS$Taxon_richness)
 max(PREDICTS$Taxon_richness)
 ```
+
+# Taxon richness model - habitat group
+Taxon richness usually use neg binomial rather for overdispersion
+family = nbinom2(link = "log"), # Neg binom for overdispersion
+                  ziformula = ~ 1,                # Zero-inflation intercept
 
 # Taxon richness model - habitat
 ```{r}
@@ -300,19 +307,123 @@ ggplot(emm_df,
 #testZeroInflation(simres)
 ```
 
-# Once happy, extract coefficients and predicted values for each habitat type
+# Try a model with taxon in it as well
+Hymenoptera not well represented in primary, and food growing and orchards have low represenation in many taxa so might be an issue
+It did converge
+
 ```{r}
-# Habitat model
-hab_richness <- data.frame(
-  category = levels(PREDICTS$hab),
-  richness = predict(
-    model_TR_hab,
-    newdata = data.frame(hab = levels(PREDICTS$hab)),
-    type = "response",
-    re.form = NA
-  )
+table(PREDICTS$Taxon_fold_ss)
+```
+
+```{r}
+table(PREDICTS$Taxon_fold_ss, PREDICTS$hab)
+```
+
+```{r}
+model_TR_hab_taxa <- glmmTMB::glmmTMB(Taxon_richness ~ hab + Taxon_fold_ss + (1|SS) + (1|SSB),
+                 nbinom2(link = "log"), ziformula = ~ 1,
+                 data = PREDICTS)
+
+```
+
+```{r}
+summary(model_TR_hab_taxa)
+```
+
+```{r}
+#simres <- simulateResiduals(model_TR_hab_taxa)
+```
+
+```{r}
+#plot(simres)
+
+#testUniformity(simres)   # checks distribution
+#testDispersion(simres)   # checks overdispersion
+#testZeroInflation(simres)
+```
+
+# Plot accounting for taxa
+Looks very similar to plot without them
+```{r}
+emm <- emmeans(model_TR_hab_taxa, ~ hab, type = "response")
+emm_df <- as.data.frame(emm)
+
+ggplot(emm_df,
+       aes(x = hab, y = response)) +
+  geom_point(size = 3) +
+  geom_errorbar(
+    aes(ymin = asymp.LCL,
+        ymax = asymp.UCL),
+    width = 0.2
+  ) +
+  labs(
+    x = "Habitat group",
+    y = "Estimated taxon richness"
+  ) + theme(
+    axis.text.x = element_text(angle = 45, hjust = 1)
 )
 
+```
+
+# Compare models
+Including taxa does improve mode fit, but it is modest
+```{r}
+anova(model_TR_hab, model_TR_hab_taxa)
+```
+
+Compare EMMS
+```{r}
+emm_hab <- as.data.frame(
+  emmeans(model_TR_hab, ~ hab, type = "response")
+)
+
+emm_tax <- as.data.frame(
+  emmeans(model_TR_hab_taxa, ~ hab, type = "response")
+)
+
+comparison <- emm_hab %>%
+  dplyr::select(hab, response) %>%
+  rename(Habitat_only = response) %>%
+  left_join(
+    emm_tax %>%
+      dplyr::select(hab, response) %>%
+      rename(Habitat_plus_taxon = response),
+    by = "hab"
+  ) %>%
+  mutate(
+    Difference = Habitat_plus_taxon - Habitat_only,
+    Percent_change = 100 * Difference / Habitat_only
+  )
+
+write.csv(comparison, file.path(OUTPUTS, "PREDICTS_mod_compare_tab.csv"), row.names = FALSE)
+
+```
+
+# Once happy, extract coefficients and predicted values for each habitat type
+Save summary outputs for the manuscript
+```{r}
+lrt <- anova(model_TR_hab, model_TR_hab_taxa)
+
+taxon_sensitivity <- list(
+  chisq = lrt$Chisq[2],
+  df = lrt$`Chi Df`[2],
+  p = lrt$`Pr(>Chisq)`[2],
+  max_pct_change = max(abs(comparison$Percent_change))
+
+)
+
+write.csv(taxon_sensitivity, file.path(OUTPUTS, "PREDICTS_mod_compare.csv"), row.names = FALSE)
+```
+
+# Extract predicted values for each habitat type
+This reports averaged over taxonomic groups
+```{r}
+hab_richness <- emmeans(model_TR_hab_taxa, ~ hab, type = "response") %>%
+  as.data.frame() %>%
+  transmute(
+    category = hab,
+    richness = response
+  )
 ```
 
 # Load existing spreadsheet
@@ -329,13 +440,13 @@ crosswalk <- read.csv(
 crosswalk <- crosswalk %>%
   left_join(
     hab_richness %>%
-      select(category, richness_new = richness),
+      dplyr::select(category, richness_new = richness),
     by = c("model_cat" = "category")
   ) %>%
   mutate(
     richness = coalesce(richness, richness_new)
   ) %>%
-  select(-richness_new)
+  dplyr::select(-richness_new)
 ```
 
 # Figures from Phillips et al. 2017
@@ -376,7 +487,7 @@ to_scale <- to_scale %>%
   rename(PREDICTS_richness = richness)
 
 to_scale %>%
-  select(Habitat, PREDICTS, Phillips_richness, PREDICTS_richness)
+  dplyr::select(Habitat, PREDICTS, Phillips_richness, PREDICTS_richness)
 ```
 
 ```{r}
@@ -435,7 +546,7 @@ Update the crosswalk - keep the other scales for sensitivity analysis later
 crosswalk <- crosswalk %>%
   left_join(
     Phillips %>%
-      select(Habitat,
+      dplyr::select(Habitat,
              scaled_regression,
              scaled_mean_ratio,
              scaled_pooled_ratio),
@@ -444,7 +555,7 @@ crosswalk <- crosswalk %>%
   mutate(
     richness = coalesce(scaled_regression, richness)
   ) %>%
-select(-scaled_regression)
+dplyr::select(-scaled_regression)
 ```
 
 # Derived values
@@ -589,7 +700,7 @@ veg_richness <- crosswalk %>%
 crosswalk <- crosswalk %>%
   mutate(
     richness = ifelse(
-      hab == "Vegetables and fruit trees",
+      hab == "Vegetable and fruit trees",
       veg_richness,
       richness
     )
@@ -635,3 +746,68 @@ write.csv(
 
 ```
 
+# Is there enough data to model with UK alone?
+
+```{r}
+PREDICTS_UK <- PREDICTS %>%
+  filter(Country == "United Kingdom") %>%
+  droplevels()
+```
+
+```{r}
+summary(PREDICTS_UK$Taxon_richness)
+```
+
+```{r}
+  nRows <- nrow(PREDICTS_UK)
+  nSites <- length(unique(PREDICTS_UK$SSBS))
+  nStudies <- length(unique(PREDICTS_UK$SS))
+  nSources <- length(unique(PREDICTS_UK$Source_ID))
+
+cat(
+  paste0(
+    "The UK subset of the PREDICTS dataset contains ", nRows, " rows, representing ",
+    nSites, " sites from ",
+    nStudies, " studies and ",
+    nSources, " unique data sources."
+  )
+)
+```
+
+Would not be able to model orchards, the flower gardens are iffy, as are ISV_Min_Light
+```{r}
+table(PREDICTS_UK$hab)
+```
+
+What about Northern and Western Europe? If Southern is a bit iffy?
+
+```{r}
+NENP_NW_Europe <- PREDICTS %>%
+  filter(UN_subregion %in% c(
+    "Northern Europe",
+    "Western Europe"
+  )) %>%
+  droplevels()
+```
+
+
+```{r}
+  nRows <- nrow(NENP_NW_Europe)
+  nSites <- length(unique(NENP_NW_Europe$SSBS))
+  nStudies <- length(unique(NENP_NW_Europe$SS))
+  nSources <- length(unique(NENP_NW_Europe$Source_ID))
+
+cat(
+  paste0(
+    "The Northern and Western Europe subset of the PREDICTS dataset contains ", nRows, " rows, representing ",
+    nSites, " sites from ",
+    nStudies, " studies and ",
+    nSources, " unique data sources."
+  )
+)
+```
+
+That's ok other than the food growing area which would have to drop
+```{r}
+table(NENP_NW_Europe$hab)
+```

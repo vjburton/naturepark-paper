@@ -8,17 +8,19 @@ log_files/
 _manuscript
 manuscript_files/
 _freeze
+/.quarto/
+**/*.quarto_ipynb
+*.aux
 
 # Ignore environment and secret files
 .env
 config.json
 
-# ignore output folder and inputs as big files live here
-outputs/
-inputs/
-results/
-
-/.quarto/
-**/*.quarto_ipynb
-
+# ignore massive pickle file
 *.pkl
+
+# ignore archive folder
+archive/
+
+
+

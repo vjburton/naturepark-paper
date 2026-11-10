@@ -1,0 +1,16 @@
+---
+title: Test
+
+author:
+  - name: Victoria Burton
+    email: v.burton@nhm.ac.uk
+
+affiliation:
+  - id: nhm
+    name: Natural History Museum
+
+format: docx
+---
+
+Text.
+
