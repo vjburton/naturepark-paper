@@ -9,18 +9,18 @@ dest_dir <- file.path(OUTPUTS, "manuscript")
 # render the manuscript (Word)
 quarto::quarto_render(
   input = file.path(PROJECT_ROOT, "4manuscript.qmd"),
-  output_format = "pdf",
-  output_file = "NENP_habitat_mapping_manuscript.pdf",
+  output_format = "docx",
+  output_file = "NENP_habitat_mapping_manuscript.docx",
   metadata = list(
     bibliography = file.path(INPUTS, "NaturePark.bib")
   )
 )
 
-# Render Table 1 (PDF)
+# Render appendix
 quarto::quarto_render(
-  input = file.path(PROJECT_ROOT, "0table1.qmd"),
+  input = file.path(PROJECT_ROOT, "5appendix.qmd"),
   output_format = "pdf",
-  output_file = "table1.pdf",   # name of the PDF
+  output_file = "appendix.pdf",   # name of the PDF
   )
 
 # -------------------------

@@ -32,11 +32,7 @@ library(tidytext)
 library(patchwork)
 ```
 
-Victoria J. Burton¹*, Giuliana Sinclair¹, Alexa Varah¹, Michael J. O. Pocock², Andy Purvis¹, Lucy D. Robinson¹
-¹ Natural History Museum, London, SW7 5BD, UK
-² UK Centre for Ecology & Hydrology, Wallingford, OX10 8BB, UK
-
-*Corresponding author: v.burton@nhm.ac.uk*
+\begin{center} Victoria J. Burton$^{1*}$, Giuliana Sinclair$^{1}$, Alexa Varah$^{1}$, Michael J. O. Pocock$^{2}$, Andy Purvis$^{1}$, Lucy D. Robinson$^{1}$ \vspace{0.5em} $^{1}$ Natural History Museum, London, SW7 5BD, UK $^{2}$ UK Centre for Ecology \& Hydrology, Wallingford, OX10 8BB, UK \vspace{0.5em} \textit{Corresponding author: v.burton@nhm.ac.uk} \end{center}
 
 ```{r figure directory}
 #| include: false
@@ -139,6 +135,7 @@ urb_cols <- c(
 ```
 
 ```{r recode urbanisation}
+#| include: false
 # urban baseline
 NENP_data$urbanisation <- relevel(
   factor(NENP_data$urbanisation), 
@@ -203,7 +200,7 @@ Here, we address this gap by presenting the first national-scale analysis of hab
 ## Data collection and programme framework
 The National Education Nature Park, launched in October 2023, is a free programme in England designed to empower children and young people to make a positive difference to both their own and nature's future by improving their nursery, school or college grounds for people and wildlife [@burtonBoostingBiodiversitySchool2024]. Through habitat creation and enhancement activities, supported by quality-assured curriculum resources, educators and learners undertake iterative improvements to achieve biodiversity gains within their settings. Age-appropriate surveys enable learners to participate in citizen science, generating biodiversity records that can be used to monitor and report changes in their sites over time. Participation follows a structured but non-prescriptive five-step cycle (@fig-cycle), beginning with baseline habitat mapping ("Getting to know your space") using bespoke GIS-based digital tools developed by Esri UK [@esriinc.ArcGISOnline2026], followed by habitat and species monitoring.
 
-![The National Education Nature Park Five-Step Cycle. TO DO - Giuliana](_manuscript/figs/5stepcycle.png){#fig-cycle width=80%}
+![The National Education Nature Park Five-Step Cycle.](_manuscript/figs/5stepcycle.png){#fig-cycle width=80%}
 
 Participation in the programme is voluntary, and educational settings progress through the programme at their own pace. Engagement is largely self-guided and supported through curriculum-aligned activities, webinars and online resources.
 
@@ -236,9 +233,14 @@ $$
 where $A_i$ is the area of habitat type $i$, $n$ is the number of habitat types recorded within the site, and $\sum_{j=1}^{n} A_j$ is the total habitat area within the site. Higher values of $H'$ indicate greater habitat diversity and a more even distribution of habitat types within a site.
 
 ## Estimating biodiversity based on habitat
-To estimate the biodiversity value of educational settings, we combined learner-generated habitat maps with habitat-specific estimates of taxon richness derived from the PREDICTS (Projecting Responses of Ecological Diversity In Changing Terrestrial Systems) database [@hudsonPREDICTSDatabaseGlobal2014]. Richness estimates were assigned to mapped habitats and summarised as a site-level biodiversity index for each educational setting (@fig-workflow TO DO). This approach was adapted from @phillipsEstimatingPotentialBiodiversity2017.
+To estimate the biodiversity value of educational settings, we combined learner-generated habitat maps with habitat-specific estimates of taxon richness derived from the PREDICTS (Projecting Responses of Ecological Diversity In Changing Terrestrial Systems) database [@hudsonPREDICTSDatabaseGlobal2014]. Richness estimates were assigned to mapped habitats and summarised as a site-level biodiversity index for each educational setting (@fig-methods). This approach was adapted from @phillipsEstimatingPotentialBiodiversity2017.
 
-![Method workflow diagram TO DO - Alexa](_manuscript/figs/workflow.png){#fig-workflow width=80%}
+::: {#fig-methods}
+![](_manuscript/figs/methods_diagram.png){#fig-workflow width=80%}
+
+Methods workflow illustrating the estimation of biodiversity across school grounds. For each school, the biodiversity index was calculated as the area-weighted mean of model-estimated taxonomic richness. NP, Nature Park; ONS, Office for National Statistics; OS, Ordnance Survey. See the main text for additional methodological details.
+
+:::
 
 The PREDICTS database is a global compilation of published biodiversity surveys conducted across sites of different land use and management intensity [@hudsonPREDICTSDatabaseGlobal2014]. The database has a hierarchical structure. The highest level of the hierarchy is a *source*, which typically correspond to a single paper. Each source may contain one or more *studies*, representing groups of records collected using a common sampling methodology. Studies may optionally be subdivided into *spatial blocks*, which capture geographically distinct sampling areas within a study. The lowest level of the hierarchy is the *site*, representing a location where biodiversity was sampled. Each study contains at least two sites representing contrasting land-use or management intensity. Further details of the database structure and assembly are provided by Hudson et al. [@hudsonPREDICTSDatabaseGlobal2014].
 
@@ -304,6 +306,7 @@ Locations of PREDICTS sites used to derive biodiversity estimates.
 :::
 
 ```{r get PREDICTS mod}
+#| include: false
 PREDICTS_mod_compare  <- read_csv(file.path(OUTPUTS, "PREDICTS_mod_compare.csv"))
 ```
 
@@ -417,6 +420,7 @@ least_point <- top_bottom$least[top_bottom$type == "point"]
 As of `r format(data_date, "%e %B %Y")`, a total of `r scales::comma(n_sites)` sites had started habitat mapping, of which `r n_sites_80` had mapped more than 80% of their outdoor space and `r n_sites_100` had mapped their entire outdoor space. Among sites that had mapped more than 80% of their outdoor space, `r most_area` accounted for the largest mapped area, `r most_line` accounted for the greatest mapped length, and single trees the most frequently mapped point feature. The the least frequently mapped features were `r least_area`, `r least_line` and `r least_point` (@fig-habs).
 
 ```{r fig_legend}
+#| include: false
 # dummary plot for the legend
 legend_data <- tibble(
   hab_group = factor(
@@ -442,6 +446,7 @@ scale_fill_manual(
 ```
 
 ```{r fig_area}
+#| include: false
 # plot of areas
 fig_area <- ggplot(
   plot_data %>%
@@ -474,6 +479,7 @@ fig_area <- ggplot(
 ```
 
 ```{r fig_line}
+#| include: false
 # plot of lines
 fig_line <- ggplot(
   plot_data %>%
@@ -501,6 +507,7 @@ fig_line <- ggplot(
 ```
 
 ```{r fig_point}
+#| include: false
 # plot of points
 fig_point <- ggplot(
   plot_data %>%
@@ -532,6 +539,7 @@ fig_point <- ggplot(
 ```
 
 ```{r fig_hab}
+#| include: false
 # remove the legends from the individual plots
 fig_area   <- fig_area   + theme(legend.position = "none")
 fig_line <- fig_line + theme(legend.position = "none")
@@ -621,6 +629,7 @@ green_stats <- grey_green_summary %>%
 Educational sites with more than 80% site coverage were predominantly green, with a median of `r round(green_stats$median_green, 1)`% of outdoor space classified as green habitat (IQR `r round(green_stats$q1_green, 1)`-`r round(green_stats$q3_green, 1)`%), although there was substantial variation among sites. The proportion of mapped linear features classified as green was even more variable, with a median of `r round(green_stats$median_green_line, 1)`% (IQR `r round(green_stats$q1_green_line, 1)`-`r round(green_stats$q3_green_line, 1)`%; @fig-green).
 
 ```{r fig_green}
+#| include: false
 fig_green <- ggplot(
   plot_data,
   aes(metric, percent, fill = metric)
@@ -755,6 +764,7 @@ hab_means_df <- hab_means_df %>%
 ```
 
 ```{r fig-hab-contribution}
+#| include: false
 fig_hab_contribution <- ggplot(
   hab_means_df,
   aes(
@@ -843,6 +853,7 @@ hab_summary_plot <- hab_summary_plot %>%
 ```
 
 ```{r fig-bubble-plot}
+#| include: false
 # bubble plot - area and richness
 fig_bubble_plot <- ggplot(
   hab_summary_plot,
@@ -947,6 +958,7 @@ int_imp <- ri_vals["log_outside_area_c:shannon_habitat_c"]
 Together, these results indicate that habitat types differ in their contribution to biodiversity, both in terms of polygon richness and richness relative to area. We next examined whether variation in habitat diversity, site size, and urbanisation level among educational sites translated into differences in overall site-level biodiversity.
 
 ```{r prep tbl_model}
+#| include: false
 tbl_model <-
   tidy(m) |>
   mutate(
@@ -1037,13 +1049,18 @@ diversity_summary <- NENP_data80 %>%
 ```
 
 ```{r}
-#| label: tbl-diversity-summary
-#| tbl-cap: "Site-level biodiversity index of educational sites by urbanisation category for those that mapped at least 80% of their outdoor space. n = number of sites. Figures are medians with interquartile ranges."
+#| include: false
 
-flextable(diversity_summary) %>%
+tab_diversity_summary<- flextable(diversity_summary) %>%
   autofit() %>%
   fit_to_width(max_width = 7)
 
+```
+
+```{r}
+#| label: tbl-diversity-summary
+#| tbl-cap: "Site-level biodiversity index of educational sites by urbanisation category for those that mapped at least 80% of their outdoor space. n = number of sites. Figures are medians with interquartile ranges."
+tab_diversity_summary
 ```
 
 The site-level biodiversity index was significantly explained by outdoor space, habitat diversity and whether the setting's location was urban or rural (@tbl-model), (F(`r f[2]`, `r f[3]`) = `r round(f[1], 1)`, p < 0.001), with the model explaining `r round(s$adj.r.squared * 100, 1)`% of the variation in the biodiversity index (adjusted R² = `r round(s$adj.r.squared, 2)`). Relative importance analysis indicated that outdoor space was the dominant predictor of biodiversity, accounting for `r area_imp`% of the explained variance. Urbanisation category accounted for `r urb_imp`%, while the interaction between outdoor space and habitat diversity accounted for `r int_imp`%. Habitat diversity alone accounted for only `r div_imp`% of explained variance. 
@@ -1112,6 +1129,8 @@ preds <- ggeffects::ggpredict(
 ```
 
 ```{r fig-interaction}
+#| include: false
+
 fig_interaction <- ggplot(
   preds,
   aes(
