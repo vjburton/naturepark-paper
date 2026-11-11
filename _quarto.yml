@@ -7,10 +7,6 @@ format:
     fontsize: 12pt
     mainfont: Calibri
     linestretch: 1.2
-    include-in-header:
-      text: |
-        \usepackage{lineno}
-        \linenumbers
   docx: default
 
 csl: harvard-cite-them-right.csl

@@ -1,5 +1,5 @@
 ---
-title: "A national assessment of the habitat composition and biodiversity of school grounds - Appendix"
+title: "A national assessment of the habitat composition and biodiversity of school grounds - appendix"
 
 header-includes:
   - \usepackage{pdflscape}
@@ -9,10 +9,10 @@ execute:
   warning: false
   message: false
 
-format: 
-    pdf:
-        geometry: margin=1.5cm
-        pdf-engine: xelatex
+format:
+  pdf:
+    pdf-engine: xelatex
+    geometry: margin=1.5cm
 ---
 
 ```{r libraries}
@@ -28,9 +28,25 @@ library(kableExtra)
 source("paths.R") # set paths to data and outputs
 ```
 
-\begin{center} Victoria J. Burton$^{1*}$, Giuliana Sinclair$^{1}$, Alexa Varah$^{1}$, Michael J. O. Pocock$^{2}$, Andy Purvis$^{1}$, Lucy D. Robinson$^{1}$ \vspace{0.5em} $^{1}$ Natural History Museum, London, SW7 5BD, UK $^{2}$ UK Centre for Ecology \& Hydrology, Wallingford, OX10 8BB, UK \vspace{0.5em} \textit{Corresponding author: v.burton@nhm.ac.uk} \end{center}
+```{=latex}
+\begin{center}
 
-```{r read and prep data}
+Victoria J. Burton$^{1*}$, Giuliana Sinclair$^{1}$, Alexa Varah$^{1}$, Michael J. O. Pocock$^{2}$, Andy Purvis$^{1}$, Lucy D. Robinson$^{1}$
+
+\vspace{0.5em}
+
+$^{1*}$Natural History Museum, London, SW7 5BD, UK
+
+$^{2}$UK Centre for Ecology \& Hydrology, Wallingford, OX10 8BB, UK
+
+\vspace{0.5em}
+
+\textit{Corresponding author v.burton@nhm.ac.uk*}
+
+\end{center}
+```
+
+```{r read_and_prep_data}
 #| include: false
 # read in PREDICTS data
 PREDICTS <- readRDS(file.path(OUTPUTS, "NENP_PREDICTS_Europe.rds"))
@@ -69,13 +85,15 @@ table1 <- table1 %>%
     )
   )
 
-table1_sorted <- table1 |>
+table1_sorted <- table1 %>%
   arrange(Habitat.group, Habitat)
 
 ```
 
+```{=latex}
 \newpage 
 \begin{landscape}
+```
 
 ```{r tab_classification}
 #| echo: false
@@ -95,15 +113,18 @@ knitr::kable(
   kableExtra::column_spec(4, width = "7cm")  %>%
   kableExtra::column_spec(5:6, width = "4cm")  %>%
   kableExtra::kable_styling(
+    position = "left",
     latex_options = "repeat_header",
     font_size = 10
   )
 ```
 
+```{=latex}
 \end{landscape}
 \newpage
+```
 
-```{r prep tab_source}
+```{r prep_tab_source}
 #| include: false
 tab_source <- read.csv(file.path(OUTPUTS, "PREDICTS_source_summary.csv"))
 tab_source <- tab_source %>%
@@ -121,7 +142,7 @@ tab_source <- tab_source %>%
 
 ```
 
-```{r tab_source}
+```{r tbl_PREDICTS_source}
 knitr::kable(
   tab_source,
   format = "latex",
@@ -130,16 +151,20 @@ knitr::kable(
   booktabs = TRUE,
   caption = "The PREDICTS sources used to derive biodiversity coefficients, including the number of studies, sites, samples, distinct taxa, and orders represented.",
 ) %>% 
-  kableExtra::column_spec(1:1, width = "6cm") %>%
+  kableExtra::column_spec(1, width = "6cm") %>%
   kableExtra::column_spec(2:3, width = "1.5cm") %>%
-  kableExtra::column_spec(4:4, width = "6cm") %>%
+  kableExtra::column_spec(4, width = "6cm") %>%
   kableExtra::kable_styling(
-    latex_options = "repeat_header",
-    font_size = 10)
+    position = "left",
+    latex_options = "repeat_header")
 
 ```
 
-```{r get PREDICTS model table prep}
+```{=latex}
+\newpage
+```
+
+```{r get_PREDICTS_model_table_prep}
 #| include: false
 
 PREDICTS_mods <- read.csv(file.path(OUTPUTS, "PREDICTS_mod_compare_tab.csv"))
@@ -179,20 +204,21 @@ PREDICTS_mods <- PREDICTS_mods %>%
  
 ```
 
-```{r tab PREDICTS mods}
+```{r tbl_predicts_mods}
 knitr::kable(
   PREDICTS_mods,
   format = "latex",
-  col.names = c("Land use", "Habitat only", "Habitat + taxon", "Difference", "% change"),
   booktabs = TRUE,
-  caption = "PREDICTS land use taxon richness estimates from models fitted with habitat only and with habitat plus major taxonomic group. Percentage changes in estimated richness were less than 1% across all habitat groups. Land uses include all use intensities unless otherwise specified; see Table A2 for details of the PREDICTS sources used to derive these estimates and Table A1 for details of the habitat types and their corresponding Nature Park habitat groups."
+  caption = "PREDICTS land use taxon richness estimates from models fitted with habitat only and with habitat plus major taxonomic group. Percentage changes in estimated richness were less than 1\\% across all habitat groups. Land uses include all use intensities unless otherwise specified; see Table A2 for details of the PREDICTS sources used to derive these estimates and Table A1 for details of the habitat types and their corresponding Nature Park habitat groups.",
 ) %>%
-  kableExtra::column_spec(1:1, width = "6cm") %>%
-  kableExtra::column_spec(2:5, width = "1.5cm")
+  kableExtra::column_spec(1, width = "6cm") %>%
+  kableExtra::column_spec(2:5, width = "1.5cm") %>%
+  kableExtra::kable_styling(
+    latex_options = "repeat_header")
 
 ```
 
-```{r prep scaling sensitivity tab}
+```{r prep_scaling_tab}
 
 tab_scaling <- NENP_data80 %>%
   dplyr::select(
@@ -222,22 +248,23 @@ colnames(tab_scaling) <- c(
 
 ```
 
-```{r}
+```{r tbl_scaling}
+
 knitr::kable(
   tab_scaling,
   format = "latex",
   col.names = c("Method", "Linear regression through the origin (default)", "Mean ratio", "Pooled ratio"),
   booktabs = TRUE,
-  caption = "Correlation matrix of the site-level biodiversity index calculated using three different scaling methods between PREDICTS and Phillips et al. (2017) biodiversity data. The site-level biodiversity index was calculated using the weighted mean of polygon richness, with weights based on the proportion of total mapped area occupied by each habitat type. The weighted mean was calculated using three different scaling methods: (1) linear regression through the origin (default), (2) mean ratio, and (3) pooled ratio. Correlations were calculated using complete observations only."
+  caption = "Correlation matrix of the site-level biodiversity index calculated using three different scaling methods between PREDICTS and Phillips et al. (2017) biodiversity data. The site-level biodiversity index was calculated using the weighted mean of polygon richness, with weights based on the proportion of total mapped area occupied by each habitat type. The weighted mean was calculated using three different scaling methods: (1) linear regression through the origin (default), (2) mean ratio, and (3) pooled ratio. Correlations were calculated using complete observations only.",
 ) %>%
-  kableExtra::column_spec(1:1, width = "6cm") %>%
-  kableExtra::column_spec(2:3, width = "2cm")
-
-
+  kableExtra::column_spec(1, width = "6cm") %>%
+  kableExtra::column_spec(2:3, width = "4cm") %>%
+  kableExtra::kable_styling(
+    latex_options = "repeat_header")
 
 ```
 
-```{r prep PREDICTS richness vals table}
+```{r prep_PREDICTS_richness_tab}
 #| include: false
 tab_coeffs <- read.csv(file.path(OUTPUTS, "predicts_richness_vals.csv"))
 
@@ -248,7 +275,7 @@ tab_coeffs <- tab_coeffs %>%
   mutate(richness = round(richness, 2))
 
 tab_coeffs <- tab_coeffs %>%
-  dplyr::select(hab, richness, Source, PREDICTS.land.use, PREDICTS.land.use.intensity) %>%
+  dplyr::select(hab, Source, PREDICTS.land.use, PREDICTS.land.use.intensity, richness) %>%
   dplyr::rename(
     "Nature Park Habitat" = hab,
     "PREDICTS land use" = PREDICTS.land.use,
@@ -258,28 +285,33 @@ tab_coeffs <- tab_coeffs %>%
   )
 
 tab_coeffs <- tab_coeffs %>%
-  arrange(tab_coeffs)
+  arrange(`Nature Park Habitat`)
 
 ```
 
+```{=latex}
 \newpage 
 \begin{landscape}
+```
 
-```{r tab-PREDICTS-richness}
+```{r PREDICTS_richness_tab}
 knitr::kable(
   tab_coeffs,
   format = "latex",
-  col.names = c("Nature Park Habitat", "PREDICTS land use", "PREDICTS use intensity", "Source", "Taxon richness"),
   longtable = TRUE,
   booktabs = TRUE,
   caption = "The habitat types, modelled taxon richness, and data source used to estimate biodiversity potential across the mapped habitats."
 ) %>%
-  kableExtra::column_spec(1, width = "6cm") %>%
-  kableExtra::column_spec(2, width = "2cm") %>%
+  kableExtra::column_spec(1, width = "4cm") %>%
+  kableExtra::column_spec(2, width = "6cm") %>%
   kableExtra::column_spec(3:5, width = "3cm") %>%
   kableExtra::kable_styling(
-    latex_options = "repeat_header")
+    position = "left",
+    latex_options = "repeat_header",
+    font_size = 10)
 
 ```
 
+```{=latex}
 \end{landscape}
+```

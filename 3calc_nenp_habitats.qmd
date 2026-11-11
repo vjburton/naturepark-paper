@@ -126,7 +126,7 @@ site_data <- combined %>%
 
 ```{r}
 site_data <- site_data %>%
-  dplyr::left_join(sites %>% dplyr::select(URN, total_building_area, area_mapped, outside_area, percentage_mapped, urbanisation, ruc_name), by = "URN")
+  dplyr::left_join(sites %>% dplyr::select(URN, total_building_area_adj, area_mapped, outside_area, percentage_mapped, urbanisation, ruc_name), by = "URN")
 
 ```
 
@@ -444,7 +444,7 @@ site_biodiv_URN <- site_data %>%
     percentage_mapped = first(percentage_mapped),
     area_mapped = first(area_mapped),
     outside_area = first(outside_area),
-    total_building_area = first(total_building_area),
+    total_building_area_adj = first(total_building_area_adj),
     ruc_name = first(ruc_name),
     urbanisation = first(urbanisation),
     

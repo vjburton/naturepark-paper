@@ -1,6 +1,13 @@
 ---
 title: "A national assessment of the habitat composition and biodiversity of school grounds"
 format: docx
+
+#format:
+#  pdf:
+#    include-in-header:
+#      text: |
+#       \usepackage{lineno}
+#        \linenumbers
 ---
 
 ```{r load libraries}
@@ -13,7 +20,6 @@ library(relaimpo)
 library(readxl)
 library(knitr)
 library(kableExtra)
-library(flextable)
 library(sf)
 library(ggplot2)
 library(ggspatial)
@@ -32,12 +38,24 @@ library(tidytext)
 library(patchwork)
 ```
 
-\begin{center} Victoria J. Burton$^{1*}$, Giuliana Sinclair$^{1}$, Alexa Varah$^{1}$, Michael J. O. Pocock$^{2}$, Andy Purvis$^{1}$, Lucy D. Robinson$^{1}$ \vspace{0.5em} $^{1}$ Natural History Museum, London, SW7 5BD, UK $^{2}$ UK Centre for Ecology \& Hydrology, Wallingford, OX10 8BB, UK \vspace{0.5em} \textit{Corresponding author: v.burton@nhm.ac.uk} \end{center}
+::: {.text-center}
+
+
+Victoria J. Burton^1^*, Giuliana Sinclair^1^, Alexa Varah^1^, Michael J. O. Pocock^2^, Andy Purvis^1^, Lucy D. Robinson^1^
+
+^1^ Natural History Museum, London, SW7 5BD, UK
+
+^2^ UK Centre for Ecology & Hydrology, Wallingford, OX10 8BB, UK
+
+*Corresponding author: <v.burton@nhm.ac.uk>*
+
+:::
+
 
 ```{r figure directory}
 #| include: false
 # Create local figure directory - these are copied to Sharepoint on rendering
-fig_dir <- file.path("_manuscript/figs")
+fig_dir <- file.path("/figs")
 dir.create(fig_dir, showWarnings = FALSE, recursive = TRUE)
 
 ```
@@ -96,12 +114,7 @@ site_data <- read_csv(file.path(OUTPUTS, "NENP_data_clean.csv"))
 habitats <- readRDS(file.path(file.path(OUTPUTS, "site_data_with_patch_richness.rds")))
 
 # clean habitat groups
-hab_lookup <- read_csv(file.path(INPUTS, "NENP_habitats.csv")) %>%
-  dplyr::select(`Habitat group`, Habitat) %>%
-  dplyr::rename(
-    hab_group = `Habitat group`,
-    hab = Habitat
-  ) %>%
+hab_lookup <- read_csv(file.path(file.path(INPUTS, "NENP_crosswalk.csv"))) %>%
   dplyr::mutate(
     hab_group = str_to_lower(hab_group),
     hab = str_to_lower(hab)
@@ -688,37 +701,29 @@ First, we evaluated polygon richness among habitat types while accounting for di
 ```{r model habitat type}
 #| include: false
 
-# modelling patch richness as a function of habitat type and total area, with URN as a random effect to account for non-independence of patches within sites
-
 # filter na habitats and freshwater ones
 habitat_richness <- habitats80 %>%
   filter(!is.na(hab)) %>%
   filter(!colour == "Blue")
 
-# remove the habitats with zero richness because these were set to zero and not interesting
-habitat_richness <- habitat_richness %>%
-  filter(patch_richness > 0)
-
-# remove the microhabitats which where not modelled
+# remove the habitats which where not modelled
 to_remove <- c(
-  "bat box",
-  "beetle bucket",
-  "bucket pond",
-  "bird box",
-  "bee hive",
-  "bird bath",
-  "bird feeding station",
-  "compost area",
-  "insect hotel",
-  "log pile",
-  "hedgehog house",
-  "rain garden",
-  "water butt",
-  "wildlife stack"
+  "Assumes a zero value",
+  "Assumes a small value",
+  "Assumes a negligible value"
 )
 
+habs_to_remove <- hab_lookup %>%
+  dplyr::filter(Source %in% to_remove) %>%
+  pull(hab)
+
 habitat_richness <- habitat_richness %>%
-  filter(!hab %in% to_remove)
+  filter(!hab %in% habs_to_remove)
+
+```
+
+```{r}
+# modelling patch richness as a function of habitat type and total area, with URN as a random effect to account for non-independence of patches within sites
 
 #m_hab <- lmer(
 #  patch_richness ~ hab + log(effective_area) + (1 | URN),
@@ -736,7 +741,6 @@ s_m_hab2 <- summary(m_hab2)
 s_m_hab2
 hab_means <- emmeans(m_hab2, "hab")
 hab_means_df <- as.data.frame(hab_means)
-
 ```
 
 ```{r prep colours for plotting}
@@ -757,7 +761,7 @@ hab_means_df <- hab_means_df %>%
   mutate(hab = hab.y) %>%
   dplyr::select(-hab.x, -hab.y, -hab_key)
 
-# remove the duplicate plants in a pot
+# remove the duplicates
 hab_means_df <- hab_means_df %>%
   distinct(hab, .keep_all = TRUE)
 
@@ -817,8 +821,7 @@ To place these rankings in context, we next examined the relationship between ha
 hab_summary_plot <- habitats80 %>%
   filter(!is.na(effective_area)) %>%
   filter(!is.na(patch_richness)) %>%
-  filter(patch_richness > 0) %>% # uninformative habitats
-  filter(!hab %in% to_remove) %>% # uninformative habitats
+  filter(!hab %in% habs_to_remove) %>% # uninformative habitats
   filter(!colour == "Blue") %>% # freshwater
   filter(!is.na(hab)) %>%
   group_by(hab, hab_group) %>%
@@ -960,7 +963,7 @@ Together, these results indicate that habitat types differ in their contribution
 ```{r prep tbl_model}
 #| include: false
 tbl_model <-
-  tidy(m) |>
+  tidy(m) %>%
   mutate(
     estimate = round(estimate, 2),
     std.error = round(std.error, 2),
@@ -970,7 +973,7 @@ tbl_model <-
       "<0.001",
       sprintf("%.3f", p.value)
     )
-  ) |>
+  ) %>%
   dplyr::select(
     Predictor = term,
     Estimate = estimate,
@@ -1001,8 +1004,7 @@ tbl_model$Predictor <- dplyr::recode(
 #| label: tbl-model
 #| tbl-cap: "Linear model examining the effects of site area, habitat diversity and level of urbanisation on site-level biodiversity index. Urban schools were used as the reference category for level of urbanisation. Continuous predictors were centred prior to analysis. Coefficients are unstandardised estimates (β)."
 
-flextable(tbl_model) %>%
-  autofit()
+knitr::kable(tbl_model)
 
 ```
 
@@ -1049,18 +1051,11 @@ diversity_summary <- NENP_data80 %>%
 ```
 
 ```{r}
-#| include: false
-
-tab_diversity_summary<- flextable(diversity_summary) %>%
-  autofit() %>%
-  fit_to_width(max_width = 7)
-
-```
-
-```{r}
 #| label: tbl-diversity-summary
 #| tbl-cap: "Site-level biodiversity index of educational sites by urbanisation category for those that mapped at least 80% of their outdoor space. n = number of sites. Figures are medians with interquartile ranges."
-tab_diversity_summary
+
+knitr::kable(diversity_summary)
+
 ```
 
 The site-level biodiversity index was significantly explained by outdoor space, habitat diversity and whether the setting's location was urban or rural (@tbl-model), (F(`r f[2]`, `r f[3]`) = `r round(f[1], 1)`, p < 0.001), with the model explaining `r round(s$adj.r.squared * 100, 1)`% of the variation in the biodiversity index (adjusted R² = `r round(s$adj.r.squared, 2)`). Relative importance analysis indicated that outdoor space was the dominant predictor of biodiversity, accounting for `r area_imp`% of the explained variance. Urbanisation category accounted for `r urb_imp`%, while the interaction between outdoor space and habitat diversity accounted for `r int_imp`%. Habitat diversity alone accounted for only `r div_imp`% of explained variance. 
