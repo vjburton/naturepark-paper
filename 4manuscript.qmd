@@ -54,9 +54,8 @@ Victoria J. Burton^1^*, Giuliana Sinclair^1^, Alexa Varah^1^, Michael J. O. Poco
 
 ```{r figure directory}
 #| include: false
-# Create local figure directory - these are copied to Sharepoint on rendering
+# local figure directory - these are copied to Sharepoint on rendering
 fig_dir <- file.path("/figs")
-dir.create(fig_dir, showWarnings = FALSE, recursive = TRUE)
 
 ```
 
@@ -213,7 +212,7 @@ Here, we address this gap by presenting the first national-scale analysis of hab
 ## Data collection and programme framework
 The National Education Nature Park, launched in October 2023, is a free programme in England designed to empower children and young people to make a positive difference to both their own and nature's future by improving their nursery, school or college grounds for people and wildlife [@burtonBoostingBiodiversitySchool2024]. Through habitat creation and enhancement activities, supported by quality-assured curriculum resources, educators and learners undertake iterative improvements to achieve biodiversity gains within their settings. Age-appropriate surveys enable learners to participate in citizen science, generating biodiversity records that can be used to monitor and report changes in their sites over time. Participation follows a structured but non-prescriptive five-step cycle (@fig-cycle), beginning with baseline habitat mapping ("Getting to know your space") using bespoke GIS-based digital tools developed by Esri UK [@esriinc.ArcGISOnline2026], followed by habitat and species monitoring.
 
-![The National Education Nature Park Five-Step Cycle.](_manuscript/figs/5stepcycle.png){#fig-cycle width=80%}
+![The National Education Nature Park Five-Step Cycle.](_manuscript/figs/fig_5stepcycle.png){#fig-cycle width=80%}
 
 Participation in the programme is voluntary, and educational settings progress through the programme at their own pace. Engagement is largely self-guided and supported through curriculum-aligned activities, webinars and online resources.
 
@@ -249,7 +248,7 @@ where $A_i$ is the area of habitat type $i$, $n$ is the number of habitat types 
 To estimate the biodiversity value of educational settings, we combined learner-generated habitat maps with habitat-specific estimates of taxon richness derived from the PREDICTS (Projecting Responses of Ecological Diversity In Changing Terrestrial Systems) database [@hudsonPREDICTSDatabaseGlobal2014]. Richness estimates were assigned to mapped habitats and summarised as a site-level biodiversity index for each educational setting (@fig-methods). This approach was adapted from @phillipsEstimatingPotentialBiodiversity2017.
 
 ::: {#fig-methods}
-![](_manuscript/figs/methods_diagram.png){#fig-workflow width=80%}
+![](_manuscript/figs/fig_methods.png){#fig-workflow width=80%}
 
 Methods workflow illustrating the estimation of biodiversity across school grounds. For each school, the biodiversity index was calculated as the area-weighted mean of model-estimated taxonomic richness. NP, Nature Park; ONS, Office for National Statistics; OS, Ordnance Survey. See the main text for additional methodological details.
 
@@ -342,8 +341,8 @@ $$
 $$
 Because taxa may occur in multiple habitat features within a site, site-level biodiversity was summarised as the area-weighted mean of polygon richness estimates across all habitat features. This index should be interpreted as a relative measure of biodiversity value rather than a direct estimate of total site richness.
 
-## Statistical analyses
-Analyses were restricted to sites with more than 80% of their outdoor space mapped. Metrics are reported as medians and interquartile ranges (IQRs). Differences in polygon richness among habitat types were assessed using a Gaussian linear model with habitat type as a categorical predictor and log-transformed effective area as a covariate. Multicollinearity was assessed using variance inflation factors and was low (all VIFs < 2). Site-level biodiversity index values were modelled as a function of outdoor space, Shannon habitat diversity, their interaction, and urbanisation category using a Gaussian linear model. Log-transformed outdoor space and Shannon habitat diversity ($H'$) were mean-centred prior to analysis. Model assumptions, including normality and homogeneity of residuals, were assessed through visual inspection of diagnostic plots. The relative importance of predictor variables was assessed using the *lmg* metric (decomposition of $R^2$ averaged across predictor orderings) implemented in the *relaimpo* package [@groempingRelativeImportanceLinear2007].
+## Modelling of biodiversity potential in school grounds
+Analyses were restricted to sites with more than 80% of their outdoor space mapped. Metrics are reported as medians and interquartile ranges (IQRs). Differences in polygon richness among habitat types were assessed using a Gaussian linear model with habitat type as a categorical predictor and log-transformed effective area as a covariate. Multicollinearity was assessed using variance inflation factors and was low (all VIFs < 2). Log-transformed outdoor space and Shannon habitat diversity ($H'$) were mean-centred prior to analysis. Site-level biodiversity index values were modelled as a function of outdoor space, Shannon habitat diversity, urbanisation category, and their interactions using a Gaussian linear model. Model simplification proceeded by sequential removal of non-significant interaction terms using F-tests comparing nested models (*drop1* in R), beginning with the highest-order interaction and following the principle of marginality. The final model retained only terms that improved model fit - an interaction between outdoor space and habitat diversity, together with the main effect of urbanisation. Model assumptions, including normality and homogeneity of residuals, were assessed through visual inspection of diagnostic plots. The relative importance of predictor variables was assessed using the *lmg* metric (decomposition of $R^2$ averaged across predictor orderings) implemented in the *relaimpo* package [@groempingRelativeImportanceLinear2007].
 
 # Results
 
@@ -927,30 +926,78 @@ ggsave(
 Bubble plot of mean polygon area and richness for habitat types in educational sites mapping more than 80% of their site. Values represent model-predicted mean polygon richness. Bubble sizes indicate the number of polygons within each habitat type. Bubble colours indicate habitat groups. Habitats which were not modelled, but set at zero, small or negligible richness values (see Table A2) are not plotted for clarity. The black line represents a fitted linear regression of mean richness against mean polygon area.
 :::
 
-```{r model biodiversity}
+```{r centre variables}
 #| include: false
-#centre variables
+
 NENP_data80$log_outside_area_c <-
   NENP_data80$log_outside_area - mean(NENP_data80$log_outside_area, na.rm = TRUE)
 
 NENP_data80$shannon_habitat_c <-
   NENP_data80$shannon_habitat - mean(NENP_data80$shannon_habitat, na.rm = TRUE)
 
-# models
-m <- lm(
-  wt_mean_patch_richness ~ log_outside_area_c * shannon_habitat_c + urbanisation,
+```
+
+
+```{r models}
+#| include: false
+
+full <- lm(
+  wt_mean_patch_richness ~
+    log_outside_area_c *
+    shannon_habitat_c *
+    urbanisation,
   data = NENP_data80
 )
 
+# three way interaction is not significant, so remove and refit
+drop1(full, test = "F") |>
+  broom::tidy() |>
+  kable(digits = 3)
+
+```
+
+```{r}
+#| include: false
+
+m1 <- lm(
+  wt_mean_patch_richness ~
+    (log_outside_area_c + shannon_habitat_c + urbanisation)^2,
+  data = NENP_data80
+)
+ 
+d1 <- drop1(m1, test = "F") # drop log_outside_area_c:urbanisation next
+drop1(m1, test = "F") |>
+  broom::tidy() |>
+  kable(digits = 3)
+```
+
+```{r}
+#| include: false
+
+m2 <- update(m1, . ~ . - log_outside_area_c:urbanisation)
+anova(m1, m2) # confirm that dropping the interaction does not significantly reduce model fit
+drop1(m2, test = "F") # next drop shannon_habitat_c:urbanisation
+```
+
+```{r}
+#| include: false
+m3 <- update(m2, . ~ . - shannon_habitat_c:urbanisation)
+anova(m2, m3) # confirm that dropping the interaction does not significantly reduce model fit
+
+```
+
+```{r}
+#| include: false
+
 # extract model summary
-s <- summary(m)
+s <- summary(m3)
 # f statistic
 f <- s$fstatistic
 ```
 
 ```{r get relative contributions to model}
 #| include: false
-ri <- calc.relimp(m, type = c("lmg"), rela = TRUE)
+ri <- calc.relimp(m3, type = c("lmg"), rela = TRUE)
 ri_vals <- round(100 * ri$lmg, 1)
 area_imp <- ri_vals["log_outside_area_c"]
 div_imp <- ri_vals["shannon_habitat_c"]
@@ -963,7 +1010,7 @@ Together, these results indicate that habitat types differ in their contribution
 ```{r prep tbl_model}
 #| include: false
 tbl_model <-
-  tidy(m) %>%
+  tidy(m3) %>%
   mutate(
     estimate = round(estimate, 2),
     std.error = round(std.error, 2),
@@ -1058,7 +1105,7 @@ knitr::kable(diversity_summary)
 
 ```
 
-The site-level biodiversity index was significantly explained by outdoor space, habitat diversity and whether the setting's location was urban or rural (@tbl-model), (F(`r f[2]`, `r f[3]`) = `r round(f[1], 1)`, p < 0.001), with the model explaining `r round(s$adj.r.squared * 100, 1)`% of the variation in the biodiversity index (adjusted R² = `r round(s$adj.r.squared, 2)`). Relative importance analysis indicated that outdoor space was the dominant predictor of biodiversity, accounting for `r area_imp`% of the explained variance. Urbanisation category accounted for `r urb_imp`%, while the interaction between outdoor space and habitat diversity accounted for `r int_imp`%. Habitat diversity alone accounted for only `r div_imp`% of explained variance. 
+The three-way interaction between outdoor space, habitat diversity and urbanisation did not improve model fit (F₁,₇₂ = 1.47, p = 0.226) and was removed. Interactions between urbanisation and outdoor space (F₁,₇₃ = 0.38, p = 0.537) and between urbanisation and habitat diversity (F₁,₇₃ = 1.38, p = 0.240) were also removed. In the final model the site-level biodiversity index was significantly explained by outdoor space, habitat diversity and whether the setting's location was urban or rural (@tbl-model), (F(`r f[2]`, `r f[3]`) = `r round(f[1], 1)`, p < 0.001), with the model explaining `r round(s$adj.r.squared * 100, 1)`% of the variation in the biodiversity index (adjusted R² = `r round(s$adj.r.squared, 2)`). Relative importance analysis indicated that outdoor space was the dominant predictor of biodiversity, accounting for `r area_imp`% of the explained variance. Urbanisation category accounted for `r urb_imp`%, while the interaction between outdoor space and habitat diversity accounted for `r int_imp`%. Habitat diversity alone accounted for only `r div_imp`% of explained variance. 
 
 ```{r}
 #| include: false

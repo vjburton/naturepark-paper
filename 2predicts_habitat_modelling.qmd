@@ -261,11 +261,16 @@ family = nbinom2(link = "log"), # Neg binom for overdispersion
                   ziformula = ~ 1,                # Zero-inflation intercept
 
 # Taxon richness model - habitat
+Random effects - trying with taxon now as well as SS and SSB
+
 ```{r}
 model_TR_hab <- glmmTMB::glmmTMB(Taxon_richness ~ hab + (1|SS) + (1|SSB),
                  nbinom2(link = "log"), ziformula = ~ 1,
                  data = PREDICTS)
+```
 
+```{r}
+summary(model_TR_hab)
 ```
 
 ```{r}
@@ -320,7 +325,7 @@ table(PREDICTS$Taxon_fold_ss, PREDICTS$hab)
 ```
 
 ```{r}
-model_TR_hab_taxa <- glmmTMB::glmmTMB(Taxon_richness ~ hab + Taxon_fold_ss + (1|SS) + (1|SSB),
+model_TR_hab_taxa <- glmmTMB::glmmTMB(Taxon_richness ~ hab + (1|SS) + (1|SSB) + (1|Taxon_fold_ss),
                  nbinom2(link = "log"), ziformula = ~ 1,
                  data = PREDICTS)
 
@@ -394,6 +399,8 @@ comparison <- emm_hab %>%
     Difference = Habitat_plus_taxon - Habitat_only,
     Percent_change = 100 * Difference / Habitat_only
   )
+
+comparison
 
 write.csv(comparison, file.path(OUTPUTS, "PREDICTS_mod_compare_tab.csv"), row.names = FALSE)
 
