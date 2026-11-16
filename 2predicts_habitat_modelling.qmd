@@ -374,6 +374,12 @@ ggplot(emm_df,
 Including taxa does improve mode fit, but it is modest
 ```{r}
 anova(model_TR_hab, model_TR_hab_taxa)
+AIC(model_TR_hab, model_TR_hab_taxa)
+```
+
+Variance component
+```{r}
+VarCorr(model_TR_hab_taxa)
 ```
 
 Compare EMMS

@@ -359,7 +359,7 @@ View(site_data)
 ```
 
 # Set line size
-Do some sensitivity analysis on these later, but for now just set to 1m width for lines and 1m² for points (i.e. 1m x 1m)
+For now just set to 1m width for lines
 ```{r}
 line_width_m = 1
 
