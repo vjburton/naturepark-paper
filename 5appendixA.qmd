@@ -289,6 +289,12 @@ tab_coeffs <- tab_coeffs %>%
 
 ```
 
+
+ADD IN THE SENSITIVTY TEST WITH THE INFLUENTIAL OBS
+Table X. Sensitivity analysis examining the influence of influential observations on model estimates.
+
+The full model includes all observations. The sensitivity model excludes xx observations identified using Cook's distance. Standard errors are shown in parentheses.
+
 ```{=latex}
 \newpage 
 \begin{landscape}

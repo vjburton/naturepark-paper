@@ -461,9 +461,13 @@ summary(site_biodiv_URN)
 Calculate habitat richness per URN
 ```{r}
 habitat_richness <- site_data %>%
-  ungroup() %>%             
-  distinct(URN, hab) %>%     
-  count(URN, name = "habitat_richness")
+  ungroup() %>%
+  group_by(URN) %>%
+  summarise(
+    habitat_richness = n_distinct(hab),
+    habitat_count = n(),
+    .groups = "drop"
+  )
 ```
 
 Calculate Shannon diversity index for habitats per URN

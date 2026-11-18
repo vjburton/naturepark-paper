@@ -103,8 +103,6 @@ missing_addresses <- addresses %>%
 missing_addresses
 ```
 
-## Acknowledgements
-
 The authors thank the following educational settings for their participation:
 
 ```{r results='asis', echo=FALSE}
