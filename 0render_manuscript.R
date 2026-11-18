@@ -16,11 +16,18 @@ quarto::quarto_render(
   )
 )
 
-# Render appendix
+# Render appendix A
 quarto::quarto_render(
-  input = file.path(PROJECT_ROOT, "5appendix.qmd"),
+  input = file.path(PROJECT_ROOT, "5appendixA.qmd"),
   output_format = "pdf",
-  output_file = "appendix.pdf",   # name of the PDF
+  output_file = "NENP_habitat_mapping_appendix_A.pdf",   # name of the PDF
+  )
+
+# Render appendix B
+quarto::quarto_render(
+  input = file.path(PROJECT_ROOT, "5appendixB.qmd"),
+  output_format = "pdf",
+  output_file = "NENP_habitat_mapping_appendix_B.pdf",   # name of the PDF
   )
 
 # -------------------------

@@ -1,5 +1,5 @@
 ---
-title: "A national assessment of the habitat composition and biodiversity of school grounds - appendix"
+title: "A national assessment of the habitat composition and biodiversity of school grounds - appendix A"
 
 header-includes:
   - \usepackage{pdflscape}

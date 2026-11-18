@@ -1,0 +1,121 @@
+---
+title: "A national assessment of the habitat composition and biodiversity of school grounds - appendix B"
+
+execute:
+  echo: false
+  warning: false
+  message: false
+
+format:
+  pdf:
+    pdf-engine: xelatex
+    geometry: margin=1.5cm
+---
+
+```{r libraries}
+#| echo: false
+#| warning: false
+#| message: false
+# load required packages
+
+library(knitr)
+library(tidyverse)
+library(kableExtra)
+
+source("paths.R") # set paths to data and outputs
+```
+
+```{r}
+#| echo: false
+#| include: false
+# NENP school data
+site_data <- read_csv(file.path(OUTPUTS, "NENP_data_clean.csv"))
+
+# subset of schools with >= 80% mapped
+URNS80 <- site_data %>%
+  filter(percentage_mapped >= 80) %>%
+  select(URN, establishment_name)
+
+```
+
+
+```{r}
+#| echo: false
+#| include: false
+# addresses from GIAS
+GIAS <- read.csv(file.path(INPUTS, "edubasealldata20261118.csv"))
+GIAS$URN <- as.character(GIAS$URN)
+
+# strip N from URN
+URNS80$ref <- str_replace(URNS80$URN, "^N", "")
+
+# match up addresses
+addresses_GIAS <- URNS80 %>%
+  left_join(GIAS, by = c("ref" = "URN")) %>%
+  left_join(
+    site_data %>%
+      select(URN, establishment_name),
+    by = "URN",
+    suffix = c("", "_nenp")
+  ) %>%
+  mutate(
+    EstablishmentName = coalesce(EstablishmentName, establishment_name),
+  ) %>%
+  select(URN, EstablishmentName, Street, Town, Postcode) %>%
+  distinct() %>%
+  arrange(EstablishmentName)
+```
+
+
+```{r}
+#| echo: false
+#| include: false
+# add manual addresses
+manual_addresses <- read_csv(file.path(INPUTS, "manual_school_addresses.csv"))
+
+addresses <- bind_rows(
+  addresses_GIAS,
+  manual_addresses
+) %>%
+  arrange(EstablishmentName)
+
+# drop duplicates
+addresses <- bind_rows(
+  addresses_GIAS,
+  manual_addresses
+) %>%
+  arrange(
+    is.na(Street),
+    is.na(Town),
+    is.na(Postcode)
+  ) %>%
+  distinct(URN, .keep_all = TRUE)
+
+```
+
+```{r}
+#| echo: false
+#| include: false
+# check for any new missing addresses
+missing_addresses <- addresses %>%
+  filter(is.na(Street) | is.na(Town) | is.na(Postcode))
+
+missing_addresses
+```
+
+## Acknowledgements
+
+The authors thank the following educational settings for their participation:
+
+```{r results='asis', echo=FALSE}
+addresses %>%
+  select(EstablishmentName, Town, Postcode) %>%
+  arrange(EstablishmentName) %>%
+  knitr::kable(
+    format = "latex",
+    booktabs = TRUE,
+    longtable = TRUE
+  ) %>%
+  kable_styling(latex_options = c("repeat_header"))
+```
+

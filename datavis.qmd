@@ -258,11 +258,8 @@ unique_URNs
 Acknowledgements list
 ```{r}
 # addresses from GIAS
-GIAS <- read.csv(file.path(INPUTS, "edubasealldata20260813.csv"))
+GIAS <- read.csv(file.path(INPUTS, "edubasealldata20261118.csv"))
 GIAS$URN <- as.character(GIAS$URN)
-
-# NENP school data
-school_data <- read.csv(file.path(OUTPUTS, "school_data.csv"))
 
 addresses <- site_data80 %>%
   left_join(GIAS, by = "URN") %>%
