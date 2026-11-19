@@ -103,11 +103,12 @@ missing_addresses <- addresses %>%
 missing_addresses
 ```
 
-The authors thank the following educational settings for their participation:
+The authors thank following for their participation:
 
 ```{r results='asis', echo=FALSE}
 addresses %>%
-  select(EstablishmentName, Town, Postcode) %>%
+  dplyr::select(EstablishmentName, Town, Postcode) %>%
+  dplyr::rename("Establishment Name" = EstablishmentName) %>%
   arrange(EstablishmentName) %>%
   knitr::kable(
     format = "latex",

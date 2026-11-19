@@ -124,6 +124,58 @@ knitr::kable(
 \newpage
 ```
 
+```{r prep_PREDICTS_richness_tab}
+#| include: false
+tab_coeffs <- read.csv(file.path(OUTPUTS, "predicts_richness_vals.csv"))
+
+tab_coeffs <- tab_coeffs %>%
+  filter(!Source == "Excluded")
+
+tab_coeffs <- tab_coeffs %>%
+  mutate(richness = round(richness, 2))
+
+tab_coeffs <- tab_coeffs %>%
+  dplyr::select(hab, Source, PREDICTS.land.use, PREDICTS.land.use.intensity, richness) %>%
+  dplyr::rename(
+    "Nature Park Habitat" = hab,
+    "PREDICTS land use" = PREDICTS.land.use,
+    "PREDICTS use intensity" = PREDICTS.land.use.intensity,
+    Source = Source,
+    "Taxon richness" = richness
+  )
+
+tab_coeffs <- tab_coeffs %>%
+  arrange(`Nature Park Habitat`)
+
+```
+
+```{=latex}
+\newpage 
+\begin{landscape}
+```
+
+```{r PREDICTS_richness_tab}
+knitr::kable(
+  tab_coeffs,
+  format = "latex",
+  longtable = TRUE,
+  booktabs = TRUE,
+  caption = "The habitat types, modelled taxon richness, and data source used to estimate biodiversity potential across the mapped habitats."
+) %>%
+  kableExtra::column_spec(1, width = "4cm") %>%
+  kableExtra::column_spec(2, width = "6cm") %>%
+  kableExtra::column_spec(3:5, width = "3cm") %>%
+  kableExtra::kable_styling(
+    position = "left",
+    latex_options = "repeat_header",
+    font_size = 10)
+
+```
+
+```{=latex}
+\end{landscape}
+```
+
 ```{r prep_tab_source}
 #| include: false
 tab_source <- read.csv(file.path(OUTPUTS, "PREDICTS_source_summary.csv"))
@@ -257,67 +309,23 @@ knitr::kable(
   booktabs = TRUE,
   caption = "Correlation matrix of the site-level biodiversity index calculated using three different scaling methods between PREDICTS and Phillips et al. (2017) biodiversity data. The site-level biodiversity index was calculated using the weighted mean of polygon richness, with weights based on the proportion of total mapped area occupied by each habitat type. The weighted mean was calculated using three different scaling methods: (1) linear regression through the origin (default), (2) mean ratio, and (3) pooled ratio. Correlations were calculated using complete observations only.",
 ) %>%
+  kableExtra::kable_styling(
+    latex_options = "hold_position"
+  ) %>%
   kableExtra::column_spec(1, width = "6cm") %>%
-  kableExtra::column_spec(2:3, width = "4cm") %>%
-  kableExtra::kable_styling(
-    latex_options = "repeat_header")
+  kableExtra::column_spec(2:3, width = "4cm")
+
 
 ```
 
-```{r prep_PREDICTS_richness_tab}
-#| include: false
-tab_coeffs <- read.csv(file.path(OUTPUTS, "predicts_richness_vals.csv"))
+```{r prep_influential_mod}
+#| echo: false
 
-tab_coeffs <- tab_coeffs %>%
-  filter(!Source == "Excluded")
+mods <- readRDS(file.path(OUTPUTS, "sensitivity_models.rds"))
 
-tab_coeffs <- tab_coeffs %>%
-  mutate(richness = round(richness, 2))
-
-tab_coeffs <- tab_coeffs %>%
-  dplyr::select(hab, Source, PREDICTS.land.use, PREDICTS.land.use.intensity, richness) %>%
-  dplyr::rename(
-    "Nature Park Habitat" = hab,
-    "PREDICTS land use" = PREDICTS.land.use,
-    "PREDICTS use intensity" = PREDICTS.land.use.intensity,
-    Source = Source,
-    "Taxon richness" = richness
-  )
-
-tab_coeffs <- tab_coeffs %>%
-  arrange(`Nature Park Habitat`)
-
-```
-
-
-ADD IN THE SENSITIVTY TEST WITH THE INFLUENTIAL OBS
-Table X. Sensitivity analysis examining the influence of influential observations on model estimates.
-
-The full model includes all observations. The sensitivity model excludes xx observations identified using Cook's distance. Standard errors are shown in parentheses.
-
-```{=latex}
-\newpage 
-\begin{landscape}
-```
-
-```{r PREDICTS_richness_tab}
-knitr::kable(
-  tab_coeffs,
-  format = "latex",
-  longtable = TRUE,
-  booktabs = TRUE,
-  caption = "The habitat types, modelled taxon richness, and data source used to estimate biodiversity potential across the mapped habitats."
-) %>%
-  kableExtra::column_spec(1, width = "4cm") %>%
-  kableExtra::column_spec(2, width = "6cm") %>%
-  kableExtra::column_spec(3:5, width = "3cm") %>%
-  kableExtra::kable_styling(
-    position = "left",
-    latex_options = "repeat_header",
-    font_size = 10)
-
-```
-
-```{=latex}
-\end{landscape}
+modelsummary(
+  mods,
+  statistic = "({std.error})",
+  title = "Sensitivity analysis comparing parameter estimates from the full biodiversity index model and a model excluding influential mapped sites identified using Cook's distance."
+)
 ```
