@@ -108,8 +108,8 @@ The authors thank following for their participation:
 ```{r results='asis', echo=FALSE}
 addresses %>%
   dplyr::select(EstablishmentName, Town, Postcode) %>%
-  dplyr::rename("Establishment Name" = EstablishmentName) %>%
   arrange(EstablishmentName) %>%
+  dplyr::rename("Establishment Name" = EstablishmentName) %>%
   knitr::kable(
     format = "latex",
     booktabs = TRUE,

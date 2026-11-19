@@ -24,6 +24,7 @@ format:
 library(knitr)
 library(tidyverse)
 library(kableExtra)
+library(modelsummary)
 
 source("paths.R") # set paths to data and outputs
 ```
@@ -261,7 +262,7 @@ knitr::kable(
   PREDICTS_mods,
   format = "latex",
   booktabs = TRUE,
-  caption = "PREDICTS land use taxon richness estimates from models fitted with habitat only and with habitat plus major taxonomic group. Percentage changes in estimated richness were less than 1\\% across all habitat groups. Land uses include all use intensities unless otherwise specified; see Table A2 for details of the PREDICTS sources used to derive these estimates and Table A1 for details of the habitat types and their corresponding Nature Park habitat groups.",
+  caption = "PREDICTS land use taxon richness estimates from models fitted with habitat only and with habitat plus major taxonomic group. Percentage changes in estimated richness were less than 1\\% across all habitat groups. Land uses include all use intensities unless otherwise specified; see Table [APPENDIX] for details of the PREDICTS sources used to derive these estimates and Table [APPENDIX] for details of the habitat types and their corresponding Nature Park habitat groups.",
 ) %>%
   kableExtra::column_spec(1, width = "6cm") %>%
   kableExtra::column_spec(2:5, width = "1.5cm") %>%
