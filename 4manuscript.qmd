@@ -888,16 +888,15 @@ geom_text_repel(
   aes(label = hab),
   colour = "black",
   size = 4,
-  box.padding = 0.9,
+  box.padding = 1,
   point.padding = 1,
-  force = 10,
+  force = 20,
   max.overlaps = Inf,
-  segment.color = "grey50",
+  segment.color = "black",
+  segment.size = 0.7,
+  segment.alpha = 1,
+  nudge_y = 2,
   min.segment.length = 0,
-  arrow = arrow(
-    length = unit(0.02, "npc"),
-    type = "closed"
-  ),
   show.legend = FALSE
 ) +
   geom_smooth(

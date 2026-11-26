@@ -13,6 +13,13 @@ format:
   pdf:
     pdf-engine: xelatex
     geometry: margin=1.5cm
+    number-sections: true
+    include-in-header:
+      text: |
+        \usepackage{chngcntr}
+        \renewcommand{\thetable}{A\arabic{table}}
+
+tbl-cap-location: top
 ---
 
 ```{r libraries}
@@ -24,7 +31,7 @@ format:
 library(knitr)
 library(tidyverse)
 library(kableExtra)
-library(modelsummary)
+library(broom)
 
 source("paths.R") # set paths to data and outputs
 ```
@@ -107,7 +114,8 @@ knitr::kable(
   col.names = c("Habitat group", "Habitat type", "Green/Grey", "Definition", "UKHab category", "Urban Greening Factor (UGF)"),
   longtable = TRUE,
   booktabs = TRUE,
-  caption = "Habitat classification scheme and definitions used in this study, showing the mapping between habitat groups and types in the National Education Nature Park programme, equivalent UKHab categories and Urban Greening Factor (UGF) where applicable."
+  caption = "Habitat classification scheme and definitions used in this study, showing the mapping between habitat groups and types in the National Education Nature Park programme, equivalent UKHab categories and Urban Greening Factor (UGF) where applicable.",
+  label = "tbl-classification"
 ) %>%
   kableExtra::column_spec(1:2, width = "3cm")  %>%
   kableExtra::column_spec(3, width = "2cm")  %>%
@@ -155,13 +163,14 @@ tab_coeffs <- tab_coeffs %>%
 \begin{landscape}
 ```
 
-```{r PREDICTS_richness_tab}
+```{r tbl_PREDICTS_richness}
 knitr::kable(
   tab_coeffs,
   format = "latex",
   longtable = TRUE,
   booktabs = TRUE,
-  caption = "The habitat types, modelled taxon richness, and data source used to estimate biodiversity potential across the mapped habitats."
+  caption = "The habitat types, modelled taxon richness, and data source used to estimate biodiversity potential across the mapped habitats.",
+  label = "tbl-PREDICTS-richness"
 ) %>%
   kableExtra::column_spec(1, width = "4cm") %>%
   kableExtra::column_spec(2, width = "6cm") %>%
@@ -195,7 +204,7 @@ tab_source <- tab_source %>%
 
 ```
 
-```{r tbl_PREDICTS_source}
+```{r tbl_PREDICTS_sources}
 knitr::kable(
   tab_source,
   format = "latex",
@@ -203,6 +212,7 @@ knitr::kable(
   longtable = TRUE,
   booktabs = TRUE,
   caption = "The PREDICTS sources used to derive biodiversity coefficients, including the number of studies, sites, samples, distinct taxa, and orders represented.",
+  label = "tbl-PREDICTS-sources"
 ) %>% 
   kableExtra::column_spec(1, width = "6cm") %>%
   kableExtra::column_spec(2:3, width = "1.5cm") %>%
@@ -262,7 +272,8 @@ knitr::kable(
   PREDICTS_mods,
   format = "latex",
   booktabs = TRUE,
-  caption = "PREDICTS land use taxon richness estimates from models fitted with habitat only and with habitat plus major taxonomic group. Percentage changes in estimated richness were less than 1\\% across all habitat groups. Land uses include all use intensities unless otherwise specified; see Table [APPENDIX] for details of the PREDICTS sources used to derive these estimates and Table [APPENDIX] for details of the habitat types and their corresponding Nature Park habitat groups.",
+  caption = "PREDICTS land use taxon richness estimates from models fitted with habitat only and with habitat plus major taxonomic group. Percentage changes in estimated richness were less than 1\\% across all habitat groups. Land uses include all use intensities unless otherwise specified; see Table X for details of the PREDICTS sources used to derive these estimates and Table X for details of the habitat types and their corresponding Nature Park habitat groups.",
+  label = "tbl-PREDICTS-mods"
 ) %>%
   kableExtra::column_spec(1, width = "6cm") %>%
   kableExtra::column_spec(2:5, width = "1.5cm") %>%
@@ -309,6 +320,7 @@ knitr::kable(
   col.names = c("Method", "Linear regression through the origin (default)", "Mean ratio", "Pooled ratio"),
   booktabs = TRUE,
   caption = "Correlation matrix of the site-level biodiversity index calculated using three different scaling methods between PREDICTS and Phillips et al. (2017) biodiversity data. The site-level biodiversity index was calculated using the weighted mean of polygon richness, with weights based on the proportion of total mapped area occupied by each habitat type. The weighted mean was calculated using three different scaling methods: (1) linear regression through the origin (default), (2) mean ratio, and (3) pooled ratio. Correlations were calculated using complete observations only.",
+  label = "tbl-scaling"
 ) %>%
   kableExtra::kable_styling(
     latex_options = "hold_position"
@@ -324,9 +336,37 @@ knitr::kable(
 
 mods <- readRDS(file.path(OUTPUTS, "sensitivity_models.rds"))
 
-modelsummary(
+tab_sensitivity <- map_dfr(
   mods,
-  statistic = "({std.error})",
-  title = "Sensitivity analysis comparing parameter estimates from the full biodiversity index model and a model excluding influential mapped sites identified using Cook's distance."
-)
+  ~ broom::tidy(.x) %>%
+    mutate(
+      estimate_se = sprintf(
+        "%.3f (%.3f)",
+        estimate,
+        std.error
+      )
+    ),
+  .id = "model"
+)  %>%
+  dplyr::select(term, model, estimate_se) %>%
+  pivot_wider(
+    names_from = model,
+    values_from = estimate_se
+  )
+
+
+```
+
+
+```{r}
+knitr::kable(
+  tab_sensitivity,
+  format = "latex",
+  booktabs = TRUE,
+  caption = "Sensitivity analysis comparing parameter estimates from the full biodiversity index model and a model excluding influential mapped sites identified using Cook's distance.",
+  label = "tbl-sensitivity"
+)  %>%
+  kableExtra::kable_styling(
+    latex_options = "hold_position")
+
 ```
