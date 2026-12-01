@@ -82,7 +82,7 @@ PREDICTS_mod_compare  <- read.csv(file.path(OUTPUTS, "PREDICTS_mod_compare.csv")
 #| message: false
 table1 <- read.csv(file.path(INPUTS, "NENP_habitats.csv"))
 
-table1 <- dplyr::select(table1, !UKCEH.land.cover.classes)
+table1 <- dplyr::select(table1, "Habitat.group", "Habitat", "Green.Grey", "Definition", "UKHab", "UGF")
 
 table1 <- table1 %>%
   dplyr::mutate(
@@ -365,8 +365,9 @@ knitr::kable(
   booktabs = TRUE,
   caption = "Sensitivity analysis comparing parameter estimates from the full biodiversity index model and a model excluding influential mapped sites identified using Cook's distance.",
   label = "tbl-sensitivity"
-)  %>%
+) %>%
   kableExtra::kable_styling(
-    latex_options = "hold_position")
+    latex_options = "hold_position"
+  )
 
 ```

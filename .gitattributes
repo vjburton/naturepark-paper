@@ -2,4 +2,4 @@
 *.csv filter=lfs diff=lfs merge=lfs -text
 
 # Handle Jupyter notebooks in a cleaner, conflict-free way
-*.ipynb filter=strip-notebook
+*.ipynb filter=nbstripout
