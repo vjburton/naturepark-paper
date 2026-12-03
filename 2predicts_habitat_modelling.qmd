@@ -30,10 +30,7 @@ source("paths.R") # file paths from Sharepoint
 ```
 
 # Problem statement
-This is from Andy - really useful! I must do them in future.
-A school has mapped its habitat types. We would like to produce defensible, meaningful and easy-to-communicate biodiversity estimates based on such a map, that can be used as a “before” baseline for later comparison with an “after” estimates.
-
-Read in prepared PREDICTS files from the pipeline
+Read in prepared PREDICTS files
 ```{r}
 PREDICTS <- readRDS(file.path(OUTPUTS, "NENP_PREDICTS_Europe.rds"))
 
@@ -820,7 +817,7 @@ cat(
 )
 ```
 
-That's ok other than the food growing area which would have to drop
+Not great
 ```{r}
 table(NENP_NW_Europe$hab)
 ```

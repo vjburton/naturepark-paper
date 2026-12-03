@@ -115,6 +115,9 @@ NENP_data  <- readRDS(file.path(OUTPUTS, "site_biodiv.rds"))
 site_data <- read_csv(file.path(OUTPUTS, "NENP_data_clean.csv"))
 habitats <- readRDS(file.path(file.path(OUTPUTS, "site_data_with_patch_richness.rds")))
 
+# date of data download
+data_date <- as.Date(readLines(file.path(OUTPUTS, "data_extraction_date.txt")))
+
 # clean habitat groups
 hab_lookup <- read_csv(file.path(file.path(INPUTS, "NENP_crosswalk.csv"))) %>%
   dplyr::mutate(
@@ -221,28 +224,6 @@ hab_group_cols <- c(
 urb_cols <- c(
   "Urban" = "#AABCBC",
   "Rural" = "#657627"
-)
-
-```
-
-```{r}
-#| include: false
-# Get latest mapping date
-read_layer <- function(layer) {
-  st_read(file.path(OUTPUTS, "Site_Data.gpkg"), layer = layer, quiet = TRUE)
-}
-
-areas  <- read_layer("Mapper_Areas")
-lines  <- read_layer("Mapper_Lines")
-points <- read_layer("Mapper_Microhabitats")
-
-data_date <- max(
-  c(
-    as.POSIXct(areas$CreationDate),
-    as.POSIXct(lines$CreationDate),
-    as.POSIXct(points$CreationDate)
-  ),
-  na.rm = TRUE
 )
 
 ```
