@@ -2,7 +2,7 @@
 #install.packages(c("tidyverse", "sf", "DT", "writexl", "FSA", "GGally"))
 ```
 
-Using coefficients from PREDICTS models, and Phillips et al. 2017 * NENP habitat maps to estimate biodiversity on the sites. 
+# Using biodiversity estimates from PREDICTS models, and Phillips et al. 2017 * NENP habitat maps to estimate biodiversity on the sites. 
 ```{r}
 library(DT)
 library(tidyverse)
@@ -13,13 +13,13 @@ library(ragg)
 library(writexl)
 library(FSA)
 library(GGally)
-source("paths.R") # file paths from Sharepoint
+#source("paths.R") # file paths from Sharepoint
 ```
 
-Read in the habitat data, extracted from AGOL and cleaned
+# Read in the habitat data, extracted from AGOL and cleaned
 ```{r}
 read_layer <- function(layer) {
-  st_read(file.path(OUTPUTS, "Site_Data.gpkg"), layer = layer)
+  st_read(file.path("outputs/Site_Data.gpkg"), layer = layer)
 }
 
 areas  <- read_layer("Mapper_Areas")
@@ -27,30 +27,11 @@ lines  <- read_layer("Mapper_Lines")
 points <- read_layer("Mapper_Microhabitats")
 boundaries <- read_layer("Site_Boundaries")
 
-```
-
-```{r}
-sites  <- read_csv(file.path(OUTPUTS, "NENP_data_clean.csv"))
+sites  <- read_csv(file.path("outputs/NENP_data_clean.csv"))
 
 ```
 
-Examine summary of habitat areas
-```{r}
-area_summary <- areas %>%
-  mutate(area = st_area(geom)) %>%  # area in meters
-  group_by(habitat_group, habitat) %>%     # Group by habitat
-  summarize(
-    count = n(),                            
-    total_area_ha = sum(as.numeric(area), na.rm = TRUE) / 10000  # Convert m² to ha
-  ) %>%
-  st_drop_geometry()  # Drop geometry column
-
-# View the summary
-print(area_summary)
-
-```
-
-Flatten polygons within each URN + habitat group
+# Flatten polygons within each URN + habitat group
 ```{r}
 flattened <- areas %>%
   group_by(URN, habitat_group, habitat) %>%
@@ -61,7 +42,7 @@ flattened <- areas %>%
 
 ```
 
-Combine the data
+# Combine the habitat data
 ```{r}
 combined <- bind_rows(
   flattened %>% mutate(type = "area"),
@@ -71,7 +52,7 @@ combined <- bind_rows(
 
 ```
 
-Tidy up the microhabitats typo and unnecessary columns
+# Tidy up the microhabitats typo and unnecessary columns
 ```{r}
 combined <- combined %>%
   mutate(
@@ -87,14 +68,12 @@ combined <- combined %>%
     )
   ) %>%
   dplyr::select(
-    -OBJECTID, -mircohabitat, -GlobalID, -created_user,
-    -created_date, -last_edited_date, -last_edited_user,
-    -Creator, -Editor, -CreationDate, -EditDate
+    -OBJECTID, -mircohabitat, -GlobalID
   ) %>%
   st_drop_geometry()
 ```
 
-Check the data for a single site (URN) to check it worked
+# Sanity check - check the data for a single site (URN) to check it worked
 ```{r}
 random_urn <- combined %>%
   slice_sample(n = 1) %>%    # pick one random row
@@ -107,62 +86,26 @@ filtered <- combined %>%
 filtered
 ```
 
-Add site names and phase of education
+# Add site names and phase of education
 ```{r}
 URNS <- boundaries %>%
   st_drop_geometry() %>%
   dplyr::select(URN, establishment_name, phase_of_education) %>%
   distinct(URN, .keep_all = TRUE)
 
-n_distinct(URNS$URN)
-
-```
-
-Combine with site data
-```{r}
 site_data <- combined %>%
   dplyr::left_join(URNS, by = "URN") 
+
 ```
 
+# Add site-level data from the cleaned NENP data
 ```{r}
 site_data <- site_data %>%
   dplyr::left_join(sites %>% dplyr::select(URN, total_building_area_adj, area_mapped, outside_area, percentage_mapped, urbanisation, ruc_name), by = "URN")
 
 ```
 
-Summaries of areas
-```{r}
-# summary areas by habitat
-site_data %>%
-  filter(type == "area") %>%
-  group_by(habitat_group, habitat) %>%
-  summarise(total_area = sum(total_area, na.rm = TRUE)) %>%
-  st_drop_geometry()
-
-```
-
-Summaries of lines
-```{r}
-site_data %>%
-  filter(type == "line") %>%
-  group_by(habitat_group, habitat) %>%
-  summarise(total_length = sum(Shape__Length, na.rm = TRUE)) %>% 
-  st_drop_geometry() 
-```
-
-Summaries of points
-```{r}
-site_data %>%
-  filter(type == "point") %>%
-  group_by(habitat) %>%
-  summarise(
-    total_points = n(),
-    total_area = sum(point_footprint_m2, na.rm = TRUE)
-  ) %>%
-  st_drop_geometry()
-```
-
-Look at one URN to check it has worked
+# Sanity check - summarise one URN
 ```{r}
 random_urn <- site_data %>%
   ungroup() %>% 
@@ -186,68 +129,10 @@ filtered %>%
 
 ```
 
-# Summary of habitat areas
-```{r}
-
-# Polygons per URN (filtered to type == "area")
-urn_counts <- site_data %>%
-  filter(type == "area") %>%
-  group_by(URN) %>%
-  summarise(
-    polygon_count = n(), 
-    .groups = "drop"
-  )
-
-# Summary stats across URNs
-urn_patchiness_stats <- urn_counts %>%
-  summarise(
-    min_polygon_count  = min(polygon_count),
-    max_polygon_count  = max(polygon_count),
-    mean_polygon_count = mean(polygon_count)
-  )
-
-print(urn_patchiness_stats) # overall min/max/mean
-```
-
-# Summarise the habitat metrics
-```{r}
-habitat_summary <- site_data %>%
-  group_by(URN, habitat_group, habitat) %>%
-  summarise(
-    sum_area = sum(total_area, na.rm = TRUE),
-    total_length = sum(Shape__Length, na.rm = TRUE),
-    point_count = sum(is.na(total_area) & is.na(Shape__Length)),
-    point_area = sum(point_footprint_m2, na.rm = TRUE),
-    .groups = "drop" 
-  )
-habitat_summary
-```
-
-# Summary for export
-```{r}
-habitat_summary_export <- site_data %>%
-  ungroup() %>%
-  group_by(habitat) %>%
-  summarise(
-    area_m2   = sum(total_area,   na.rm = TRUE),
-    area_km2  = round(sum(total_area, na.rm = TRUE) / 1e6, 3), # km2
-    
-    length_m  = sum(Shape__Length,   na.rm = TRUE),
-    length_km = round(sum(Shape__Length, na.rm = TRUE) / 10000, 2), # Convert m² to ha
-
-    point_count = sum(tolower(type) == "point", na.rm = TRUE),
-    point_area_m2 = sum(point_footprint_m2, na.rm = TRUE),
-    .groups = "drop"
-  )
-
-# export habitat summary
-writexl::write_xlsx(habitat_summary_export, file.path(OUTPUTS, "habitat_summary.xlsx"))
-```
-
 # Categorise hab_groups as grey or green or blue
 ```{r}
 # get the habitat classes
-hab_classes <- read.csv(file.path(INPUTS, "NENP_habitats.csv"))
+hab_classes <- read.csv(file.path("inputs/NENP_habitats.csv"))
 hab_classes <- dplyr::select(hab_classes, Habitat.group, Habitat, Green.Grey) %>%
   dplyr::rename(colour = Green.Grey)
 
@@ -294,18 +179,17 @@ site_data <- site_data %>%
 
 
 # Get PREDICTS habitat mean species richness
-
 ```{r}
-coeffs <-read.csv(file.path(OUTPUTS, "predicts_richness_vals.csv"))
+richness <-read.csv("outputs/predicts_richness_vals.csv")
 ```
 
 ```{r}
 #normalise
-coeffs <- coeffs %>%
+richness <- richness %>%
   mutate(hab = str_to_lower(str_squish(hab)))
 
 # split into habitat
-coeffs_hab <- coeffs %>%
+richness_hab <- richness %>%
   filter(!is.na(hab), type == "hab") %>%
   dplyr::select(
     hab,
@@ -315,7 +199,8 @@ coeffs_hab <- coeffs %>%
   )
 
 # split into habitat group
-coeffs_group <- coeffs %>%
+richness_group <- richness %>%
+
   filter(type == "hab_group") %>%
   dplyr::select(
     hab,
@@ -326,12 +211,12 @@ coeffs_group <- coeffs %>%
   distinct()
 ```
 
-# Join habitats to coeffs
+# Join habitats to richness values
 ```{r}
 site_data <- site_data %>%
-  left_join(coeffs_hab, by = "hab") %>%
+  left_join(richness_hab, by = "hab") %>%
   left_join(
-    coeffs_group,
+    richness_group,
     by = c("hab_group" = "hab"),
     suffix = c("_hab", "_group")
   ) %>%
@@ -354,24 +239,22 @@ site_data <- site_data %>%
   )
 ```
 
+# Sanity check - view the site data
 ```{r}
 View(site_data)
 ```
 
 # Set line size
-For now just set to 1m width for lines
+1m width for lines
 ```{r}
 line_width_m = 1
 
 ```
 
 # Calculate species richness per patch, adjusted for area of patch
-take SD to be the species richness estimate for each habitat type
-log SD = log c + 0.1 log A
-
-logSD = log(patch_richness) + 0.1 log(effective_area)
-
-Excluding blue habitats are the estimates are not good
+logSD = log(polygon_richness) + 0.1 log(effective_area)
+Take SD to be the species richness estimate for each habitat type
+Excluding blue habitats are the richness estimates are not good
 
 ```{r}
 site_data <- site_data %>%
@@ -382,23 +265,23 @@ site_data <- site_data %>%
       type == "point" ~ point_footprint_m2
     ),
 
-    patch_richness = case_when(
+    polygon_richness = case_when(
       colour != "blue" ~ richness_final * effective_area^0.1,
       TRUE ~ NA_real_
     ),
 
-    patch_richness_mean_ratio = case_when(
+    polygon_richness_mean_ratio = case_when(
       colour != "blue" ~ richness_mean_ratio * effective_area^0.1,
       TRUE ~ NA_real_
     ),
 
-    patch_richness_pooled_ratio = case_when(
+    polygon_richness_pooled_ratio = case_when(
       colour != "blue" ~ richness_pooled_ratio * effective_area^0.1,
       TRUE ~ NA_real_
     )
   )
 
-saveRDS(site_data, file.path(OUTPUTS, "site_data_with_patch_richness.rds"))
+saveRDS(site_data, file.path("outputs/site_data_with_polygon_richness.rds"))
 
 ```
 
@@ -408,20 +291,20 @@ Patch-size-adjusted mean species richness is then given by the weighted mean spe
 site_biodiv_URN <- site_data %>%
   group_by(URN) %>%
   summarise(
-    wt_mean_patch_richness = weighted.mean(
-      patch_richness,
+    wt_mean_polygon_richness = weighted.mean(
+      polygon_richness,
       w = effective_area,
       na.rm = TRUE
     ),
 
-    wt_mean_patch_richness_mean_ratio = weighted.mean(
-      patch_richness_mean_ratio,
+    wt_mean_polygon_richness_mean_ratio = weighted.mean(
+      polygon_richness_mean_ratio,
       w = effective_area,
       na.rm = TRUE
     ),
 
-    wt_mean_patch_richness_pooled_ratio = weighted.mean(
-      patch_richness_pooled_ratio,
+    wt_mean_polygon_richness_pooled_ratio = weighted.mean(
+      polygon_richness_pooled_ratio,
       w = effective_area,
       na.rm = TRUE
     ),
@@ -453,12 +336,13 @@ site_biodiv_URN <- site_data %>%
   
 ```
 
+# Sanity check - view the URN-level data
 ```{r}
 summary(site_biodiv_URN)
 ```
 
-# habitat diversity
-Calculate habitat richness per URN
+## habitat diversity
+# Calculate habitat richness per URN
 ```{r}
 habitat_richness <- site_data %>%
   ungroup() %>%
@@ -470,7 +354,7 @@ habitat_richness <- site_data %>%
   )
 ```
 
-Calculate Shannon diversity index for habitats per URN
+## Calculate Shannon diversity index for habitats per URN
 ```{r}
 site_data <- site_data %>% ungroup()
 
@@ -501,6 +385,7 @@ habitat_shannon %>%
   summary()
 ```
 
+# Sanity checks
 ```{r}
 summary(habitat_shannon$shannon_habitat)
 hist(habitat_shannon$shannon_habitat)
@@ -516,21 +401,22 @@ site_biodiv_URN <- site_biodiv_URN %>%
 
 ```
 
+# View and save
 ```{r}
 view(site_biodiv_URN)
 summary(site_biodiv_URN)
 
 # save
-saveRDS(site_biodiv_URN, file.path(OUTPUTS, "site_biodiv.rds"))
+saveRDS(site_biodiv_URN, "outputs/site_biodiv.rds")
 ```
 
-Compare the three scaling methods - very little difference between them
+# Compare the three scaling methods - very little difference between them
 ```{r}
 site_biodiv_URN %>%
   dplyr::select(
-    wt_mean_patch_richness,
-    wt_mean_patch_richness_mean_ratio,
-    wt_mean_patch_richness_pooled_ratio
+    wt_mean_polygon_richness,
+    wt_mean_polygon_richness_mean_ratio,
+    wt_mean_polygon_richness_pooled_ratio
   ) %>%
   ggpairs()
 ```
@@ -539,9 +425,9 @@ site_biodiv_URN %>%
 ```{r}
 site_biodiv_URN %>%
   dplyr::select(
-    wt_mean_patch_richness,
-    wt_mean_patch_richness_mean_ratio,
-    wt_mean_patch_richness_pooled_ratio
+    wt_mean_polygon_richness,
+    wt_mean_polygon_richness_mean_ratio,
+    wt_mean_polygon_richness_pooled_ratio
   ) %>%
   cor(use = "complete.obs")
 ```
@@ -551,14 +437,14 @@ site_biodiv_URN %>%
 site_biodiv_URN <- site_biodiv_URN %>%
   mutate(
     mean_ratio_change =
-      100 * (wt_mean_patch_richness_mean_ratio -
-             wt_mean_patch_richness) /
-      wt_mean_patch_richness,
+      100 * (wt_mean_polygon_richness_mean_ratio -
+             wt_mean_polygon_richness) /
+      wt_mean_polygon_richness,
 
     pooled_ratio_change =
-      100 * (wt_mean_patch_richness_pooled_ratio -
-             wt_mean_patch_richness) /
-      wt_mean_patch_richness
+      100 * (wt_mean_polygon_richness_pooled_ratio -
+             wt_mean_polygon_richness) /
+      wt_mean_polygon_richness
   )
 ```
 
@@ -577,8 +463,8 @@ ggplot(site_biodiv_URN,
 
 ```{r}
 ggplot(site_biodiv_URN,
-       aes(wt_mean_patch_richness,
-           wt_mean_patch_richness_mean_ratio)) +
+       aes(wt_mean_polygon_richness,
+           wt_mean_polygon_richness_mean_ratio)) +
   geom_point(alpha = 0.4) +
   geom_abline(
     slope = 1,
@@ -591,8 +477,8 @@ ggplot(site_biodiv_URN,
 
 ```{r}
 ggplot(site_biodiv_URN,
-       aes(wt_mean_patch_richness,
-           wt_mean_patch_richness_pooled_ratio)) +
+       aes(wt_mean_polygon_richness,
+           wt_mean_polygon_richness_pooled_ratio)) +
   geom_point(alpha = 0.4) +
   geom_abline(
     slope = 1,

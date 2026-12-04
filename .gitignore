@@ -19,8 +19,5 @@ config.json
 # ignore massive pickle file
 *.pkl
 
-# ignore archive folder
-archive/
-
 
 

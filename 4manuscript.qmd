@@ -13,7 +13,7 @@ format: docx
 ```{r load libraries}
 #| include: false
 # load required packages
-source("paths.R") # set paths to data and outputs
+#source("paths.R") # set paths to data and outputs
 source("nenp_col.R") # load Nature Park colour palette
 library(tidyverse)
 library(relaimpo)

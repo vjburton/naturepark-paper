@@ -3,7 +3,7 @@ title: "PREDICTS habitat modelling"
 format: html
 ---
 
-Use PREDICTS data to model land uses to obtain coefficients for Nature Park area * biodiversity calculations
+Use PREDICTS data to model land uses to obtain coefficients for Nature Park area * area calculations
 
 ```{r}
 #install.packages(c("tidyverse", "sf", "DT", "lme4", "car", "glmmTMB", "DHARMa", "ggplot2", "ggspatial", "rnaturalearth", "rnaturalearthdata", "ggeffects"))
@@ -26,19 +26,13 @@ library(rnaturalearth)
 library(rnaturalearthdata)
 library(emmeans)
 
-source("paths.R") # file paths from Sharepoint
+#source("paths.R") # file paths from Sharepoint
 ```
 
-# Problem statement
-Read in prepared PREDICTS files
+# Read in PREDICTS extract
 ```{r}
-PREDICTS <- readRDS(file.path(OUTPUTS, "NENP_PREDICTS_Europe.rds"))
+PREDICTS <- readRDS("inputs/NENP_PREDICTS_Europe.rds")
 
-```
-
-# Taxon richness
-```{r}
-summary(PREDICTS$Taxon_richness)
 ```
 
 # Which studies (SS) where single taxon focus?
@@ -80,17 +74,6 @@ cat(
 )
 ```
 
-
-Tabulate for one small study for sense checking
-```{r}
-PREDICTS %>%
-  filter(Source_ID == "VB1_2013__Burton") %>%
-  group_by(SS) %>%
-  distinct(SS, Taxon_richness) %>%
-  print(n = "inf") %>%
-  view()
-```
-
 # Taxon richness
 ```{r}
 PREDICTS %>%
@@ -130,27 +113,10 @@ PREDICTS <- PREDICTS %>%
     hab = relevel(hab, ref = "Primary"))
 ```
 
-Not much unique data in the UK
-Better in the Europe expanded set
+# Get and update the bib data
 ```{r}
-length(unique(PREDICTS$Source_ID))
-length(unique(PREDICTS$SS))
-nrow(PREDICTS)
+bib <- readRDS("inputs/PREDICTS_NENP_bib.rds")
 
-```
-
-```{r}
-table(PREDICTS$hab)
-```
-
-Get and update the bib data
-
-```{r}
-bib <- readRDS(file.path(OUTPUTS, "PREDICTS_NENP_bib.rds"))
-
-```
-
-```{r}
 IDS <- unique(PREDICTS$Source_ID)
 
 bib <- bib %>%
@@ -163,7 +129,6 @@ bib <- bib %>%
   )
 
 ```
-
 
 Table of the number of Studies and Sites for each Source_ID, plus taxonomic group, to include in the manuscript
 ```{r}
@@ -188,58 +153,13 @@ PREDICTS_tab <- PREDICTS_tab %>%
     by = "Source_ID"
   )
 
-```
-
-```{r}
 # remove odd Character in one reference
 PREDICTS_tab$Reference[116] <- gsub("\031", "", PREDICTS_tab$Reference[116])
-```
 
-```{r}
 PREDICTS_tab <- PREDICTS_tab %>%
-  dplyr::select(Reference, -Source_ID, everything())  
-```
+  dplyr::select(Reference, -Source_ID, everything()) 
 
-```{r}
-write.csv(PREDICTS_tab, file.path(OUTPUTS, "PREDICTS_source_summary.csv"), row.names = FALSE)
-```
-
-And a map
-```{r}
-world <- ne_countries(returnclass = "sf")
-
-#Convert to sf object
-PREDICTS_sf <- st_as_sf(PREDICTS,
-                        coords = c("Longitude", "Latitude"),
-                        crs = 4326)
-PREDICTS_sf_proj <- st_transform(PREDICTS_sf, 3035)
-world_proj <- st_transform(world, 3035)
-
-bbox <- st_bbox(PREDICTS_sf_proj)
-
-ggplot() +
-  geom_sf(data = world_proj, fill = "grey95", color = "grey70") +
-  geom_sf(data = PREDICTS_sf_proj, size = 0.7, alpha = 0.6) +
-  
-  coord_sf(
-  xlim = c(bbox["xmin"] - 100000, bbox["xmax"] + 100000),
-  ylim = c(bbox["ymin"] - 100000, bbox["ymax"] + 100000),
-  expand = FALSE
-) +
-
-  annotation_north_arrow(
-    location = "br",
-    which_north = "true",
-    style = north_arrow_fancy_orienteering,
-    pad_y = unit(2, "cm")
-  ) +
-  annotation_scale(
-    location = "br",
-    width_hint = 0.3
-  ) +
-
-  theme_minimal()
-
+write.csv(PREDICTS_tab, file.path("outputs/PREDICTS_source_summary.csv"), row.names = FALSE)
 ```
 
 ```{r}
@@ -270,10 +190,6 @@ model_TR_hab <- glmmTMB::glmmTMB(Taxon_richness ~ hab + (1|SS) + (1|SSB),
 summary(model_TR_hab)
 ```
 
-```{r}
-summary(model_TR_hab)
-```
-
 # plot
 ```{r}
 emm <- emmeans(model_TR_hab, ~ hab, type = "response")
@@ -298,29 +214,18 @@ ggplot(emm_df,
 
 # checks - commented out for now as takes a while to run
 ```{r}
-#simres <- simulateResiduals(model_TR_hab)
+simres <- simulateResiduals(model_TR_hab)
 ```
 
 ```{r}
-#plot(simres)
+plot(simres)
 
-#testUniformity(simres)   # checks distribution
-#testDispersion(simres)   # checks overdispersion
-#testZeroInflation(simres)
+testUniformity(simres)   # checks distribution
+testDispersion(simres)   # checks overdispersion
+testZeroInflation(simres)
 ```
 
-# Try a model with taxon in it as well
-Hymenoptera not well represented in primary, and food growing and orchards have low represenation in many taxa so might be an issue
-It did converge
-
-```{r}
-table(PREDICTS$Taxon_fold_ss)
-```
-
-```{r}
-table(PREDICTS$Taxon_fold_ss, PREDICTS$hab)
-```
-
+# Model with taxon in it as well
 ```{r}
 model_TR_hab_taxa <- glmmTMB::glmmTMB(Taxon_richness ~ hab + (1|SS) + (1|SSB) + (1|Taxon_fold_ss),
                  nbinom2(link = "log"), ziformula = ~ 1,
@@ -333,15 +238,15 @@ summary(model_TR_hab_taxa)
 ```
 
 ```{r}
-#simres <- simulateResiduals(model_TR_hab_taxa)
+simres <- simulateResiduals(model_TR_hab_taxa)
 ```
 
 ```{r}
-#plot(simres)
+plot(simres)
 
-#testUniformity(simres)   # checks distribution
-#testDispersion(simres)   # checks overdispersion
-#testZeroInflation(simres)
+testUniformity(simres)   # checks distribution
+testDispersion(simres)   # checks overdispersion
+testZeroInflation(simres)
 ```
 
 # Plot accounting for taxa
@@ -405,7 +310,7 @@ comparison <- emm_hab %>%
 
 comparison
 
-write.csv(comparison, file.path(OUTPUTS, "PREDICTS_mod_compare_tab.csv"), row.names = FALSE)
+write.csv(comparison, file.path("outputs/PREDICTS_mod_compare_tab.csv"), row.names = FALSE)
 
 ```
 
@@ -422,7 +327,7 @@ taxon_sensitivity <- list(
 
 )
 
-write.csv(taxon_sensitivity, file.path(OUTPUTS, "PREDICTS_mod_compare.csv"), row.names = FALSE)
+write.csv(taxon_sensitivity, file.path("outputs/PREDICTS_mod_compare.csv"), row.names = FALSE)
 ```
 
 # Extract predicted values for each habitat type
@@ -439,7 +344,7 @@ hab_richness <- emmeans(model_TR_hab_taxa, ~ hab, type = "response") %>%
 # Load existing spreadsheet
 ```{r}
 crosswalk <- read.csv(
-  file.path(INPUTS, "NENP_crosswalk.csv"),
+  file.path("inputs", "NENP_crosswalk.csv"),
   na.strings = c("N/A")
 )
 
@@ -461,7 +366,7 @@ crosswalk <- crosswalk %>%
 
 # Figures from Phillips et al. 2017
 ```{r}
-Phillips <- read.csv(file.path(INPUTS, "Phillips2017.csv"))
+Phillips <- read.csv(file.path("inputs/Phillips2017.csv"))
 ```
 
 Combining and scaling Phillips and PREDICTS 
@@ -509,7 +414,7 @@ abline(lm(PREDICTS_richness ~ 0 + Phillips_richness,
        col = "red")
 ```
 
-
+# Scaling between PREDICTS and Phillips2017
 Need scaling to PREDICTS figures - can use the four that we have figures for both
 Different scaling factors - can use for a sensitivity analysis
 ```{r}
@@ -551,7 +456,7 @@ Phillips <- Phillips %>%
   )
 ```
 
-Update the crosswalk - keep the other scales for sensitivity analysis later
+# Update the crosswalk - keep the other scales for sensitivity analysis later
 ```{r}
 crosswalk <- crosswalk %>%
   left_join(
@@ -750,7 +655,7 @@ crosswalk <- crosswalk %>%
 ```{r}
 write.csv(
   crosswalk,
-  file.path(OUTPUTS, "predicts_richness_vals.csv"),
+  file.path("outputs/predicts_richness_vals.csv"),
   row.names = FALSE
 )
 
@@ -787,37 +692,4 @@ cat(
 Would not be able to model orchards, the flower gardens are iffy, as are ISV_Min_Light
 ```{r}
 table(PREDICTS_UK$hab)
-```
-
-What about Northern and Western Europe? If Southern is a bit iffy?
-
-```{r}
-NENP_NW_Europe <- PREDICTS %>%
-  filter(UN_subregion %in% c(
-    "Northern Europe",
-    "Western Europe"
-  )) %>%
-  droplevels()
-```
-
-
-```{r}
-  nRows <- nrow(NENP_NW_Europe)
-  nSites <- length(unique(NENP_NW_Europe$SSBS))
-  nStudies <- length(unique(NENP_NW_Europe$SS))
-  nSources <- length(unique(NENP_NW_Europe$Source_ID))
-
-cat(
-  paste0(
-    "The Northern and Western Europe subset of the PREDICTS dataset contains ", nRows, " rows, representing ",
-    nSites, " sites from ",
-    nStudies, " studies and ",
-    nSources, " unique data sources."
-  )
-)
-```
-
-Not great
-```{r}
-table(NENP_NW_Europe$hab)
 ```
