@@ -699,14 +699,14 @@ habitat_richness <- habitat_richness %>%
 # modelling patch richness as a function of habitat type and total area, with URN as a random effect to account for non-independence of patches within sites
 
 #m_hab <- lmer(
-#  patch_richness ~ hab + log(effective_area) + (1 | URN),
+#  polygon_richness ~ hab + log(effective_area) + (1 | URN),
 #  data = habitat_richness
 #)
 
 # singular - including URN does not improve model fit, so removed
 
 m_hab2 <- lm(
-  patch_richness ~ hab + log(effective_area),
+  polygon_richness ~ hab + log(effective_area),
   data = habitat_richness
 )
 
@@ -788,14 +788,14 @@ To place these rankings in context, we next examined the relationship between ha
 #| include: false
 hab_summary_plot <- habitats80 %>%
   filter(!is.na(effective_area)) %>%
-  filter(!is.na(patch_richness)) %>%
+  filter(!is.na(polygon_richness)) %>%
   filter(!hab %in% habs_to_remove) %>% # uninformative habitats
   filter(!colour == "Blue") %>% # freshwater
   filter(!is.na(hab)) %>%
   group_by(hab, hab_group) %>%
   summarise(
     mean_area = mean(effective_area),
-    mean_richness = mean(patch_richness),
+    mean_richness = mean(polygon_richness),
     n = n(),
     .groups = "drop"
   )
