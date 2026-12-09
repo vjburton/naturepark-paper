@@ -1,6 +1,5 @@
 library(withr)
 library(quarto)
-source("paths.R")
 
 # render the manuscript
 quarto::quarto_render(

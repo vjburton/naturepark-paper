@@ -26,7 +26,6 @@ library(rnaturalearth)
 library(rnaturalearthdata)
 library(emmeans)
 
-#source("paths.R") # file paths from Sharepoint
 ```
 
 # Read in PREDICTS extract

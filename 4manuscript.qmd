@@ -27,8 +27,7 @@ format:
 
 ```{r load libraries}
 #| include: false
-# load required packages
-source("paths.R") # set paths to data and outputs
+
 source("nenp_col.R") # load Nature Park colour palette
 library(tidyverse)
 library(relaimpo)
@@ -1451,16 +1450,16 @@ Appendix A - Tables A1 to A6.\
 Appendix B - full list of participating settings.
 
 # Acknowledgements
-We thank the `r format(n_sites_80, big.mark = ",")` participants in the Nature Park whose contributions of habitat data made this analysis possible; a full list of participants is provided in Appendix B. We thank Sara Contu (S.C.) for her assistance in matching Nature Park habitat types to PREDICTS land-use classes. We are also grateful to Nature Park staff and partner organisations for their support, particularly Jade Gunnell and Thomas Lawrence for supporting developing the digital tools, and Claire Narraway for her valuable comments on the manuscript. We thank Esri UK for the development of the digital tools.
+We thank the `r format(n_sites_80, big.mark = ",")` participants in the Nature Park whose contributions of habitat data made this analysis possible; a full list of participants is provided in Appendix B. We thank Sara Contu (S.C.) for her assistance in matching Nature Park habitat types to PREDICTS land-use classes. We are also grateful to Nature Park staff and partner organisations for their support, particularly Jade Gunnell and Thomas R Lawrence for supporting developing the digital tools, and Claire Narraway for her valuable comments on the manuscript. We thank Esri UK for the development of the digital tools.
 
 # Funding
-The National Education Nature Park has been developed through a partnership led by the Natural History Museum, London, working with the Royal Horticultural Society and others, and commissioned by the Government's Department for Education. 
+The National Education Nature Park has been developed through a partnership led by the Natural History Museum, London, working with the Royal Horticultural Society and others, and commissioned by the Government's Department for Education. Giuliana Sinclair is funded by the ELGOL Fund for Nature.
 
 # Conflicts of Interest
 The authors declare no conflicts of interest.
 
 # Data accessibility statement
-Nature Park habitat mapping data are publicly available via the Nature Park Data Portal [@nationaleducationnatureparkNationalEducationNature2026]. Building footprint data were obtained from Ordnance Survey [@ordnance_survey_2026], and Rural Urban Classification data were obtained from the Office for National Statistics [@OfficeNationalStatistics2026]. Tree canopy data were obtained from the Bluesky National Tree Map™ [@blueskyinternationalltd.NationalTreeMap2021]. Nature Park, Ordnance Survey and Office for National Statistics data are available under the Open Government Licence v3.0 [@ogl_2026]. Access to the Bluesky National Tree Map™ is subject to the provider's licensing terms.
+Nature Park habitat mapping data are publicly available via the Nature Park Data Portal [@nationaleducationnatureparkNationalEducationNature2026]. PREDICTS data were obtained from the PREDICTS database [@hudson2016ReleasePREDICTS2023]. Building footprint data were obtained from Ordnance Survey [@ordnance_survey_2026], and Rural Urban Classification data were obtained from the Office for National Statistics [@OfficeNationalStatistics2026]. Tree canopy data were obtained from the Bluesky National Tree Map™ [@blueskyinternationalltd.NationalTreeMap2021]. Nature Park, Ordnance Survey and Office for National Statistics data are available under the Open Government Licence v3.0 [@ogl_2026]. Access to the Bluesky National Tree Map™ is subject to the provider's licensing terms.
 
 # References
 
@@ -1478,12 +1477,11 @@ Nature Park habitat mapping data are publicly available via the Nature Park Data
 \renewcommand{\thetable}{A\arabic{table}}
 \newgeometry{margin=1.5cm}
 ```
-
 ```{r prep_tab_classification}
 #| echo: false
 #| warning: false
 #| message: false
-table1 <- read.csv(file.path(INPUTS, "NENP_habitats.csv"))
+table1 <- read.csv("inputs/NENP_habitats.csv")
 
 table1 <- dplyr::select(table1, "Habitat.group", "Habitat", "Green.Grey", "Definition", "UKHab", "UGF")
 
@@ -1505,7 +1503,6 @@ table1_sorted <- table1 %>%
 \newpage 
 \begin{landscape}
 ```
-
 ```{r tab_classification}
 #| echo: false
 #| warning: false
@@ -1535,7 +1532,6 @@ knitr::kable(
 \newpage
 \restoregeometry
 ```
-
 ```{r prep_PREDICTS_richness_tab}
 #| include: false
 tab_coeffs <- read.csv("outputs/predicts_richness_vals.csv")
@@ -1565,7 +1561,6 @@ tab_coeffs <- tab_coeffs %>%
 \newpage 
 \begin{landscape}
 ```
-
 ```{r PREDICTS_richness}
 #| label: tbl-PREDICTS-richness
 knitr::kable(
@@ -1588,7 +1583,6 @@ knitr::kable(
 ```{=latex}
 \end{landscape}
 ```
-
 ```{r prep_tab_source}
 #| include: false
 tab_source <- read.csv("outputs/PREDICTS_source_summary.csv")
@@ -1773,15 +1767,12 @@ knitr::kable(
 
 ```
 
-```{=latex}
-\newpage
-```
 
 ```{=latex}
-\setcounter{table}{0}
-\renewcommand{\thetable}{B\arabic{table}}
-```
+\appendix
+\renewcommand{\thesection}{Appendix~\Alph{section}}
 
+```
 ```{r}
 #| echo: false
 #| include: false
@@ -1799,7 +1790,7 @@ URNS80 <- NENP_schools %>%
 #| echo: false
 #| include: false
 # addresses from GIAS
-GIAS <- read.csv(file.path(INPUTS, "edubasealldata20261118.csv"))
+GIAS <- read.csv("inputs/edubasealldata20261209.csv")
 GIAS$URN <- as.character(GIAS$URN)
 
 # strip N from URN
@@ -1826,7 +1817,7 @@ addresses_GIAS <- URNS80 %>%
 #| echo: false
 #| include: false
 # add manual addresses
-manual_addresses <- read_csv(file.path(INPUTS, "manual_school_addresses.csv"))
+manual_addresses <- read_csv("inputs/manual_school_addresses.csv")
 
 addresses <- bind_rows(
   addresses_GIAS,
@@ -1858,6 +1849,11 @@ missing_addresses <- addresses %>%
 missing_addresses
 ```
 
+```{=latex}
+\newpage
+\setcounter{table}{0}
+\renewcommand{\thetable}{B\arabic{table}}
+```
 The authors thank following for their participation:
 
 ```{r results='asis', echo=FALSE}

@@ -1,5 +1,5 @@
 project:
-  output-dir: _manuscript
+  output-dir: manuscript
 
 format:
   pdf:
@@ -7,6 +7,5 @@ format:
     fontsize: 12pt
     mainfont: Calibri
     linestretch: 1.2
-  docx: default
 
 csl: harvard-cite-them-right.csl

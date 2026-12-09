@@ -13,7 +13,7 @@ library(ragg)
 library(writexl)
 library(FSA)
 library(GGally)
-#source("paths.R") # file paths from Sharepoint
+
 ```
 
 # Read in the habitat data, extracted from AGOL and cleaned
