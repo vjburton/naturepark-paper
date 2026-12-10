@@ -81,8 +81,7 @@ The following spatial datasets were used in the processing of Nature Park habita
   Statistics (2026).
 - **Tree canopy cover:** Bluesky National Tree Map™ (2021).
 
-Nature Park, Ordnance Survey and Office for National Statistics data are available under the
-[Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/).
+National Education Nature Park data are available under Creative Commons CC0 1.0, while Ordnance Survey and Office for National Statistics data are available under the Open Government Licence v3.0.
 
 Access to the Bluesky National Tree Map™ is subject to the provider's licensing terms.
 
@@ -92,7 +91,7 @@ These datasets were used in the processing documented in `1get_hab_data.ipynb`. 
 The `outputs/` directory contains intermediate datasets, model results and summary tables generated during the analysis.
 
 ### PREDICTS biodiversity modelling
-`2predicts_habitat_modelling.qmd` fits biodiversity models using PREDICTS data and generates model outputs and habitat-level taxon richness (`predicts_richness_vals.csv`) estimates.
+2predicts_habitat_modelling.qmd fits biodiversity models using PREDICTS data and generates model outputs and habitat-level taxon richness estimates (outputs/predicts_richness_vals.csv).
 
 ### Habitat biodiversity calculations
 `3calc_nenp_habitats.qmd` combines habitat-based biodiversity estimates derived from PREDICTS modelling and Phillips et al. (2017) with Nature Park habitat data to estimate biodiversity potential across educational sites.
@@ -121,7 +120,7 @@ The Python environment can be recreated using:
 
 The analysis follows the numbered workflow described above.
 
-The initial spatial data extraction (`1get_hab_data.ipynb`) is provided for methodological transparency and is not intended to be rerun.
+The initial spatial data extraction (`1get_hab_data.ipynb`) is provided for methodological transparency and is not intended to be rerun. Some required inputs are not publicly available, and the National Education Nature Park data are continually updated. Consequently, rerunning the  xtraction would not necessarily reproduce the dataset used in this study. The original extraction date is recorded in `outputs/sata_extraction_date.txt`.
 
 To reproduce the subsequent analyses:
 
@@ -139,6 +138,6 @@ To be added following publication.
 ## Licence
 The code in this repository is released under the [MIT Licence](https://opensource.org/licenses/MIT).
 
-National Education Nature Park data are available under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
+National Education Nature Park data are available under Creative Commons [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/deed.en).
 
 Other datasets remain subject to their respective licensing terms, as described in the Data sources section.
