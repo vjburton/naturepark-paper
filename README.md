@@ -38,7 +38,9 @@ The files are numbered in the order of the analysis workflow.
 | `nenp_col.R` | Custom colour definitions |
 | `_quarto.yml` | Quarto project configuration |
 | `harvard-cite-them-right.csl` | Citation style |
-| `inputs_needed.txt` | List of required input files |
+| `environment.yml` | Python Conda environment and package dependencies |
+| `R_session_info.txt` | R version and loaded package versions |
+| `LICENSE` | MIT licence for the repository's original code |
 
 ### Directories
 
