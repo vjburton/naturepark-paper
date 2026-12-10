@@ -21,7 +21,7 @@ config.json
 *.pkl
 
 # ignore inputs that can't be redistributed
-inputs\edubasealldata20261209.csv
+inputs/edubasealldata20261209.csv
 
 
 
