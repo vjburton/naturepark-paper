@@ -2,7 +2,7 @@
 #install.packages(c("tidyverse", "sf", "DT", "writexl", "FSA", "GGally"))
 ```
 
-# Using biodiversity estimates from PREDICTS models, and Phillips et al. 2017 * NENP habitat maps to estimate biodiversity on the sites. 
+# Estimating biodiversity based on habitat - using biodiversity estimates from PREDICTS models, and Phillips et al. 2017 * NENP habitat areas
 ```{r}
 library(DT)
 library(tidyverse)

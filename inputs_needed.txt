@@ -1,4 +1,0 @@
-NSP21CL_NOV23_UK_LU.zip
-Rural_Urban_Classification_(2021)_of_Output_Area.geojson
-opmplc_gb.gpkg
-NTM data

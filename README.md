@@ -1,6 +1,21 @@
 # Mapping habitats and biodiversity in school grounds
 
-This repository contains the code, data and supporting materials for a study investigating habitat composition and potential biodiversity within school grounds in England.
+This repository contains the code, data and supporting materials associated with the manuscript *A national assessment of the habitat composition and biodiversity of school grounds*.
+
+## Authors and affiliations
+
+**Manuscript authors:**
+
+Victoria J. Burton¹*, Giuliana Sinclair¹, Alexa Varah¹,
+Michael J. O. Pocock², Andy Purvis¹, Lucy D. Robinson¹
+
+¹ Natural History Museum, London, SW7 5BD, UK
+
+² UK Centre for Ecology & Hydrology, Wallingford, OX10 8BB, UK
+
+*Corresponding author: v.burton@nhm.ac.uk*
+
+**Code and analysis:** Victoria J. Burton
 
 ## Repository structure
 
@@ -10,11 +25,11 @@ The files are numbered in the order of the analysis workflow.
 
 | File | Description |
 |------|-------------|
-| `1get_hab_data.ipynb` | Python notebook for extracting and processing spatial and habitat data |
+| `1get_hab_data.ipynb` | Spatial data processing - Python notebook documenting the extraction and processing of spatial and habitat data. Provided for methodological transparency rather than execution. |
 | `2predicts_habitat_modelling.qmd` | Biodiversity modelling using PREDICTS data |
-| `3calc_nenp_habitats.qmd` | Calculation of school-level habitat and biodiversity metrics |
-| `4manuscript.qmd` | Statistical analyses, figures and manuscript |
-| `0render_manuscript.R` | Script for rendering the manuscript |
+| `3calc_nenp_habitats.qmd` | Estimating biodiversity based on habitat - calculation of school-level habitat and biodiversity metrics |
+| `4manuscript.qmd` | Modelling of biodiversity potential in school grounds, figures and manuscript |
+| `5render_manuscript.R` | Script for rendering the manuscript |
 
 ### Supporting files
 
@@ -33,48 +48,97 @@ The files are numbered in the order of the analysis workflow.
 - `manuscript/` - Rendered manuscript and associated figures.
 
 ## Data sources
-The analysis draws on several datasets, including:
 
-- National Education Nature Park habitat data
+### National Education Nature Park habitat data
+Habitat mapping data were obtained from the [National Education Nature Park Data Portal](https://dataportal-dfenaturepark.hub.arcgis.com/). Data were extracted on 8 December 2026. As the Nature Park dataset is continually updated, subsequent downloads may differ from the data used in this study.
+
+The processed data used in the analyses are provided in:
+- `outputs/Site_Data.gpkg`
+- `outputs/NENP_data_clean.csv`
+
+The extraction and processing methods are documented in `1get_hab_data.ipynb`, which is provided for methodological transparency rather than execution.
 
 ### School information
-School information was obtained from the Department for Education's *Get Information about Schools* https://get-information-schools.service.gov.uk/. The dataset (`edubasealldata20261209.csv`) was downloaded 9 December 2026. Additional missing school addresses were identified manually from publicly available information and recorded in `inputs/manual_school_addresses.csv`.
+School information was obtained from the Department for Education's [Get Information about Schools](https://get-information-schools.service.gov.uk/).
+
+The dataset (`edubasealldata20261209.csv`) was downloaded on 9 December 2026.
+
+This dataset is not distributed with the repository. To reproduce the analysis, users must download the data from the source above and save the file in the `inputs/` directory as `edubasealldata20261209.csv`. 
+
+Additional missing school addresses were identified manually from publicly available information and recorded in `inputs/manual_school_addresses.csv`.
 
 ### PREDICTS biodiversity data
-Biodiversity data were obtained from the PREDICTS database (2016 release, version 1.1).
-
-An extract was obtained in July 2026, restricted to the United Nations Western, Northern and Southern Europe subregions. The extracted dataset is stored as `inputs/NENP_PREDICTS_Europe.rds`.
+Biodiversity data were obtained from the PREDICTS database (2016 release, version 1.1). An extract was obtained in July 2026, restricted to the United Nations Western, Northern and Southern Europe subregions. The extracted dataset is stored as `inputs/NENP_PREDICTS_Europe.rds`. Bibliographical information on the sources is stored in `inputs/PREDICTS_NENP_bib.rds`
 
 **Original dataset:**
-
 Lawrence Hudson, T., Newbold, T., Contu, S., Hill, S. L. L., et al. (2023). *The 2016 release of the PREDICTS database V1.1* [Data set]. Natural History Museum. https://doi.org/10.5519/j4sh7e0w
 
-- Additional spatial datasets used to characterise school grounds
+### Additional spatial datasets
+The following spatial datasets were used in the processing of Nature Park habitat data:
 
-Some datasets may require separate access or cannot be redistributed because of licensing restrictions.
+- **Building footprints:** Ordnance Survey (2026).
+- **Rural Urban Classification:** Office for National
+  Statistics (2026).
+- **Tree canopy cover:** Bluesky National Tree Map™ (2021).
 
-## Reproducibility
+Nature Park, Ordnance Survey and Office for National Statistics data are available under the
+[Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/).
 
-The analysis workflow follows the numbered files listed above.
+Access to the Bluesky National Tree Map™ is subject to the provider's licensing terms.
 
-Some stages require access to external datasets or services.
-Where possible, processed data are provided to enable subsequent analyses to be reproduced without repeating the original data extraction.
+These datasets were used in the processing documented in `1get_hab_data.ipynb`. The original spatial datasets are not distributed with this repository.
 
-The date of data extraction from ArcGIS Online is recorded in `outputs/data_extraction_date.txt`.
+## Analysis outputs
+The `outputs/` directory contains intermediate datasets, model results and summary tables generated during the analysis.
 
-## Software
+### PREDICTS biodiversity modelling
+`2predicts_habitat_modelling.qmd` fits biodiversity models using PREDICTS data and generates model outputs and habitat-level taxon richness (`predicts_richness_vals.csv`) estimates.
 
-The analysis uses:
+### Habitat biodiversity calculations
+`3calc_nenp_habitats.qmd` combines habitat-based biodiversity estimates derived from PREDICTS modelling and Phillips et al. (2017) with Nature Park habitat data to estimate biodiversity potential across educational sites.
 
-- Python
-- R
-- Quarto
+The resulting datasets are:
 
-Package dependencies and software versions will be documented here.
+- `outputs/site_biodiv.rds` - Site-level biodiversity estimates.
+- `outputs/site_data_with_polygon_richness.rds` - Polygon-level
+  biodiversity estimates.
+
+### Manuscript
+`4manuscript.qmd` contains the statistical analyses of biodiversity potential in school grounds and generates the manuscript, figures and appendices.
+
+## Software and dependencies
+The analyses were conducted using Python, R and Quarto.
+
+- **Python:** Package dependencies and versions are documented in `environment.yml`.
+- **R:** R version and loaded package versions are documented in `R_session_info.txt`.
+- **Quarto:** Version 1.9.38 was used to execute the analyses and render the manuscript.
+
+The Python environment can be recreated using:
+
+    conda env create -f environment.yml
+
+## Running the analysis
+
+The analysis follows the numbered workflow described above.
+
+The initial spatial data extraction (`1get_hab_data.ipynb`) is provided for methodological transparency and is not intended to be rerun.
+
+To reproduce the subsequent analyses:
+
+1. Set up the required R environment.
+2. Obtain any additional input datasets described under Data sources.
+3. Run `2predicts_habitat_modelling.qmd`.
+4. Run `3calc_nenp_habitats.qmd`.
+5. Run `5render_manuscript.R` to generate the manuscript.
+
+The processed Nature Park datasets are provided in the `outputs/` directory.
 
 ## Citation
-
 To be added following publication.
 
 ## Licence
+The code in this repository is released under the [MIT Licence](https://opensource.org/licenses/MIT).
 
+National Education Nature Park data are available under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
+
+Other datasets remain subject to their respective licensing terms, as described in the Data sources section.

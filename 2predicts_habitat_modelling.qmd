@@ -3,7 +3,7 @@ title: "PREDICTS habitat modelling"
 format: html
 ---
 
-Use PREDICTS data to model land uses to obtain coefficients for Nature Park area * area calculations
+# Biodiversity modelling using PREDICTS data
 
 ```{r}
 #install.packages(c("tidyverse", "sf", "DT", "lme4", "car", "glmmTMB", "DHARMa", "ggplot2", "ggspatial", "rnaturalearth", "rnaturalearthdata", "ggeffects"))
