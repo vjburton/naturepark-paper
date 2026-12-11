@@ -9,14 +9,15 @@ execute:
 format:
   pdf:
     pdf-engine: xelatex
+    keep-tex: true
     number-sections: true
     tbl-cap-location: top
     fig-pos: 'H'
     geometry:
-      - top=3cm
-      - bottom=3cm
-      - left=3cm
-      - right=3cm
+      - top=1.5cm
+      - bottom=1.5cm
+      - left=1.5cm
+      - right=1.5cm
     include-in-header:
       text: |
         \usepackage{float}
@@ -234,9 +235,9 @@ urb_cols <- c(
 # Abstract
 Educational settings represent a substantial but understudied component of England's green infrastructure. Collectively, school grounds occupy an area comparable to that of England's smaller national parks and can deliver multiple co-benefits, including biodiversity conservation, improved learner wellbeing and nature connectedness, and opportunities for environmental learning. Yet the habitat composition and biodiversity potential of educational sites remain poorly understood at the national scale and are largely absent from habitat monitoring programmes. This omission creates a significant evidence gap in our understanding of habitat distribution and biodiversity potential.
 
-Using habitat mapping data from `r n_sites_80` educational settings participating in the National Education Nature Park programme, we quantified habitat composition and estimated biodiversity potential across educational settings in England. Habitat-specific biodiversity estimates were derived from published biodiversity datasets and used to calculate a site-level biodiversity index. We then examined relationships between biodiversity potential, habitat diversity, outdoor space, and urbanisation context.
+Using habitat mapping data from `r n_sites_80` educational settings participating in the National Education Nature Park programme, we quantified habitat composition and estimated biodiversity potential across educational settings in England. Habitat-specific biodiversity estimates were derived from published biodiversity datasets and used to calculate a site-level biodiversity index. We then examined relationships between biodiversity potential, habitat diversity, outdoor area, and urbanisation context.
 
-Mapped sites contained substantial green space, with a median of `r round(green_stats$median_green, 1)`% of outdoor space classified as green, although considerable variation was observed among sites. School grounds supported a diverse mixture of habitats and wildlife-friendly features, with habitat composition varying substantially between sites. Playing fields and lawns, metal fences and single trees comprised the most extensive mapped habitat categories. Larger outdoor spaces supported a greater diversity of habitats and exhibited higher biodiversity potential overall. Biodiversity potential was positively associated with habitat diversity, although its effect diminished as outdoor space increased. Rural sites had higher biodiversity index values than urban sites. Habitat types associated with particularly high predicted richness included woodland, orchards, bushes, and grasslands.
+Mapped sites contained substantial green space, with a median of `r round(green_stats$median_green, 1)`% of outdoor area classified as green, although considerable variation was observed among sites. School grounds supported a diverse mixture of habitats and wildlife-friendly features, with habitat composition varying substantially between sites. Playing fields and lawns, metal fences and single trees comprised the most extensive mapped habitat categories. Larger outdoor areas supported a greater diversity of habitats and exhibited higher biodiversity potential overall. Biodiversity potential was positively associated with habitat diversity, although this effect diminished as outdoor area increased. Rural sites had higher biodiversity index values than urban sites. Habitat types associated with particularly high predicted richness included woodland, orchards, bushes, and grasslands.
 
 These findings provide the first national-scale baseline assessment of habitat composition and biodiversity potential across school grounds in England. The results highlight the importance of retaining and enhancing outdoor spaces within educational estates and suggest that increasing habitat diversity could contribute to biodiversity gains. The study also establishes a framework for monitoring and evaluating future interventions, including tree planting, habitat creation, and other nature-recovery actions implemented through educational programmes.
 
@@ -244,19 +245,19 @@ These findings provide the first national-scale baseline assessment of habitat c
 biodiversity index; biodiversity potential; citizen science; community science; habitat mapping; nature recovery; school grounds 
 
 # Introduction
-Educational settings, including schools, colleges and nurseries (hereafter, ‘school grounds’), are multifunctional spaces that vary greatly in size, habitat diversity and quality [@harveyUnrealisedPotentialSchool2020; @howlettGreennessBiodiversityOpen2023], but are united by their role in providing opportunities for education, exercise, and play. They are ubiquitous across the country, in both urban and rural areas. Altogether, school grounds form a large area of land (in England, approximately 514 km² [@departmentforeducationConditionSchoolBuildings2021], comparable to a small National Park [@newforestnationalparkauthorityNewForestNational2010]) representing a significant opportunity to address both ecological and societal challenges. School grounds have been largely overlooked for conservation but could contribute to national ambitions for nature recovery – from positive actions in small areas of hard surface, through to larger areas of ‘rewilding’ in more substantial grounds. The actions supporting nature recovery could also benefit nature connectedness for young people an the wider school community. Indeed increasing nature in school sites is associated with improved learning [@mannGettingOutClassroom2022], better regulation of learner behaviour and enhanced wellbeing [@chawlaChildhoodNatureConnection2020; @montgomeryChildrensPerceptionBiodiversity2024; @lyEffectsSchoolledGreenspace2024].
+Educational settings, including schools, colleges and nurseries (hereafter, ‘school grounds’), are multifunctional spaces that vary greatly in size, habitat diversity and quality [@harveyUnrealisedPotentialSchool2020; @howlettGreennessBiodiversityOpen2023], but are united by their role in providing opportunities for education, exercise, and play. They are ubiquitous across the country, in both urban and rural areas. Altogether, school grounds form a large area of land (in England, approximately 514 km² [@departmentforeducationConditionSchoolBuildings2021], comparable to a small National Park [@newforestnationalparkauthorityNewForestNational2010]), so represent a significant opportunity to address both ecological and societal challenges. School grounds have been largely overlooked for conservation but could contribute to national ambitions for nature recovery – from positive actions in small areas of hard surface, through to larger areas of ‘rewilding’ in more substantial grounds. The actions supporting nature recovery could also benefit nature connectedness for young people an the wider school community. Indeed increasing nature in school sites is associated with improved learning [@mannGettingOutClassroom2022], better regulation of learner behaviour and enhanced wellbeing [@chawlaChildhoodNatureConnection2020; @montgomeryChildrensPerceptionBiodiversity2024; @lyEffectsSchoolledGreenspace2024].
 
-Despite this potential for both biodiversity and human benefits, the habitats and land use within school grounds are poorly studied. The few existing published surveys indicate that many schools contain features such as trees, grassland, and ponds [@harveyUnrealisedPotentialSchool2020], while local studies show high variability in green space availability [@howlettGreennessBiodiversityOpen2023]. It is well established that habitat loss and degradation are major drivers of biodiversity decline [@stateofnaturepartnershipStateNatureEngland2023; @ipbesSummaryPolicymakersGlobal2019; @newboldGlobalEffectsLand2015], so monitoring habitat extent and condition is essential for understanding and addressing biodiversity loss, and for informing conservation policy. However, compared to species-level monitoring, habitats remain relatively under-recorded, particularly outside statutory protected areas [@barnesNotJustSpecies2025], and no systematic, in situ national assessment of school habitats has been published for England or elsewhere.
+Despite this potential for both biodiversity and human benefits, the habitats and land use within school grounds are poorly studied. The few existing published surveys indicate that many schools contain features such as trees, grassland, and ponds [@harveyUnrealisedPotentialSchool2020], while local studies show high variability in green space availability [@howlettGreennessBiodiversityOpen2023]. Given that habitat loss and degradation are major drivers of biodiversity decline [@stateofnaturepartnershipStateNatureEngland2023; @ipbesSummaryPolicymakersGlobal2019; @newboldGlobalEffectsLand2015], monitoring habitat extent and condition is essential for understanding and addressing biodiversity loss, and for informing conservation policy. However, compared to species-level monitoring, habitats remain relatively under-recorded, particularly outside statutory protected areas [@barnesNotJustSpecies2025]; no systematic, in situ national assessment of school habitats has been published for England or elsewhere.
 
 National policy commitments, including the creation or restoration of over 500,000 hectares of wildlife-rich habitat in the UK by 2042 [@stateofnaturepartnershipStateNatureEngland2023; @ukgovernmentHabitatCreationRestoration2026] and the “30 by 30” target to protect 30% of land and sea by 2030, require action across wider landscapes beyond designated sites. This includes areas that may contribute to biodiversity conservation as Other Effective Area-Based Conservation Measures (OECMs), creating the need for robust evidence on habitat distribution and condition in currently under-surveyed environments.
 
-Although habitats are not always reliable proxies for biodiversity [@duffusGloballyInfluentialAreacondition2025; @marshallEnglandsStatutoryBiodiversity2024], environmental surrogates such as habitat extent and condition can support large-scale biodiversity assessment where consistent species data are difficult or not cost-effective to obtain [@lindenmayerNewFrameworkSelecting2015]. Much of the species information used for biodiversity monitoring is collected through voluntary biological recording and citizen science initiatives, which contribute substantial biodiversity datasets. For example, citizen scientists have generated 55% of all species occurrence records (349 million records) available through GBIF [@chandlerContributionCitizenScience2017], and citizen science data contribute to the measurement of many Essential Biodiversity Variables used to track progress towards the Convention on Biological Diversity's legally binding targets [@chandlerContributionCitizenScience2017]. The potential for citizen science to support habitat monitoring is increasingly recognised [@barnesNotJustSpecies2025] but not yet implemented in most citizen science programmes. Expanding habitat recording through citizen science approaches could improve understanding of species distributions, complement Earth Observation data, and address spatial and taxonomic biases in biodiversity datasets, particularly in landscapes that are not routinely surveyed.
+Although habitats are not always reliable proxies for biodiversity [@duffusGloballyInfluentialAreacondition2025; @marshallEnglandsStatutoryBiodiversity2024], environmental surrogates such as habitat extent and condition can support large-scale biodiversity assessment where consistent species data are difficult or not cost-effective to obtain [@lindenmayerNewFrameworkSelecting2015]. Much of the species information used for biodiversity monitoring is collected through voluntary biological recording and citizen science initiatives, which contribute substantial biodiversity datasets. For example, citizen scientists have generated more than half of all species occurrence records available through GBIF [@chandlerContributionCitizenScience2017], and citizen science data contribute to the measurement of many Essential Biodiversity Variables used to track progress towards the Convention on Biological Diversity's legally binding targets [@chandlerContributionCitizenScience2017]. The potential for citizen science to support habitat monitoring is increasingly recognised [@barnesNotJustSpecies2025] but not yet implemented in most citizen science programmes. Expanding habitat recording through citizen science approaches could improve understanding of species distributions, complement Earth Observation data, and address spatial and taxonomic biases in biodiversity datasets, particularly in landscapes that are not routinely surveyed.
 
-Species recording [@boakesPatternsContributionCitizen2016] and habitat quality assessment [@baileyjosephProtectedAreasNature2022] data remain biased towards protected areas and biodiversity hotspots, despite growing recognition that biodiversity conservation depends on the management of landscapes beyond formally protected areas, including OECMs and other human-dominated landscapes. Achieving landscape-scale nature recovery requires better evidence from these under-recorded landscapes [@baileyjosephProtectedAreasNature2022], and policy and planning mechanisms increasingly recognise that nature recovery must occur within the everyday places where people live, learn and work. For example, in England, mechanisms such as Biodiversity Net Gain requirements (introduced under the Environment Act 2021 @EnvironmentAct20212021) and Local Nature Recovery Strategies [@EnvironmentLocalNature2023] aim to identify opportunities for habitat creation, enhancement and connectivity, creating a growing demand for data from currently under-surveyed environments. School grounds provide useful examples of such human-dominated landscapes. They are widespread, include a variety of habitats [@harveyUnrealisedPotentialSchool2020] and experience high levels of amenity use, yet they are largely absent from national habitat monitoring efforts. This absence represents an important evidence gap in our understanding of both habitat distribution and biodiversity potential.
+Species recording [@boakesPatternsContributionCitizen2016] and habitat quality assessment [@baileyjosephProtectedAreasNature2022] data remain biased towards protected areas and biodiversity hotspots, despite growing recognition that biodiversity conservation depends on the management of landscapes beyond formally protected areas, including OECMs and other, human-dominated, landscapes. Achieving landscape-scale nature recovery requires better evidence from these under-recorded landscapes [@baileyjosephProtectedAreasNature2022], and policy and planning mechanisms increasingly recognise that nature recovery must occur within the everyday places where people live, learn and work. For example, in England, mechanisms such as Biodiversity Net Gain requirements (introduced under the Environment Act 2021 @EnvironmentAct20212021) and Local Nature Recovery Strategies [@EnvironmentLocalNature2023], aim to identify opportunities for habitat creation, enhancement and connectivity, creating a growing demand for data from currently under-surveyed environments. School grounds provide useful examples of such human-dominated landscapes. They are widespread, include a variety of habitats [@harveyUnrealisedPotentialSchool2020] and experience high levels of amenity use, yet they are largely absent from national habitat monitoring efforts. This absence represents an important evidence gap in our understanding of both habitat distribution and biodiversity potential.
 
-At the same time, children and young people are spending less time in nature than previous generations [@sogaExtinctionExperienceLoss2016], with implications for both wellbeing and future support for conservation [@chawlaChildhoodNatureConnection2020; @sogaPeopleWhoExperience2024; @millerBiodiversityConservationExtinction2005]. Recognising the need for systemic change [@diazPervasiveHumandrivenDecline2019; @dasguptaEconomicsBiodiversityDasgupta2024], the Department for Education established the National Education Nature Park programme, which supports nurseries, school and colleges to improve their grounds for nature while engaging learners in environmental action, citizen science monitoring and quality climate education [@hazellNurturingFutureLeaders2024]. Participation in these activities can promote positive environmental education outcomes, including environmental knowledge, skills and stewardship [@ballardEnvironmentalEducationOutcomes2024]. Citizen science can also strengthen nature recovery by generating locally relevant ecological evidence while enabling participants to take informed action to improve habitats within their own communities [@mckinleyCitizenScienceCan2017; @sharmaCitizenScienceCitizen2019]. This is particularly valuable in educational settings, where participants can directly apply monitoring results to habitat enhancement and management decisions, gaining skills while contributing both to biodiversity monitoring and nature recovery. However, the lack of baseline information can constrain both ecological understanding and effective intervention.
+At the same time, children and young people are spending less time in nature than previous generations [@sogaExtinctionExperienceLoss2016], with implications for both wellbeing and future support for conservation [@chawlaChildhoodNatureConnection2020; @sogaPeopleWhoExperience2024; @millerBiodiversityConservationExtinction2005]. Recognising the need for systemic change [@diazPervasiveHumandrivenDecline2019; @dasguptaEconomicsBiodiversityDasgupta2021], the Department for Education established the National Education Nature Park programme, which supports nurseries, school and colleges to improve their grounds for nature while engaging learners in environmental action, citizen science monitoring and quality climate education [@hazellNurturingFutureLeaders2024]. Participation in these activities can promote positive environmental education outcomes, including environmental knowledge, skills and stewardship [@ballardEnvironmentalEducationOutcomes2024]. Citizen science can also strengthen nature recovery by generating locally relevant ecological evidence while enabling participants to take informed action to improve habitats within their own communities [@mckinleyCitizenScienceCan2017; @sharmaCitizenScienceCitizen2019]. This is particularly valuable in educational settings, where participants can directly apply monitoring results to habitat enhancement and management decisions, gaining skills while contributing both to biodiversity monitoring and nature recovery. However, the lack of baseline information can constrain both ecological understanding and effective intervention.
 
-Here, we address this gap by presenting the first national-scale analysis of habitats in schools across England. Using community-collected habitat data from the National Education Nature Park, we combine observed habitat types, large-scale global models of habitat-species relationships (the PREDICTS database [@hudsonPREDICTSDatabaseGlobal2014]) and published syntheses to generate a baseline estimate of biodiversity for England’s school grounds. Such a baseline can be used to identify opportunities for habitat improvement, inform decision-making, and provide a reference point against which to subsequently record change. This approach provides new insight into the ecological characteristics of educational sites and their potential role in nature recovery, while demonstrating how community-generated data can be used to support large-scale biodiversity assessment.
+Here, we address this gap by presenting the first national-scale analysis of habitats in schools across England. Using community-collected habitat data from the National Education Nature Park,we combine observed habitat types with large-scale global models of habitat–species relationships (estimated using the PREDICTS database [@hudsonPREDICTSDatabaseGlobal2014] and published syntheses) to generate a baseline estimate of biodiversity for England’s school grounds. Such a baseline can be used to identify opportunities for habitat improvement, inform decision-making, and provide a reference point against which to subsequently record change. At this stage, analyses of the model-derived biodiversity estimates are exploratory, examining patterns and relationships in the predicted values to assess whether the modelling approach produces ecologically plausible outcomes. This approach provides a framework for characterising the habitats and potential biodiversity of educational sites, while demonstrating how community-generated data can be used to support large-scale biodiversity assessment.
 
 # Materials and methods
 
@@ -268,16 +269,16 @@ The National Education Nature Park (hereafter 'Nature Park') launched in England
 Participation in the programme is free and voluntary, and educational settings progress through the programme at their own pace. Engagement is largely self-guided and supported through curriculum-aligned activities, webinars and online resources.
 
 ## Habitat mapping and classification
-Educators register for the programme online and use a digital mapping tool to define and map the boundary of their nursery, school or college site. Within this site boundary, habitats are identified and mapped by participants (educators and learners working together), supported by curriculum-linked activities and habitat identification flowcharts available on the Nature Park website [@HabitatMappingNature2026]. Habitat features were mapped using the bespoke Nature Park Habitat Mapper GIS tool, which allows polygons, lines and point features to be drawn and classified. A habitat schema comprising 41 habitat types nested within 10 broad habitat groups, and 15 wildlife or sustainability features (e.g. bird boxes and water butts) is used. The schema was derived from the UKHab classification system [@ukhabltdUKHabitatClassification2023] and the Urban Greening Factor framework [@greaterlondonauthorityLondonPlanGuidance2023], providing a standardised approach to habitat classification in urban and peri-urban environments. Habitats were additionally classified as green (terrestrial habitats or features installed to support nature), blue (freshwater habitats or water features), or grey (artificial features) for analyses of site greenness (@tbl-hab-classification).
+Educators register for the programme online and use a free digital mapping tool to define and map the boundary of their nursery, school or college site. Within this site boundary, habitats are identified and mapped by participants (educators and learners working together), supported by curriculum-linked activities and habitat identification flowcharts available on the Nature Park website [@HabitatMappingNature2026]. Habitat features were mapped using the bespoke Nature Park Habitat Mapper GIS tool, which allows polygons, lines and point features to be drawn and classified. A habitat schema comprising 41 habitat types nested within 10 broad habitat groups, and 15 wildlife or sustainability features (e.g. bird boxes and water butts) is used. We derived schema from the UKHab classification system [@ukhabltdUKHabitatClassification2023] and the Urban Greening Factor framework [@greaterlondonauthorityLondonPlanGuidance2023], providing a standardised approach to habitat classification in urban and peri-urban environments. Habitats were additionally classified as green (terrestrial habitats or features installed to support nature), blue (freshwater habitats or water features), or grey (other features) for analyses of site greenness (@tbl-hab-classification).
 
 ## Quality assurance
-Newly added site boundaries were assessed regularly for spatial accuracy through comparison with high-resolution satellite imagery. Boundaries were considered acceptable if they aligned within approximately 10 m of the visible site perimeter. Common issues included overlapping boundaries, incomplete site coverage, and misalignment with visible site features. Where feasible, errors were corrected directly by Nature Park staff; otherwise, participants were contacted and asked to revise their submissions. All spatial habitat data underwent routine quality control, including the identification and correction of invalid geometries such as empty geometries, self-intersections, and holes.
+Newly added site boundaries were assessed regularly for spatial accuracy through comparison with high-resolution satellite imagery. Boundaries were considered acceptable if they aligned within approximately 10 m of the visible site perimeter. Common issues included overlapping boundaries, incomplete site coverage, and misalignment with visible site features. Errors were corrected directly by Nature Park staff, whenever possible; otherwise, participants were asked to revise their submissions. All spatial habitat data underwent routine quality control, including the identification and correction of invalid geometries such as empty geometries, self-intersections, and holes.
 
 ## Spatial data processing
 Spatial datasets, including site boundaries and habitat mapping data, were stored in ArcGIS Online [@esriinc.ArcGISOnline2026] and extracted via an internal application programming interface (API) for analysis in Python [@pythonsoftwarefoundationPythonLanguageReference2021]. Data were cleaned prior to processing following the quality assurance procedures described above. Each setting was assigned a rural or urban category based on the Office for UK's National Statistics Rural Urban Classification (RUC) of its corresponding Output Area. Under the RUC, Output Areas are classified as urban if they have a high density of residential addresses or intersect a built-up area with a resident population of 10,000 or more [@OfficeNationalStatistics2026].
 
 ## Estimation of mapped habitat coverage
-Total site area was derived from the participant-defined site boundary. Building footprints (obtained from @ordnance_survey_2026, minus any mapped green roofs that intersected with building footprints), were subtracted from this area to derive the total outdoor space, defined as the area of the site not occupied by buildings and therefore available for habitat mapping. 'Mapping completeness' was quantified as the proportion of outdoor space covered by habitat area added to the map by participants.
+Total site area was derived from the participant-defined site boundary. Building footprints (obtained from @ordnance_survey_2026, minus any mapped green roofs that intersected with building footprints), were subtracted from this area to derive the total outdoor area, defined as the area of the site not occupied by buildings and therefore available for habitat mapping. 'Mapping completeness' was quantified as the proportion of outdoor area covered by habitat area added to the map by participants.
 
 ## Calculation of habitat areas
 Where habitats were mapped as polygons, such as areas of grassland or playgrounds, effective habitat area was equal to the mapped polygon area. To remove overlaps among habitat features, polygons were flattened by intersecting and dissolving overlapping geometries into a mutually exclusive set of polygons using *st_union* from the *sf* package [@pebesmaSimpleFeaturesStandardized2018; @sds] in R [@rcoreteamLanguageEnvironmentStatistical2025]. Polygon areas were then calculated from the resulting geometries.
@@ -295,18 +296,18 @@ $$
 $$
 H'=-\sum_{i=1}^{n} p_i \ln(p_i)
 $$
-where $a_i$ is the area of habitat $i$, $p_i$ is the proportion of total habitat area represented by thehabitat $i$, and $n$ is the number of habitats recorded within the site. Higher values of $H'$ indicate greater habitat diversity and a more even distribution of habitat area among habitats.
+where $a_i$ is the area of habitat $i$, $p_i$ is the proportion of total habitat area represented by thehabitat $i$, and $n$ is the number of habitats recorded within the site. The value of $H'$ increases with the number of habitat types prsent and with a more even distribution of habitat area among them.
 
 ## Estimating biodiversity based on habitat
 To estimate the biodiversity value of educational settings, we combined learner-generated habitat maps with habitat-specific estimates of taxon richness derived from the PREDICTS (Projecting Responses of Ecological Diversity In Changing Terrestrial Systems) database [@hudsonPREDICTSDatabaseGlobal2014]. Richness estimates were assigned to mapped habitats and used to generate a site-level biodiversity index for each educational setting (@fig-methods). This approach was adapted from @phillipsEstimatingPotentialBiodiversity2017.
 
 ![Methods workflow illustrating the estimation of a site-level biodiversity index. For each school, the biodiversity index was calculated as the area-weighted mean of model-estimated taxonomic richness. NP, Nature Park; ONS, UK's Office for National Statistics; OS, Ordnance Survey; PREDICTS, Projecting Responses of Ecological Diversity In Changing Terrestrial Systems; ZINB GLMM, zero-inflated negative binomial generalised linear mixed model, NTM, National Tree Map. See the main text for additional methodological details.](figs/fig_methods.png){#fig-methods width=80%}
 
-The PREDICTS database is a global compilation of published biodiversity surveys conducted across sites of different land use and management intensity [@hudsonPREDICTSDatabaseGlobal2014]. The database has a hierarchical structure. The highest level of the hierarchy is a *source*, which typically correspond to a single paper. Each source may contain one or more *studies*, representing groups of records collected using a common sampling methodology. Studies may optionally be subdivided into *spatial blocks*, which capture geographically distinct sampling areas within a study. The lowest level of the hierarchy is the *site*, representing a location where biodiversity was sampled. Each study contains at least two sites representing contrasting land-use or management intensity. Further details of the database structure and assembly are provided by @hudsonPREDICTSDatabaseGlobal2014.
+The PREDICTS database is a global compilation of published biodiversity surveys conducted across sites of different land use and management intensity [@hudsonPREDICTSDatabaseGlobal2014]. The database has a hierarchical structure. The highest level of the hierarchy is a *source*, which typically correspond to a single paper. Each source may contain one or more *studies*, representing groups of records collected using a common sampling methodology. Some studies are subdivided into *spatial blocks*, which capture geographically distinct sampling areas within a study. The lowest level of the hierarchy is the *site*, representing a location where biodiversity was sampled. Each study contains at least two sites representing contrasting land-uses and/or management intensities. Further details of the database structure and assembly are provided by @hudsonPREDICTSDatabaseGlobal2014.
 
-An extract of the PREDICTS database obtained in July 2026 was filtered to the United Nations Western, Northern and Southern Europe subregions to ensure inclusion of taxa representative of England, as the United Kingdom alone did not provide sufficient coverage across all land-use classes, with some classes containing fewer than 100 sites. To minimise pseudoreplication, duplicate records within a study, defined as those sharing the same coordinates, land-use class, and sampling dates, were merged. Within-sample taxon richness was calculated as the number of differently-named taxa recorded at a given site in a standardised sampling unit (equivalent to species density [@gotelliQuantifyingBiodiversityProcedures2001]). Because taxonomic resolution varied among studies, taxa included species, genera, and morphospecies. Richness estimates should therefore be interpreted as taxon richness rather than species richness. Studies containing a single taxon were excluded, as richness could not be calculated.
+An extract of the PREDICTS database obtained in July 2026 was filtered to the United Nations Western, Northern and Southern Europe subregions to ensure inclusion of taxa representative of England, as the United Kingdom alone did not provide sufficient coverage across all land-use classes, with some classes containing fewer than 100 sites. To minimise pseudoreplication, duplicate records within a study, defined as those sharing the same coordinates, land-use class and intensity, and sampling dates, were merged. Within-sample taxon richness was calculated as the number of differently-named taxa recorded at a given site in a standardised sampling unit (equivalent to species density [@gotelliQuantifyingBiodiversityProcedures2001]). Because taxonomic resolution varied among studies, taxa included species, genera, and morphospecies. Richness estimates should therefore be interpreted as taxon richness rather than species richness. Studies containing a single taxon were excluded, as richness could not be calculated.
 
-Habitats recorded in the Nature Park dataset were matched to PREDICTS land-use classes by consensus between V.J.B., A.P., and S.C. (Table @tbl-PREDICTS-richness). Additional information on crops grown at cropland sites was obtained from the database and used to identify PREDICTS sites growing fruit and vegetables, which were subsequently classified as 'food growing areas'. Perennial cropland sites were classified as orchards, while annual and nitrogen-fixing cropland sites were pooled owing to the small number of observations available for nitrogen-fixing cropland. Land-use classes without a direct Nature Park equivalent were retained because they contributed to the within-study comparisons used to estimate habitat-specific biodiversity coefficients. Excluding these classes substantially reduced the number of available comparisons and prevented model convergence. The final dataset comprised `r format(num_samples, big.mark = ",")` samples from `r num_sites` sites across `r num_sources` sources (@fig-predicts-locations, Table @tbl-PREDICTS-sources). 
+Habitats recorded in the Nature Park dataset were aligned with PREDICTS land-use classes by consensus between V.J.B., A.P., and S.C. (@tbl-PREDICTS-richness). PREDICTS cropland sites identified as growing fruit and vegetables were equated to 'food growing' areas in the Nature Park dataset. Perennial cropland sites alighned with orchards, while annual and nitrogen-fixing cropland sites were pooled owing to the small number of observations available for nitrogen-fixing cropland. Land-use classes in PREDICTS without a reasonable Nature Park equivalent were retained because they contributed to the within-study comparisons used to estimate habitat-specific biodiversity coefficients. Excluding these classes substantially reduced the number of available comparisons and prevented model convergence. The final dataset comprised `r format(num_samples, big.mark = ",")` samples from `r num_sites` sites across `r num_sources` sources (@fig-predicts-locations, @tbl-PREDICTS-sources). 
 
 ```{r fig-PREDICTS-map}
 #| echo: false
@@ -366,25 +367,25 @@ ggsave(
 PREDICTS_mod_compare  <- read_csv("outputs/PREDICTS_mod_compare.csv")
 ```
 
-We fitted a zero-inflated negative binomial (ZINB) generalised linear mixed model (GLMM) using *glmmTMB* [@brooksGlmmTMBBalancesSpeed2017] in R [@rcoreteamLanguageEnvironmentStatistical2025] to estimate taxon richness for each land use type, with primary vegetation as the baseline land use. Taxon richness was modelled as a function of land use, with study (SS), spatial block nested within study (SSB), and major taxonomic group (Taxon_fold_ss) included as random intercepts to account for non-independence among observations and variation in richness among taxa. Inclusion of major taxonomic group as a random effect substantially improved model fit (χ² = `r round(PREDICTS_mod_compare$chisq, 1)`, df = `r PREDICTS_mod_compare$df`, p < 0.001); however, richness estimates differed by less than 0.3% across all land uses (@tbl-PREDICTS-mods), indicating that the observed land-use patterns were robust to taxonomic variation. A zero-inflation term was included to accommodate excess zeros in the response variable. Model fit was assessed using simulation-based residual diagnostics implemented in the DHARMa package [@hartigDHARMaResidualDiagnostics2026]. Diagnostic plots and tests indicated that model assumptions were broadly met, with no evidence of residual overdispersion or unmodelled zero inflation. The fitted model was used to generate taxon richness estimates while accounting for variation among studies and sampling locations within the PREDICTS database. Mean taxon richness and 95% confidence intervals were obtained as estimated marginal means from the fitted model using the *emmeans* package [@lenthEmmeansEstimatedMarginal2026] for each land use type. Estimates were back-transformed to the response scale. These estimates represent relative differences in taxon richness among land use types rather than absolute richness values at a standardised sampling area.
+We fitted a zero-inflated negative binomial (ZINB) generalised linear mixed model (GLMM) using *glmmTMB* [@brooksGlmmTMBBalancesSpeed2017] in R [@rcoreteamLanguageEnvironmentStatistical2025] to estimate taxon richness for each land use type, with primary vegetation as the baseline land use. Taxon richness was modelled as a function of land use and use intensity, with study (SS), spatial block nested within study (SSB), and dominant major taxonomic group (Taxon_fold_ss) included as random intercepts to account for non-independence among observations and variation in richness among taxa. Inclusion of dominant major taxonomic group as a random effect substantially improved model fit (χ² = `r round(PREDICTS_mod_compare$chisq, 1)`, df = `r PREDICTS_mod_compare$df`, p < 0.001); however, richness estimates differed by less than 0.3% between the models for all land uses (@tbl-PREDICTS-mods), indicating that the observed land-use patterns were robust to taxonomic variation. A zero-inflation term was included to accommodate excess zeros in the response variable. Model fit was assessed using simulation-based residual diagnostics implemented in the DHARMa package [@hartigDHARMaResidualDiagnostics2026]. Diagnostic plots and tests indicated that model assumptions were broadly met, with no evidence of residual overdispersion or unmodelled zero inflation. The fitted model was used to generate taxon richness estimates while accounting for variation among studies and sampling locations within the PREDICTS database. Mean taxon richness and 95% confidence intervals were obtained as estimated marginal means from the fitted model using the *emmeans* package [@lenthEmmeansEstimatedMarginal2026] for each land use type. Estimates were back-transformed to the response scale. These estimates represent relative differences in taxon richness among land use types rather than absolute richness values at a standardised sampling area.
 
-Where there were no equivalent PREDICTS data for certain Nature Park habitat categories, richness estimates were derived from @phillipsEstimatingPotentialBiodiversity2017. Because these estimates were derived using different sampling methods and spatial scales, they could not be used directly. To place both datasets on a common scale, richness estimates from @phillipsEstimatingPotentialBiodiversity2017 were calibrated against corresponding estimates from PREDICTS using a linear regression constrained through the origin.
+Where there were no equivalent PREDICTS data for several Nature Park habitat categories, richness estimates were derived from @phillipsEstimatingPotentialBiodiversity2017. Because these estimates were derived using different sampling methods and spatial scales, they could not be used directly. Therefore, these richness estimates were calibrated against corresponding estimates from PREDICTS using a linear regression constrained through the origin.
 
-The calibration was based on four habitats represented in both datasets: broadleaved woodland and secondary vegetation, acid grassland and young secondary vegetation (minimal/light intensity), neutral and chalk grassland (combined) and pasture (minimal/light intensity), and amenity grassland/turf and intensive pasture (Table @tbl-PREDICTS-sources). Richness estimates from @phillipsEstimatingPotentialBiodiversity2017 were consistently higher than those derived from PREDICTS, indicating a systematic difference in scale between the datasets. The calibration model was:
+The calibration was based on four habitats represented in both datasets (@tbl-calibration). Richness estimates from @phillipsEstimatingPotentialBiodiversity2017 were consistently higher than those derived from PREDICTS, indicating a systematic difference in scale between the datasets. The calibration model was:
 
 $$
 R_{\text{PREDICTS}} = b \times R_{\text{Phillips}}
 $$
-where $b$ is the estimated scaling coefficient and $R$ is taxon richness. The coefficient was estimated from the four matched habitat types and was subsequently applied to all richness estimates derived from @phillipsEstimatingPotentialBiodiversity2017. Biodiversity indices calculated using mean ratio and pooled ratios were almost identical to those obtained using the primary scaling approach (all pairwise Pearson correlations > 0.999; Table @tbl-scaling), indicating that the choice of scaling method had a negligible influence on estimated site-level biodiversity. Even after calibration, predicted richness values for freshwater habitats remained implausibly low relative to other habitat types, suggesting that the relationship between the two datasets was not appropriate for these habitats. Wetland habitats were therefore excluded from statistical analysis and only reported descriptively. For Nature Park habitats lacking available richness estimates, values were assigned by consensus between V.J.B. and A.P. These habitats were given values of zero, negligible or low richness according to their expected contribution to terrestrial biodiversity. Table @tbl-PREDICTS-richness summarises the habitats included in the analysis, their associated richness values, and the evidence or assumptions used in their derivation. Taxon richness estimates were then adjusted for effective habitat area using the species density-area relationship [@phillipsEffectFragmentArea2018]:
+where $b$ is the estimated scaling coefficient and $R$ is taxon richness. The coefficient was estimated from the four matched habitat types and was subsequently applied to all richness estimates derived from @phillipsEstimatingPotentialBiodiversity2017. Biodiversity indices calculated using mean ratio and pooled ratios were almost identical to those obtained using the primary scaling approach (all pairwise Pearson correlations > 0.999; @tbl-scaling), indicating that the choice of scaling method had a negligible influence on estimated site-level biodiversity. Even after calibration, predicted richness values for freshwater habitats remained implausibly low relative to other habitat types, suggesting that the relationship between the two datasets was not appropriate for these habitats. Wetland habitats were therefore excluded from statistical analysis and only reported descriptively. For Nature Park habitats lacking available richness estimates, values were assigned by consensus between V.J.B. and A.P. These habitats were given values of zero, negligible or low richness according to their expected contribution to terrestrial biodiversity. @tbl-PREDICTS-richness summarises the habitats included in the analysis, their associated richness values, and the evidence or assumptions used in their derivation. Because taxon density within a patch of habitat is expected to scale as the 0.1 power of the patch's area [@phillipsEffectFragmentArea2018], we estimated taxon density for each polygon according to:
 
 $$
-\text{Polygon taxon richness}
+\text{Polygon taxon density}
 =
 \text{taxon richness estimate}
 \times
 \text{effective habitat area}^{0.1}
 $$
-Site-level taxon richness was summarised as the area-weighted mean of model-estimated polygon taxon richness estimates (henceforth 'biodiversity index') across all habitat features in a school's grounds, such that larger habitat features contributed more to the site-level biodiversity index than smaller features. The site-level biodiversity index was calculated as:
+Site-level taxon density was summarised as the area-weighted mean of model-estimated polygon taxon density estimates (henceforth 'biodiversity index') across all habitat features in a school's grounds, such that larger habitat features contributed more to the site-level biodiversity index than smaller features.
 
 $$
 \text{Site-level biodiversity index}
@@ -392,7 +393,7 @@ $$
 \frac{
 \sum
 \left(
-\text{Polygon taxon richness}
+\text{Polygon taxon density}
 \times
 \text{Effective habitat area}
 \right)
@@ -403,12 +404,12 @@ $$
 }
 $$
 
-Because taxa may occur in multiple habitats within a site, and we cannot account for this in our analysis currently, this index should be interpreted as a relative measure of biodiversity value rather than a direct estimate of total site taxon richness.
+This index is a measure of average local taxon richness ($\alpha$ richness) that can be compared over time or among alternative possible designs for a site. Capturing total taxon richness of a site ($\gamma$ richness) in an index would require more information on taxon turnover between habitat types than is currently available.
 
 ## Modelling of biodiversity potential in school grounds
-To understand the factors driving potential biodiversity value across educational settings, we modelled site-level biodiversity index values in relation to three hypothesised determinants: the extent of outdoor space available, the diversity of habitats present within sites, and the degree of surrounding urbanisation. We also tested whether the effects of outdoor space and habitat diversity varied across levels of urbanisation.
+To understand the factors driving estimated biodiversity value across educational settings, we modelled site-level biodiversity index values in relation to three hypothesised determinants: the extent of outdoor area available, the diversity of habitats present within sites, and the degree of surrounding urbanisation. We also tested whether the effects of outdoor area and habitat diversity varied across levels of urbanisation.
 
-Analyses were restricted to sites with more than 80% of their outdoor space mapped (hereafter, 'mapped sites'). Metrics are reported as medians and interquartile ranges (IQRs). Differences in polygon richness among habitat types were assessed using a Gaussian linear model with habitat type as a categorical predictor and log-transformed effective area as a covariate. Multicollinearity was assessed using variance inflation factors and was low (all VIFs < 2). Log-transformed outdoor space and Shannon habitat diversity ($H'$) were mean-centred prior to analysis. Site-level biodiversity index values were modelled as a function of outdoor space, Shannon habitat diversity, urbanisation category, the number of habitat features mapped, and their interactions using a Gaussian linear model. Model simplification proceeded by sequential removal of non-significant interaction terms using F-tests comparing nested models (*drop1* in R), beginning with the highest-order interactions and following the principle of marginality. The final model retained only terms that improved model fit and a single interaction between outdoor space and habitat diversity. Model assumptions, including normality and homogeneity of residuals were assessed through visual inspection of diagnostic plots. Potentially influential observations were identified using Cook's distance, and model robustness was evaluated through sensitivity analyses that excluded these observations (@tbl-sensitivity). The relative importance of predictor variables was assessed using the *lmg* metric (decomposition of $R^2$ averaged across predictor orderings) implemented in the *relaimpo* package [@groempingRelativeImportanceLinear2007].
+Analyses were restricted to sites with more than 80% of their outdoor area mapped (hereafter, 'mapped sites'). Metrics are reported as medians and interquartile ranges (IQRs). Differences in polygon taxon density among habitat types were assessed using a Gaussian linear model with habitat type as a categorical predictor and log-transformed effective area as a covariate. Multicollinearity was assessed using variance inflation factors and was low (all VIFs < 2). Log-transformed outdoor area and Shannon habitat diversity ($H'$) were mean-centred prior to analysis. Site-level biodiversity index values were modelled as a function of outdoor area, Shannon habitat diversity, urbanisation category, the number of habitat features mapped, and their pairwise interactions using a Gaussian linear model. Model simplification proceeded by sequential removal of non-significant interaction terms using F-tests comparing nested models (*drop1* in R), beginning with the highest-order interactions and following the principle of marginality. The final model retained only terms that improved model fit and a single interaction between outdoor area and habitat diversity. Model assumptions, including normality and homogeneity of residuals were assessed through visual inspection of diagnostic plots. Potentially influential observations were identified using Cook's distance, and model robustness was evaluated through sensitivity analyses that excluded these observations (@tbl-sensitivity). The relative importance of predictor variables was assessed using the *lmg* metric (decomposition of $R^2$ averaged across predictor orderings) implemented in the *relaimpo* package [@groempingRelativeImportanceLinear2007].
 
 # Results
 
@@ -465,7 +466,7 @@ least_point <- top_bottom$least[top_bottom$type == "point"]
 
 ```
 
-As of `r format(data_date, "%e %B %Y")`, a total of `r scales::comma(n_sites)` sites had started habitat mapping and `r n_sites_80` had mapped more than 80% of their outdoor space ('mapped sites'). Among mapped sites, `r most_area` accounted for the largest mapped area, `r most_line` accounted for the greatest mapped linear feature, and single trees the most frequently mapped point feature. The least frequently mapped features were `r least_area`, `r least_line` and `r least_point` (@fig-habs).
+As of `r format(data_date, "%e %B %Y")`, a total of `r scales::comma(n_sites)` sites had started habitat mapping and `r n_sites_80` had mapped more than 80% of their outdoor area ('mapped sites'). Among mapped sites, `r most_area` accounted for the largest mapped area, `r most_line` accounted for the greatest mapped linear feature, and single trees were the most frequently mapped point feature. The features mapped least frequently were `r least_area`, `r least_line` and `r least_point` (@fig-habs).
 
 ```{r fig_legend}
 #| include: false
@@ -620,7 +621,7 @@ ggsave(
 
 ![Extent of the three habitat features (polygons, lines and points) in mapped sites. Habitat area and points are displayed on a square-root scale to improve visualisation of habitats spanning a wide range. Habitat groups are colour-coded according to the legend.](figs/fig_habs.png){#fig-habs width=100%}
 
-Mapped sites were predominantly green, with a median of `r round(green_stats$median_green, 1)`% of outdoor space classified as green areas (IQR `r round(green_stats$q1_green, 1)`-`r round(green_stats$q3_green, 1)`%), although there was substantial variation among sites. The proportion of mapped linear features classified as green was even more variable, with a median of `r round(green_stats$median_green_line, 1)`% (IQR `r round(green_stats$q1_green_line, 1)`-`r round(green_stats$q3_green_line, 1)`%; @fig-green).
+Mapped sites were predominantly green, with a median of `r round(green_stats$median_green, 1)`% of outdoor area classified as green areas (IQR `r round(green_stats$q1_green, 1)`-`r round(green_stats$q3_green, 1)`%), although there was substantial variation among sites. The proportion of mapped linear features classified as green was even more variable, with a median of `r round(green_stats$median_green_line, 1)`% (IQR `r round(green_stats$q1_green_line, 1)`-`r round(green_stats$q3_green_line, 1)`%; @fig-green).
 
 ```{r fig_green}
 #| include: false
@@ -672,7 +673,7 @@ ggsave(
 ## Biodiversity estimates based on habitat
 
 ### Which habitats contribute the most to biodiversity?
-First, we evaluated polygon richness among habitat types while accounting for differences in total mapped area across school grounds. After accounting for area, predicted polygon richness varied substantially among habitat types (@fig-hab-contribution). Bushes, playing fields or lawns, meadows and orchards had the highest predicted polygon richness.
+First, we evaluated polygon taxon density among habitat types while accounting for differences in total mapped area across school grounds. After accounting for area, predicted  varied substantially among habitat types (@fig-hab-contribution). Bushes, playing fields or lawns, meadows and orchards had the highest predicted polygon taxon density.
 
 ```{r model habitat type}
 #| include: false
@@ -767,7 +768,7 @@ fig_hab_contribution <- ggplot(
   coord_flip() +
   labs(
     x = "Habitat",
-    y = "Model-predicted polygon richness",
+    y = "Model-predicted polygon taxon density",
     fill = "Habitat group"
   ) +
   theme_paper
@@ -784,9 +785,9 @@ ggsave(
 )
 ```
 
-![Modelled polygon richness for habitat types in mapped sites. Values represent model-predicted polygon richness after accounting for effective area. Bar colours indicate habitat groups, and error bars represent 95% confidence intervals around the estimated polygon richness. Habitats assigned zero, small or negligible richness values and therefore not modelled (Table @tbl-diversity-summary) are omitted for clarity.](figs/fig_hab_contribution.png){#fig-hab-contribution width=100%}
+![Modelled polygon taxon density for habitat types in mapped sites. Values represent model-predicted polygon taxon density after accounting for effective area. Bar colours indicate habitat groups, and error bars represent 95% confidence intervals around the estimated polygon taxon density. Habitats assigned zero, small or negligible richness values and therefore not modelled (@tbl-diversity-summary) are omitted for clarity.](figs/fig_hab_contribution.png){#fig-hab-contribution width=100%}
 
-To place these rankings in context, we next examined the relationship between habitat area and polygon richness across habitat types. Some habitats achieved high richness because they were widespread and extensive, whereas others supported relatively high richness despite occupying small areas (@fig-bubble-plot). Although playing fields and lawns supported one of the highest estimated levels of polygon richness, the area-richness relationship revealed that this habitat also tended to occupy large areas and occur frequently across educational sites. Bushes, orchards and meadows fell above the fitted area-richness relationship, suggesting that these habitats may provide a relatively high biodiversity value per unit area. In contrast, green roofs and evergreen woodland fell below the fitted relationship.
+To place these rankings in context, we next examined the relationship between habitat area and polygon taxon density across habitat types. Some habitats achieved high richness because they were widespread and extensive, whereas others supported relatively high richness despite occupying small areas (@fig-bubble-plot). Although playing fields and lawns supported one of the highest estimated levels of polygon taxon density, the density-area relationship revealed that this habitat also tended to occupy large areas and occur frequently across educational sites. Bushes, orchards and meadows fell above the fitted density-area relationship, suggesting that these habitats may provide a relatively high biodiversity value per unit area. In contrast, green roofs and evergreen woodland fell below the fitted relationship.
 
 ```{r prep fig-hab-summary-plot}
 #| include: false
@@ -877,7 +878,7 @@ geom_text_repel(
   ) +
   labs(
     x = "Mean polygon area",
-    y = "Model-predicted mean polygon richness",
+    y = "Model-predicted mean polygon taxon density",
     size = "Number of polygons",
     fill = "Habitat group"
   ) +
@@ -896,7 +897,7 @@ ggsave(
 
 ```
 
-![Bubble plot of mean polygon area and richness for habitat types in mapped sites. Values represent model-predicted mean polygon richness. Bubble sizes indicate the number of polygons within each habitat type, and bubble colours indicate habitat groups. Habitat types assigned zero, small, or negligible taxon richness values rather than being explicitly modelled (@tbl-PREDICTS-richness) are omitted for clarity. The black line represents a fitted linear regression of mean richness against mean polygon area. Habitat types above the line have higher predicted richness than expected given their mean polygon area, whereas habitat types below the line have lower predicted richness than expected.](figs/fig_bubble_plot.png){#fig-bubble-plot width=100%}
+![Bubble plot of mean polygon area and richness for habitat types in mapped sites. Values represent model-predicted mean polygon taxon density. Bubble sizes indicate the number of polygons within each habitat type, and bubble colours indicate habitat groups. Habitat types assigned zero, small, or negligible taxon richness values rather than being explicitly modelled (@tbl-PREDICTS-richness) are omitted for clarity. The black line represents a fitted linear regression of mean richness against mean polygon area. Habitat types above the line have higher predicted richness than expected given their mean polygon area, whereas habitat types below the line have lower predicted richness than expected.](figs/fig_bubble_plot.png){#fig-bubble-plot width=100%}
 
 ```{r centre variables}
 #| include: false
@@ -1200,9 +1201,9 @@ habs_imp <- ri_vals["habitat_count"]
 int_imp <- ri_vals["log_outside_area_c:shannon_habitat_c"]
 ```
 
-# What drives biodiversity value in school grounds?
+# What drives PREDICTS estimated biodiversity value in school grounds?
 
-In the final model the site-level biodiversity index was significantly explained by outdoor space, the number of habitat features mapped, whether the setting's location was urban or rural, and the interaction between outdoor space and habitat diversity (@tbl-model), (F(`r f[2]`, `r f[3]`) = `r round(f[1], 1)`, p < 0.001), with the model explaining `r round(s$adj.r.squared * 100, 1)`% of the variation in the biodiversity index (adjusted R² = `r round(s$adj.r.squared, 2)`). Relative importance analysis indicated that outdoor space was the dominant predictor of the biodiversity index, accounting for `r area_imp`% of the explained variance. Urbanisation category accounted for `r urb_imp`%, while the interaction between outdoor space and habitat diversity accounted for `r int_imp`%. The number of habitat features mapped and Shannon Index habitat diversity accounted for only `r habs_imp`% and `r div_imp`% of explained variance, respectively.
+In the final model the site-level biodiversity index was significantly explained by outdoor area, the number of habitat features mapped, whether the setting's location was urban or rural, and the interaction between outdoor area and habitat diversity (@tbl-model), (F(`r f[2]`, `r f[3]`) = `r round(f[1], 1)`, p < 0.001), with the model explaining `r round(s$adj.r.squared * 100, 1)`% of the variation in the biodiversity index (adjusted R² = `r round(s$adj.r.squared, 2)`). Relative importance analysis indicated that outdoor area was the dominant predictor of the biodiversity index, accounting for `r area_imp`% of the explained variance. Urbanisation category accounted for `r urb_imp`%, while the interaction between outdoor area and habitat diversity accounted for `r int_imp`%. The number of habitat features mapped and Shannon Index habitat diversity accounted for only `r habs_imp`% and `r div_imp`% of explained variance, respectively.
 
 ```{r prep tbl_model}
 #| include: false
@@ -1328,8 +1329,8 @@ interaction_term <- broom::tidy(final_mod) |>
   dplyr::filter(term == "log_outside_area_c:shannon_habitat_c")
 ```
 
-Rural schools had, on average, less outdoor space than urban schools (@tbl-diversity-summary), but a higher median habitat diversity and biodiversity index. There was a significant interaction between outdoor space and habitat diversity (β = `r round(interaction_term$estimate, 2)` ±
-`r round(interaction_term$std.error, 2)` SE, *t* = `r round(interaction_term$statistic, 2)`, *p* < 0.001), indicating that the relationship between habitat diversity and the site-level biodiversity index depended on the amount of outdoor space available (@fig-interaction).
+Rural schools had, on average, less outdoor area than urban schools (@tbl-diversity-summary), but a higher median habitat diversity and biodiversity index. There was a significant interaction between outdoor area and habitat diversity (β = `r round(interaction_term$estimate, 2)` ±
+`r round(interaction_term$std.error, 2)` SE, *t* = `r round(interaction_term$statistic, 2)`, *p* < 0.001), indicating that the relationship between habitat diversity and the site-level biodiversity index depended on the amount of outdoor area available (@fig-interaction).
 
 ```{r predict from model}
 #| include: false
@@ -1380,7 +1381,7 @@ fig_interaction <- ggplot(
   labs(
     x = "Habitat diversity (Shannon index)",
     y = "Site-level biodiversity index",
-    linetype = "Outdoor space"
+    linetype = "Outdoor area"
   ) +
   theme_paper
 
@@ -1396,7 +1397,7 @@ ggsave(
 )
 ```
 
-![Predicted site-level biodiversity index across the observed range of habitat diversity for schools with low (−1 SD, dashed), mean (solid), and high (+1 SD, dotted) values of log-transformed outdoor space. Predictions were generated with number of habitat features mapped fixed at its mean value. Predictions are shown separately for urban and rural schools. Rural schools were predicted to have higher biodiversity index values overall, while the relationship between habitat diversity and biodiversity index varied with the amount of outdoor space available.](figs/fig_interaction.png){#fig-interaction width=100%}
+![Predicted site-level biodiversity index across the observed range of habitat diversity for schools with low (−1 SD, dashed), mean (solid), and high (+1 SD, dotted) values of log-transformed outdoor area. Predictions were generated with number of habitat features mapped fixed at its mean value. Predictions are shown separately for urban and rural schools. Rural schools were predicted to have higher biodiversity index values overall, while the relationship between habitat diversity and biodiversity index varied with the amount of outdoor area available.](figs/fig_interaction.png){#fig-interaction width=100%}
 
 # Discussion
 
@@ -1406,17 +1407,17 @@ Despite their potential importance for biodiversity, school grounds remain relat
 
 School grounds contained a diverse mixture of habitats and wildlife-friendly features, although their composition and extent varied substantially among sites. Green habitats occupied a median of `r round(green_stats$median_green, 2)`% of mapped site area, but this concealed considerable heterogeneity, ranging from sites dominated by hard surfaces to those comprising almost entirely green habitat. This finding is consistent with previous studies of school grounds, which have highlighted considerable heterogeneity in the quantity and quality of greenspace available to learners [@howlettGreennessBiodiversityOpen2023]. Similar patterns were also observed by @harveyUnrealisedPotentialSchool2020, who surveyed school grounds across the United Kingdom and reported broadly comparable provision of habitats and wildlife-friendly features, including similar proportions of sites containing trees, meadows and bird feeding stations. However, our study identified fewer ponds and a greater proportion of land allocated to playing fields and lawns. These differences may partly reflect methodological variation. Whereas @harveyUnrealisedPotentialSchool2020 relied on participant survey responses to record the presence of habitat features, the Nature Park dataset was derived from mapped habitat extent, allowing habitat composition to be quantified spatially. Differences in the type of participants may also have contributed. Schools participating in the Nature Park programme were not recruited specifically because of an existing interest in biodiversity or outdoor learning, whereas studies based on voluntary survey responses may be more likely to attract schools already engaged with nature-focused activities. The Nature Park programme has also benefited from Department for Education endorsement, targeted recruitment strategies and a grants scheme, supporting participation across a wide range of educational settings, including those in socioeconomically deprived areas. Participating schools broadly reflect national patterns in indicators such as pupil premium eligibility and free school meal provision, with particularly strong uptake in more deprived areas. Consequently, the Nature Park dataset may offer a more representative picture of habitat provision across educational settings in England, although some participation bias may remain.
 
-## The influence of outdoor space on biodiversity potential
+## The influence of outdoor area on biodiversity potential
 
-Our analyses identified the extent of outdoor space as the strongest determinant of biodiversity potential within educational settings. Outdoor space accounted for the vast majority of explained variation in biodiversity index values, demonstrating the fundamental importance of habitat availability for supporting biodiversity. Larger sites contained a greater diversity of habitats and significantly higher biodiversity index, consistent with evidence that habitat area is a major predictor of biodiversity in urban landscapes [@benindeBiodiversityCitiesNeeds2015; @maUnderstandingDriversWoody2023]. These findings reinforce the importance of retaining outdoor space within educational estates and caution against reductions in site area through development. However, habitat diversity remained an important component of biodiversity potential through its interaction with outdoor space, indicating that the capacity of educational settings to support biodiversity depends not only on the amount of outdoor space available but also on the diversity of habitats it contains. With educational settings expected to develop Climate Action Plans that include actions to enhance biodiversity [@departmentforeducationSustainabilityClimateChange2023], alongside growing interest in greening school grounds, identifying habitats that offer relatively high biodiversity potential within a small spatial footprint is particularly valuable. Such information can help schools with limited outdoor space prioritise habitat enhancements that maximise biodiversity potential within the area available.
+Our analyses identified outdoor area as the strongest predictor of modelled biodiversity potential within educational settings, accounting for the vast majority of explained variation in biodiversity index values. This relationship partly reflects the influence of habitat area incorporated into the modelling approach. Larger sites contained a greater diversity of habitats and significantly higher modelled biodiversity index values, consistent with evidence that habitat area is a major predictor of biodiversity in urban landscapes [@benindeBiodiversityCitiesNeeds2015; @maUnderstandingDriversWoody2023]. These findings reinforce the importance of retaining outdoor area within educational estates and caution against reductions in site area through development. However, habitat diversity remained an important component of biodiversity potential through its interaction with outdoor area, indicating that the capacity of educational settings to support biodiversity may depend not only on the amount of outdoor area available but also on the diversity of habitats it contains. With educational settings expected to develop Climate Action Plans that include actions to enhance biodiversity [@departmentforeducationSustainabilityClimateChange2023], alongside growing interest in greening school grounds, identifying habitats that offer relatively high biodiversity potential within a small spatial footprint is particularly valuable. Such information can help schools with limited outdoor area prioritise habitat enhancements that maximise biodiversity potential within the area available.
 
 ## Site context
 
-Differences were also observed between site contexts. Although rural sites were, on average, smaller than urban sites, they had higher habitat diversity and biodiversity index values. This may reflect differences in habitat composition, with rural schools containing a greater proportion of habitat types associated with higher richness estimates, despite having less outdoor space overall. Future work could explore the relative importance of habitat composition, while also incorporating measures of landscape context to determine whether factors beyond the school grounds themselves contribute to observed patterns.
+Differences were also identified between site contexts. Although rural sites were, on average, smaller than urban sites, they had higher habitat diversity and modelled biodiversity index values. This may reflect differences in habitat composition, with rural schools containing a greater proportion of habitat types associated with higher predicted taxon richness, despite having less outdoor area overall. Future work could explore the relative importance of habitat composition, while also incorporating measures of landscape context to determine whether factors beyond the school grounds themselves contribute to these patterns.
 
-## The influence of outdoor space on habitat diversity
+## The influence of outdoor area on habitat diversity
 
-We also identified an interaction between habitat diversity and outdoor space, indicating that the effect of habitat diversity depended on the amount of outdoor space available. Habitat diversity was positively associated with biodiversity potential in sites with relatively little outdoor space, suggesting that increasing habitat heterogeneity may be particularly beneficial where opportunities to expand habitat area are limited. In contrast, the association weakened and became negative at average and larger levels of outdoor space. One possible explanation is that larger sites can achieve relatively high biodiversity potential through extensive areas of a small number of species-rich habitats, whereas smaller sites may rely more heavily on habitat heterogeneity. These findings suggest that strategies to enhance biodiversity within educational settings may need to differ according to available space, with habitat diversification potentially offering the greatest gains in more space-constrained sites.
+We also identified an interaction between habitat diversity and outdoor area, indicating that the effect of habitat diversity depended on the amount of outdoor area available. Habitat diversity was positively associated with biodiversity potential in sites with relatively little outdoor area, suggesting that increasing habitat heterogeneity may be particularly beneficial where opportunities to expand habitat area are limited. In contrast, the association weakened and became negative at average and larger levels of outdoor area. One possible explanation is that larger sites can achieve relatively high biodiversity potential through extensive areas of a small number of species-rich habitats, whereas smaller sites may rely more heavily on habitat heterogeneity. These findings suggest that strategies to enhance biodiversity within educational settings may need to differ according to available space, with habitat diversification potentially offering the greatest gains in more space-constrained sites.
 
 The relative contribution of individual habitat types to biodiversity potential provides useful insights for site management. Habitats such as trees and woodland, orchards, bushes and meadows were associated with particularly high predicted richness, suggesting that these features may offer substantial biodiversity value within educational settings. In contrast, lower predicted richness was associated with habitats such as evergreen woodland and green roofs. These findings broadly align with expectations that structurally diverse habitats support a wider range of ecological niches and resources.
 
@@ -1424,15 +1425,15 @@ Intensively managed lawns and playing fields are a considered a major constraint
 
 One notable finding was the relatively low predicted richness associated with green roofs. Given increasing interest in green roofs as a nature-based solution within educational settings, this result warrants further investigation. In the present study, richness estimates for green roofs were derived from a single Canadian source [@phillipsEstimatingPotentialBiodiversity2017] and may therefore be less robust than estimates for other habitat types. More broadly, biodiversity estimates for some habitat types and wildlife-friendly features remain constrained by limited empirical evidence, requiring the use of conservative assumptions that may not fully capture their biodiversity potential. Additional studies quantifying biodiversity associated with green roofs, wetlands and other underrepresented habitats would improve confidence in these estimates and strengthen future biodiversity assessments of educational settings.
 
-Other commonly implemented habitat improvements, including raised beds, food growing areas, climbing plants and living walls, also fell below the fitted relationship, suggesting relatively low predicted biodiversity lower predicted species richness than expected for their area. This is particularly relevant given their popularity among schools, potentially reflecting constraints on available space and management capacity. Raised beds, flower beds and food growing areas account for almost half (49%) of all area-based nature interventions mapped through the Nature Park to date, while climbing plants and living walls account for 37% of mapped linear interventions [@nationaleducationnatureparkNationalEducationNature2026]. In contrast, orchards and bushes supported higher predicted richness relative to their area, despite occupying similarly small areas on average. These findings highlight the importance of habitat selection when planning small-scale improvements, particularly for schools with limited outdoor space, where prioritising habitats with higher predicted richness for their area may offer greater biodiversity benefits.
+Other commonly implemented habitat improvements, including raised beds, food growing areas, climbing plants and living walls, also fell below the fitted relationship, suggesting relatively low predicted biodiversity lower predicted species richness than expected for their area. This is particularly relevant given their popularity among schools, potentially reflecting constraints on available space and management capacity. Raised beds, flower beds and food growing areas account for almost half (49%) of all area-based nature interventions mapped through the Nature Park to date, while climbing plants and living walls account for 37% of mapped linear interventions [@nationaleducationnatureparkNationalEducationNature2026]. In contrast, orchards and bushes supported higher predicted richness relative to their area, despite occupying similarly small areas on average. These findings highlight the importance of habitat selection when planning small-scale improvements, particularly for schools with limited outdoor area, where prioritising habitats with higher predicted richness for their area may offer greater biodiversity benefits.
 
 ## Limitations and future analyses
 
-These findings should be interpreted cautiously, as the biodiversity index represents modelled biodiversity potential rather than observed biodiversity. While this approach enables assessment at a national scale, it cannot fully capture variation arising from habitat condition, management, ecological connectivity or local environmental context. Several opportunities also exist to refine the index. Future analyses could incorporate habitat-specific species-area relationships where sufficient empirical evidence is available and expand biodiversity estimates for currently underrepresented habitats, including wetlands. The growing structured citizen science surveys studying specific taxa and habitats, including a Flower-Insect Timed Count [@royFocalPlantObservations2016] adapted for young audiences being collected through the Nature Park programme provide a valuable opportunity to evaluate and calibrate predictions against observed biodiversity within educational settings. As these datasets expand, they may enable more robust estimates of biodiversity potential and improve understanding of how habitat characteristics translate into realised biodiversity outcomes.
+These findings should be interpreted cautiously, as the biodiversity index represents modelled biodiversity potential rather than observed biodiversity. The analyses are exploratory, examining patterns and relationships in model-derived estimates, some of which reflect assumptions inherent in the modelling approach. The models it cannot fully capture variation arising from habitat condition, management, ecological connectivity or local environmental context. Several opportunities also exist to refine the index. Future analyses could incorporate habitat-specific species-area relationships where sufficient empirical evidence is available and expand biodiversity estimates for currently underrepresented habitats, including wetlands. The growing structured citizen science surveys studying specific taxa and habitats, including a Flower-Insect Timed Count [@royFocalPlantObservations2016] adapted for young audiences being collected through the Nature Park programme provide a valuable opportunity to evaluate and calibrate predictions against observed biodiversity within educational settings. As these datasets expand, they may enable more robust estimates of biodiversity potential and improve understanding of how habitat characteristics translate into realised biodiversity outcomes.
 
 Additional uncertainty arises from the habitat mapping process itself. Although the Nature Park platform provides a standardised approach to habitat mapping, only limited assessment of mapping accuracy has been undertaken, and the extent to which mapped features correspond to conditions on the ground remains uncertain. Estimates of the area occupied by point and linear features are also subject to uncertainty, as their dimensions must be approximated from standardised assumptions. These limitations may influence estimates of habitat extent and associated biodiversity potential.
 
-Future analyses could also examine gamma diversity across educational sites, assess the accuracy of habitat classifications through field verification, and compare mapped habitats with remote-sensing or satellite-derived land-cover products. Emerging machine-learning approaches may further improve habitat classification, automate quality assessment and enhance the scalability of biodiversity monitoring across educational landscapes.
+Future analyses could also examine gamma diversity across educational sites, providing a more comprehensive assessment of how habitat diversity contributes to biodiversity potential. Sites containing a greater variety of habitat types and features may support higher gamma diversity, as different habitats can provide resources and conditions for distinct species assemblages. Accounting for species overlap between habitats, which is not considered in the current approach, could help clarify the contribution of habitat heterogeneity to site-level biodiversity potential. Other research opportunities include expanding the use of field surveys to verify habitat classifications and comparing mapped habitats with remote-sensing or satellite-derived land-cover products. Emerging machine-learning approaches may further improve habitat classification, automate quality assessment and enhance the scalability of biodiversity monitoring across educational settings.
 
 # Conclusion
 
@@ -1448,8 +1449,8 @@ for (role in names(credit)) {
 ```
 
 # Appendices
-Appendix A - Tables A1 to A6.\
-Appendix B - full list of participating settings.
+Appendix A - Tables A1 to A7.\
+Appendix B - list of participating settings.
 
 # Acknowledgements
 We thank the `r format(n_sites_80, big.mark = ",")` participants in the Nature Park whose contributions of habitat data made this analysis possible; a full list of participants is provided in Appendix B. We thank Sara Contu (S.C.) for her assistance in matching Nature Park habitat types to PREDICTS land-use classes. We are also grateful to Nature Park staff and partner organisations for their support, particularly Jade Gunnell and Thomas R Lawrence for the creation and development of the habitat mapping resources and digital tools, and Claire Narraway for her valuable comments on the manuscript. We thank Esri UK for the development of the digital tools.
@@ -1473,13 +1474,13 @@ The code and processed datasets used in this study are available in the accompan
 ```{=latex}
 \appendix
 \renewcommand{\thesection}{Appendix~\Alph{section}}
-% \geometry: margin=1.5cm
+
 ```
 
 ```{=latex}
 \setcounter{table}{0}
 \renewcommand{\thetable}{A\arabic{table}}
-\newgeometry{margin=1.5cm}
+
 ```
 ```{r prep_tab_classification}
 #| echo: false
@@ -1507,6 +1508,7 @@ table1_sorted <- table1 %>%
 \newpage 
 \begin{landscape}
 ```
+
 ```{r tab_classification}
 #| echo: false
 #| warning: false
@@ -1670,17 +1672,41 @@ PREDICTS_mods <- PREDICTS_mods %>%
 
 ```{r predicts_mods}
 #| label: tbl-PREDICTS-mods
+#| tbl-cap: "PREDICTS land use taxon richness estimates from models fitted with habitat only and with habitat plus major taxonomic group. Percentage changes in estimated richness were less than 1\\% across all habitat groups. Land uses include all use intensities unless otherwise specified; see Table @tbl-PREDICTS-sources for details of the PREDICTS sources used to derive these estimates and Table @tbl-hab-classification for details of the habitat types and their corresponding Nature Park habitat groups."
 knitr::kable(
   PREDICTS_mods,
   format = "latex",
-  booktabs = TRUE,
-  caption = "PREDICTS land use taxon richness estimates from models fitted with habitat only and with habitat plus major taxonomic group. Percentage changes in estimated richness were less than 1\\% across all habitat groups. Land uses include all use intensities unless otherwise specified; see Table X for details of the PREDICTS sources used to derive these estimates and Table X for details of the habitat types and their corresponding Nature Park habitat groups."
+  booktabs = TRUE
 ) %>%
   kableExtra::column_spec(1, width = "6cm") %>%
-  kableExtra::column_spec(2:5, width = "1.5cm") %>%
-  kableExtra::kable_styling(
-    latex_options = "repeat_header")
+  kableExtra::column_spec(2:5, width = "1.5cm")
 
+```
+
+```{r}
+#| label: tbl-calibration
+#| tbl-cap: "Corresponding habitat categories from the PREDICTS database and Phillips et al. (2017) used to calibrate species richness estimates."
+PREDICTS_Phillips_crosswalk <- data.frame(
+  "PREDICTS" = c(
+    "Secondary vegetation",
+    "Young secondary vegetation (minimal/light intensity)",
+    "Pasture (minimal/light intensity)",
+    "Pasture (intensive)"
+  ),
+  "Phillips et al. 2017" = c(
+    "Broadleaved woodland",
+    "Acid grassland",
+    "Neutral and chalk grassland (combined)",
+    "Amenity grassland/turf"
+  ),
+  check.names = FALSE
+)
+
+kable(
+  PREDICTS_Phillips_crosswalk,
+  format = "latex",
+  booktabs = TRUE
+)
 ```
 
 ```{r prep_scaling_tab}
@@ -1715,12 +1741,12 @@ colnames(tab_scaling) <- c(
 
 ```{r scaling}
 #| label: tbl-scaling
+#| tbl-cap: "Correlation matrix of the site-level biodiversity index calculated using three different scaling methods between PREDICTS and Phillips et al. (2017) biodiversity data. The site-level biodiversity index was calculated using the weighted mean of polygon taxon density, with weights based on the proportion of total mapped area occupied by each habitat type. The weighted mean was calculated using three different scaling methods: (1) linear regression through the origin (default), (2) mean ratio, and (3) pooled ratio. Correlations were calculated using complete observations only."
 knitr::kable(
   tab_scaling,
   format = "latex",
   col.names = c("Method", "Linear regression through the origin (default)", "Mean ratio", "Pooled ratio"),
-  booktabs = TRUE,
-  caption = "Correlation matrix of the site-level biodiversity index calculated using three different scaling methods between PREDICTS and Phillips et al. (2017) biodiversity data. The site-level biodiversity index was calculated using the weighted mean of polygon richness, with weights based on the proportion of total mapped area occupied by each habitat type. The weighted mean was calculated using three different scaling methods: (1) linear regression through the origin (default), (2) mean ratio, and (3) pooled ratio. Correlations were calculated using complete observations only."
+  booktabs = TRUE
 ) %>%
   kableExtra::kable_styling(
     latex_options = "hold_position"
@@ -1759,24 +1785,30 @@ tab_sensitivity <- map_dfr(
 
 ```{r}
 #| label: tbl-sensitivity
+#| tbl-cap: "Sensitivity analysis comparing parameter estimates from the full biodiversity index model and a model excluding influential mapped sites identified using Cook's distance."
 knitr::kable(
   tab_sensitivity,
   format = "latex",
-  booktabs = TRUE,
-  caption = "Sensitivity analysis comparing parameter estimates from the full biodiversity index model and a model excluding influential mapped sites identified using Cook's distance."
-) %>%
-  kableExtra::kable_styling(
-    latex_options = "hold_position"
-  )
+  booktabs = TRUE
+)
 
 ```
+
+\clearpage
+
 
 
 ```{=latex}
-\appendix
+
 \renewcommand{\thesection}{Appendix~\Alph{section}}
 
 ```
+
+```{=latex}
+\setcounter{table}{0}
+\renewcommand{\thetable}{B\arabic{table}}
+```
+
 ```{r}
 #| echo: false
 #| include: false
@@ -1853,15 +1885,13 @@ missing_addresses <- addresses %>%
 missing_addresses
 ```
 
-```{=latex}
-\newpage
-\setcounter{table}{0}
-\renewcommand{\thetable}{B\arabic{table}}
-```
+
 The authors thank following for their participation:
 
 ```{r results='asis', echo=FALSE}
 #| label: tbl-participants
+#| results: asis
+#| echo: false
 addresses %>%
   dplyr::select(EstablishmentName, Town, Postcode) %>%
   arrange(EstablishmentName) %>%
@@ -1871,6 +1901,6 @@ addresses %>%
     booktabs = TRUE,
     longtable = TRUE
   ) %>%
-  kable_styling(latex_options = c("repeat_header", "hold_position"))
+  kable_styling(latex_options = c("repeat_header"))
 ```
 
