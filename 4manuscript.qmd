@@ -1509,7 +1509,7 @@ table1_sorted <- table1 %>%
 \begin{landscape}
 ```
 
-```{r tab_classification}
+```{r}
 #| echo: false
 #| warning: false
 #| message: false
@@ -1567,7 +1567,7 @@ tab_coeffs <- tab_coeffs %>%
 \newpage 
 \begin{landscape}
 ```
-```{r PREDICTS_richness}
+```{r}
 #| label: tbl-PREDICTS-richness
 knitr::kable(
   tab_coeffs,
@@ -1607,7 +1607,7 @@ tab_source <- tab_source %>%
 
 ```
 
-```{r PREDICTS_sources}
+```{r}
 #| label: tbl-PREDICTS-sources
 knitr::kable(
   tab_source,
@@ -1670,7 +1670,7 @@ PREDICTS_mods <- PREDICTS_mods %>%
  
 ```
 
-```{r predicts_mods}
+```{r}
 #| label: tbl-PREDICTS-mods
 #| tbl-cap: "PREDICTS land use taxon richness estimates from models fitted with habitat only and with habitat plus major taxonomic group. Percentage changes in estimated richness were less than 1\\% across all habitat groups. Land uses include all use intensities unless otherwise specified; see Table @tbl-PREDICTS-sources for details of the PREDICTS sources used to derive these estimates and Table @tbl-hab-classification for details of the habitat types and their corresponding Nature Park habitat groups."
 knitr::kable(
@@ -1739,7 +1739,7 @@ colnames(tab_scaling) <- c(
 
 ```
 
-```{r scaling}
+```{r}
 #| label: tbl-scaling
 #| tbl-cap: "Correlation matrix of the site-level biodiversity index calculated using three different scaling methods between PREDICTS and Phillips et al. (2017) biodiversity data. The site-level biodiversity index was calculated using the weighted mean of polygon taxon density, with weights based on the proportion of total mapped area occupied by each habitat type. The weighted mean was calculated using three different scaling methods: (1) linear regression through the origin (default), (2) mean ratio, and (3) pooled ratio. Correlations were calculated using complete observations only."
 knitr::kable(
@@ -1888,7 +1888,7 @@ missing_addresses
 
 The authors thank following for their participation:
 
-```{r results='asis', echo=FALSE}
+```{r}
 #| label: tbl-participants
 #| results: asis
 #| echo: false
