@@ -7,7 +7,7 @@ log_files/
 .ipynb_checkpoints
 _manuscript
 /manuscript/
-/4manuscript_files
+/4manuscript_files/
 _freeze
 /.quarto/
 **/*.quarto_ipynb
