@@ -6,12 +6,13 @@ log_files/
 *.log
 .ipynb_checkpoints
 _manuscript
-manuscript_files/
-manuscript
+/manuscript/
+/4manuscript_files
 _freeze
 /.quarto/
 **/*.quarto_ipynb
 *.aux
+*.tex
 
 # Ignore environment and secret files
 .env
