@@ -12,7 +12,6 @@ _freeze
 /.quarto/
 **/*.quarto_ipynb
 *.aux
-*.tex
 
 # Ignore environment and secret files
 .env

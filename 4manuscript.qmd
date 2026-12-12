@@ -1464,7 +1464,7 @@ The authors declare no conflicts of interest.
 # Data accessibility statement
 Nature Park habitat mapping data are publicly available via the Nature Park Data Portal [@nationaleducationnatureparkNationalEducationNature2026]. PREDICTS data were obtained from the PREDICTS database [@hudson2016ReleasePREDICTS2023]. Building footprint data were obtained from Ordnance Survey [@ordnance_survey_2026], and Rural Urban Classification data were obtained from the Office for National Statistics [@OfficeNationalStatistics2026]. Tree canopy data were obtained from the Bluesky National Tree Map™ [@blueskyinternationalltd.NationalTreeMap2021]. Nature Park habitat mapping data are available under the Creative Commons CC0 1.0 Universal Public Domain Dedication, while Ordnance Survey and Office for National Statistics data are available under the Open Government Licence v3.0 [@ogl_2026]. Access to the Bluesky National Tree Map™ is subject to the provider's licensing terms.
 
-The code and processed datasets used in this study will be available in the NHM Data Portal once accepted for publication, they can currently be accessed at: https://github.com/vjburton/naturepark-paper. The repository includes the analytical workflows, processed Nature Park habitat data, biodiversity estimates and supporting materials required to reproduce the analyses presented here.
+The code and processed datasets used in this study will be available in the NHM Data Portal once accepted for publication, they can currently be accessed at: [https://github.com/vjburton/naturepark-paper](https://github.com/vjburton/naturepark-paper). The repository includes the analytical workflows, processed Nature Park habitat data, biodiversity estimates and supporting materials required to reproduce the analyses presented here.
 
 # References
 
@@ -1672,7 +1672,7 @@ PREDICTS_mods <- PREDICTS_mods %>%
 
 ```{r}
 #| label: tbl-PREDICTS-mods
-#| tbl-cap: "PREDICTS land use taxon richness estimates from models fitted with habitat only and with habitat plus major taxonomic group. Percentage changes in estimated richness were less than 1\\% across all habitat groups. Land uses include all use intensities unless otherwise specified; see Table @tbl-PREDICTS-sources for details of the PREDICTS sources used to derive these estimates and Table @tbl-hab-classification for details of the habitat types and their corresponding Nature Park habitat groups."
+#| tbl-cap: "PREDICTS land use taxon richness estimates from models fitted with habitat only and with habitat plus major taxonomic group. Percentage changes in estimated richness were less than 1\\% across all habitat groups. Land uses include all use intensities unless otherwise specified; see @tbl-PREDICTS-sources for details of the PREDICTS sources used to derive these estimates and @tbl-hab-classification for details of the habitat types and their corresponding Nature Park habitat groups."
 knitr::kable(
   PREDICTS_mods,
   format = "latex",
